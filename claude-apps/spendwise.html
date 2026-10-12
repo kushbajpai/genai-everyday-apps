@@ -97,7 +97,7 @@ select, input[type=month] { background: var(--ground); color: var(--ink); border
   <header>
     <div>
       <h1>SpendWise</h1>
-      <p>Paste bank SMS, card alerts or e-mails, or add a receipt photo. See where your money goes and which subscriptions you're still paying for.</p>
+      <p>Paste bank SMS, UPI and card alerts or e-mails, or add a bill photo. See where your rupees go and which subscriptions you're still paying for.</p>
     </div>
     <label>Month <input type="month" id="month"></label>
   </header>
@@ -158,10 +158,11 @@ function el(tag, attrs = {}, ...kids) {
   for (const k of kids.flat()) if (k != null && k !== false) n.append(k);
   return n;
 }
-const CATS = ["GROCERIES","DINING","TRANSPORT","FUEL","SHOPPING","UTILITIES","RENT","SUBSCRIPTIONS","ENTERTAINMENT",
-  "HEALTH","EDUCATION","TRAVEL","INSURANCE","TRANSFERS","INCOME","FEES","OTHER"];
-const pretty = (c) => c.charAt(0) + c.slice(1).toLowerCase();
-const money = (v, c) => { try { return new Intl.NumberFormat(undefined, { style: "currency", currency: c }).format(v); } catch { return `${Number(v).toFixed(2)} ${c}`; } };
+const CATS = ["GROCERIES","DINING","TRANSPORT","FUEL","SHOPPING","UTILITIES","RENT","EMI","SUBSCRIPTIONS","ENTERTAINMENT",
+  "HEALTH","EDUCATION","TRAVEL","INSURANCE","INVESTMENTS","TRANSFERS","INCOME","FEES","OTHER"];
+const pretty = (c) => (c === "EMI" ? "EMI" : c.charAt(0) + c.slice(1).toLowerCase());
+const INR = new Intl.NumberFormat("en-IN", { style: "currency", currency: "INR", maximumFractionDigits: 2 });
+const money = (v) => INR.format(Number(v));
 const DAY = 864e5;
 const todayISO = () => { const d = new Date(); return new Date(d.getTime() - d.getTimezoneOffset() * 6e4).toISOString().slice(0, 10); };
 const addDays = (iso, n) => new Date(Date.parse(iso + "T00:00:00Z") + n * DAY).toISOString().slice(0, 10);
@@ -191,10 +192,11 @@ function toTx(e, today) {
   const date = String(e?.date ?? "");
   if (!/^\d{4}-\d{2}-\d{2}$/.test(date) || isNaN(Date.parse(date))) throw `Invalid date "${date}" for ${merchant}`;
   if (date > addDays(today, 1) || date < addDays(today, -5 * 366)) throw `Implausible date ${date} for ${merchant}`;
-  const amount = Math.round(Math.abs(Number(e?.amount)) * 100) / 100;
+  // Tolerate "Rs.1,25,000.50" / "₹1,250" style strings as well as plain numbers.
+  const rawAmount = typeof e?.amount === "string" ? e.amount.replace(/rs\.?|inr|₹|,|\s/gi, "") : e?.amount;
+  const amount = Math.round(Math.abs(Number(rawAmount)) * 100) / 100;
   if (!Number.isFinite(amount) || amount <= 0 || amount > 1e8) throw `Implausible amount for ${merchant}`;
-  const currency = String(e?.currency ?? "").trim().toUpperCase();
-  if (!/^[A-Z]{3}$/.test(currency)) throw `Invalid currency for ${merchant}`;
+  const currency = "INR";
   const type = e?.type === "CREDIT" ? "CREDIT" : "DEBIT";
   let category = CATS.includes(e?.category) ? e.category : "OTHER";
   if (type === "CREDIT" && category === "OTHER") category = "INCOME";
@@ -206,7 +208,7 @@ function summarize(ym, all) {
   const cur = all.filter((t) => monthOf(t.date) === ym), prev = all.filter((t) => monthOf(t.date) === prevMonth(ym));
   const pool = cur.length ? cur : prev;
   const counts = {}; for (const t of pool) counts[t.currency] = (counts[t.currency] || 0) + 1;
-  const currency = Object.entries(counts).sort((a, b) => b[1] - a[1])[0]?.[0] || "USD";
+  const currency = "INR";
   const debit = (xs) => xs.filter((t) => t.currency === currency && t.type === "DEBIT");
   const sum = (xs) => xs.reduce((a, t) => a + t.amount, 0);
   const spend = debit(cur), prevSpend = debit(prev);
@@ -255,26 +257,33 @@ function detectSubscriptions(all, today) {
 /* ---------- Example ledger (shown only while the real ledger is empty) ---------- */
 function exampleLedger() {
   const t = todayISO(), m = (d) => addDays(t, -d), rows = [];
-  const push = (date, merchant, amount, category, type = "DEBIT") => rows.push({ id: "ex" + rows.length, date, merchant, merchantKey: merchantKey(merchant), amount, currency: "USD", category, type });
-  for (const [i, d] of [[0, 9], [1, 39], [2, 69], [3, 99]]) push(m(d), "NETFLIX.COM*" + (8270 + i), i === 0 ? 17.99 : 15.49, "SUBSCRIPTIONS");
-  for (const d of [4, 34, 64]) push(m(d), "Spotify USA", 11.99, "SUBSCRIPTIONS");
-  for (const d of [2, 9, 16, 23, 30, 37, 44]) push(m(d), "Planet Gym", 9.5, "HEALTH");
-  push(m(1), "Whole Foods Market", 86.4, "GROCERIES"); push(m(8), "Trader Joe's", 54.1, "GROCERIES"); push(m(15), "Whole Foods Market", 112.75, "GROCERIES");
-  push(m(36), "Whole Foods Market", 98.2, "GROCERIES"); push(m(44), "Trader Joe's", 61.3, "GROCERIES");
-  push(m(3), "SQ *BLUE BOTTLE COFFEE", 6.75, "DINING"); push(m(5), "DoorDash", 38.9, "DINING"); push(m(11), "Chipotle", 14.2, "DINING");
-  push(m(13), "DoorDash", 42.15, "DINING"); push(m(40), "Chipotle", 13.8, "DINING");
-  push(m(6), "Uber Trip", 18.4, "TRANSPORT"); push(m(20), "Shell Oil", 47.0, "FUEL"); push(m(50), "Shell Oil", 44.5, "FUEL");
-  push(m(7), "City Power & Light", 84.2, "UTILITIES"); push(m(37), "City Power & Light", 79.6, "UTILITIES");
-  push(m(10), "Acme Corp Payroll", 3200, "INCOME", "CREDIT"); push(m(40), "Acme Corp Payroll", 3200, "INCOME", "CREDIT");
+  const push = (date, merchant, amount, category, type = "DEBIT") => rows.push({ id: "ex" + rows.length, date, merchant, merchantKey: merchantKey(merchant), amount, currency: "INR", category, type });
+  for (const [i, d] of [[0, 9], [1, 39], [2, 69], [3, 99]]) push(m(d), "NETFLIX.COM*" + (8270 + i), i === 0 ? 549 : 499, "SUBSCRIPTIONS");
+  for (const d of [4, 34, 64]) push(m(d), "Spotify India", 119, "SUBSCRIPTIONS");
+  for (const d of [6, 36, 66]) push(m(d), "Jio Fiber", 999, "UTILITIES");
+  for (const d of [5, 35, 65]) push(m(d), "HDFC Bank Car Loan EMI", 12450, "EMI");
+  push(m(1), "BigBasket", 2140.5, "GROCERIES"); push(m(8), "Blinkit", 684, "GROCERIES"); push(m(15), "BigBasket", 1876, "GROCERIES");
+  push(m(38), "BigBasket", 2310, "GROCERIES"); push(m(45), "DMart", 1595, "GROCERIES");
+  push(m(2), "UPI/Swiggy", 412, "DINING"); push(m(3), "Zomato", 586, "DINING"); push(m(11), "UPI/Swiggy", 349, "DINING");
+  push(m(13), "Chaayos", 260, "DINING"); push(m(17), "Zomato", 728, "DINING"); push(m(41), "UPI/Swiggy", 395, "DINING");
+  push(m(7), "Ola Cabs", 318, "TRANSPORT"); push(m(14), "Uber India", 452, "TRANSPORT"); push(m(20), "Indian Oil Petrol Pump", 2500, "FUEL");
+  push(m(50), "Indian Oil Petrol Pump", 2200, "FUEL");
+  push(m(10), "Electricity Bill Payment", 1927.4, "UTILITIES"); push(m(40), "Electricity Bill Payment", 1412, "UTILITIES");
+  push(m(1), "Rent to Ramesh Kumar", 22000, "RENT"); push(m(31), "Rent to Ramesh Kumar", 22000, "RENT");
+  push(m(12), "Groww SIP", 5000, "INVESTMENTS"); push(m(42), "Groww SIP", 5000, "INVESTMENTS");
+  push(m(9), "Myntra", 1899, "SHOPPING");
+  push(m(1), "ACME Technologies Salary", 85000, "INCOME", "CREDIT"); push(m(31), "ACME Technologies Salary", 85000, "INCOME", "CREDIT");
   return rows;
 }
 const SAMPLE_SMS = () => {
   const t = todayISO(), d = (n) => addDays(t, -n);
-  return `Rs.649.00 debited from A/c XX1234 on ${d(2)} for NETFLIX. Avl bal Rs.12,040.55
-INR 249.00 spent on HDFC Bank Card XX9876 at SWIGGY on ${d(3)}.
+  const dm = (iso) => iso.slice(8, 10) + "-" + iso.slice(5, 7) + "-" + iso.slice(2, 4);   // Indian SMS style DD-MM-YY
+  return `Rs.649.00 debited from A/c XX1234 on ${dm(d(2))} for NETFLIX. Avl bal Rs.12,040.55
+INR 249.00 spent on Bank Card XX9876 at SWIGGY on ${dm(d(3))}.
 Your OTP for login is 482913. Do not share it with anyone.
-Rs.1,250 debited via UPI to BESCOM ELECTRICITY on ${d(5)}. Ref 4412098812.
-Salary of INR 85,000.00 credited to A/c XX1234 on ${d(6)} by ACME TECHNOLOGIES.
+Rs.1,250 debited via UPI to ELECTRICITY BILL PAYMENT on ${dm(d(5))}. Ref 4412098812.
+Salary of INR 85,000.00 credited to A/c XX1234 on ${dm(d(6))} by ACME TECHNOLOGIES.
+Sent Rs.500.00 from A/c XX1234 to RAVI SHARMA via UPI on ${dm(d(4))}.
 Get 50% off on your next order with code SAVE50!`;
 };
 
@@ -319,17 +328,21 @@ async function saveAll(txs) {
 
 /* ---------- Import ---------- */
 function extractPrompt(text) {
-  return `You extract financial transactions from bank SMS alerts, card notifications, e-mails, statements and receipt photos.
+  return `You extract financial transactions from Indian bank SMS alerts, UPI and card notifications, e-mails, statements and receipt photos.
 
 Rules:
 - Only real money movements. Skip OTPs, balance-only alerts, promotions, and failed or declined payments.
 - One entry per transaction. A receipt is one transaction for its grand total.
 - Never invent values. If the year is missing, assume the most recent date that is not in the future.
 - Merchant: the business or person paid (or paying), not the bank.
-- Category SUBSCRIPTIONS is for recurring digital services (streaming, cloud, apps); use UTILITIES for phone, internet, power and water.
+- All amounts are in Indian rupees: "Rs.", "Rs", "INR" and "₹" all mean rupees. Report the plain number (Rs.1,25,000.50 is 125000.5) with currency "INR".
+- Indian messages write dates day first: 03-10-26, 03/10/2026 and 03-Oct-26 all mean 3 October 2026.
+- "debited", "spent", "paid", "sent" are DEBIT; "credited", "received", "refund" are CREDIT.
+- For UPI payments the merchant is the payee named after "to" or "at" (e.g. "UPI/Swiggy" is Swiggy), not the VPA handle.
+- Category SUBSCRIPTIONS is for recurring digital services (OTT streaming, cloud, apps); UTILITIES for mobile recharge, broadband, electricity, gas and water; EMI for loan or card EMIs; INVESTMENTS for SIPs, mutual funds and stocks; TRANSFERS for money sent to people.
 - Today's date is ${todayISO()}.
 
-Reply with only a JSON object: {"transactions": [{"date": "YYYY-MM-DD", "merchant": string, "amount": positive number, "currency": ISO 4217 code, "category": one of ${CATS.join("|")}, "type": "DEBIT" | "CREDIT"}]}. Use {"transactions": []} if there are none.
+Reply with only a JSON object: {"transactions": [{"date": "YYYY-MM-DD", "merchant": string, "amount": positive number, "currency": "INR", "category": one of ${CATS.join("|")}, "type": "DEBIT" | "CREDIT"}]}. Use {"transactions": []} if there are none.
 ${text ? `\nMessages:\n"""\n${text.slice(0, 20000)}\n"""` : "\nThe receipt is in the attached image."}`;
 }
 async function runImport(text, image) {
@@ -437,7 +450,8 @@ async function coach() {
   const subs = detectSubscriptions(rows(), todayISO());
   const prompt = `You are a practical, non-judgemental personal finance coach for everyday people. Here are one month's spending aggregates and the detected recurring subscriptions. Give 2-4 concrete tips tied to the actual numbers (e.g. "Dining was 32% of spending, up from 21%"). Prefer easy wins: unused or duplicate subscriptions, price increases, categories that jumped versus last month. Do not recommend specific financial products or investments.
 
-Reply with only a JSON object: {"headline": one friendly sentence, "tips": [{"title": string, "detail": at most two sentences, "estimatedMonthlySaving": number in ${s.currency}, 0 if unknown}]}
+Reply with only a JSON object: {"headline": one friendly sentence, "tips": [{"title": string, "detail": at most two sentences, "estimatedMonthlySaving": number in rupees, 0 if unknown}]}
+The user lives in India: write amounts as ₹ with Indian digit grouping (₹1,25,000).
 
 Data:
 ${JSON.stringify({ month: s, subscriptions: subs })}`;

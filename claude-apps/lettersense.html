@@ -143,36 +143,45 @@ function el(tag, attrs = {}, ...kids) {
 }
 
 /* ---------- Example content (shown on load, clearly marked) ---------- */
-const EXAMPLE_TEXT = `CITY POWER & LIGHT — Account 4471-2290-08
-Statement date: 2026-10-02
+const EXAMPLE_TEXT = `METRO POWER DISTRIBUTION LTD — Electricity Bill
+Consumer No: 1204-7781-36    Bill date: 02-10-2026
+Tariff: LT-2A Domestic       Units consumed: 286 kWh
 
-Previous balance        $61.40
-Payment received       -$61.40
-Current charges         $84.20
-  Energy (412 kWh)       $63.10
-  Delivery charge        $14.60
-  Fuel cost adjustment    $6.50
-Amount due              $84.20
+Previous balance              ₹1,412.00
+Payment received (UPI)       -₹1,412.00
+Energy charges                ₹1,544.40
+Fixed charges                   ₹220.00
+Fuel adjustment charge           ₹57.20
+Electricity duty                ₹105.80
+Amount payable                ₹1,927.40
 
-Due date: 2026-10-23. A late fee of $7.50 applies to payments received after the due date.
-Questions about your bill? Call the number on cityplp.example/contact. Budget billing is available.`;
+Due date: 23-10-2026. Pay by due date to avoid a late payment surcharge of ₹50.
+Disconnection notice will be issued if unpaid by 07-11-2026.
+Pay at the official app, website or any authorised collection centre. Prompt payment rebate of 1% if paid within 7 days of bill date.`;
 
 const EXAMPLE_ANALYSIS = {
-  document_type: "Electricity bill", sender: "City Power & Light",
-  plain_summary: "This is your normal monthly electricity bill. You used 412 kWh this month, which costs $84.20 in total, and your last payment was received, so you owe only this month's amount. Pay it by October 23, 2026, or a $7.50 late fee is added.",
+  document_type: "Electricity bill", sender: "Metro Power Distribution Ltd",
+  plain_summary: "This is your normal monthly electricity bill. You used 286 units this month, and the total is ₹1,927.40. Your last payment was received, so you only owe this month's amount. Pay it by 23 October 2026 to avoid a ₹50 late fee, and if you pay by 9 October you get a small 1% discount.",
   urgency: "medium",
-  amounts: [{ label: "Amount due", amount: 84.2, currency: "USD" }, { label: "Late fee if paid after due date", amount: 7.5, currency: "USD" }],
-  deadlines: [{ description: "Pay $84.20 to avoid the late fee", date: "2026-10-23", is_hard_deadline: true }],
+  amounts: [
+    { label: "Amount payable", amount: 1927.4, currency: "INR" },
+    { label: "Late payment surcharge after due date", amount: 50, currency: "INR" },
+    { label: "Discount if paid by 9 Oct (1%)", amount: 19.27, currency: "INR" }],
+  deadlines: [
+    { description: "Pay early to get the 1% prompt payment rebate", date: "2026-10-09", is_hard_deadline: false },
+    { description: "Pay ₹1,927.40 to avoid the ₹50 late fee", date: "2026-10-23", is_hard_deadline: true },
+    { description: "Supply may be disconnected if still unpaid", date: "2026-11-07", is_hard_deadline: true }],
   action_items: [
-    { step: "Pay $84.20 before October 23 through the utility's official website or app.", priority: "high" },
-    { step: "If the amount feels high, compare the 412 kWh usage with last month's bill.", priority: "low" },
-    { step: "Ask about budget billing if you'd prefer the same amount every month.", priority: "low" }],
+    { step: "Pay ₹1,927.40 before 23 October through the official app, website or a UPI app's bill payments section.", priority: "high" },
+    { step: "Pay by 9 October to save about ₹19.", priority: "medium" },
+    { step: "If the bill feels high, compare the 286 units with last month's bill.", priority: "low" }],
   scam_risk: { level: "low", signals: [] },
-  questions_to_ask: ["Can I set up automatic payments?", "How does budget billing work?", "What is the fuel cost adjustment?"],
+  questions_to_ask: ["Can I set up auto-pay for this bill?", "What is the fuel adjustment charge?", "Why are fixed charges ₹220?"],
 };
 
-const SCAM_TEXT = `USPS: Your package is on hold due to an unpaid customs fee of $1.99. Pay within 24 hours or it will be returned: https://bit.ly/usps-redeliv
-If you cannot pay by card, reply with the OTP sent to your phone to confirm your address.`;
+const SCAM_TEXT = `Dear Customer, your electricity connection will be DISCONNECTED tonight at 9:30 PM because your previous month bill was not updated. Please immediately contact our electricity officer on 98XXXXXX21.
+Also complete your KYC update to avoid suspension: https://bit.ly/kyc-update-now
+Download AnyDesk so our officer can help you pay. Do not share this message.`;
 
 /* ---------- Deterministic scam rules (same as the Python app) ---------- */
 const RULES = [
@@ -183,7 +192,14 @@ const RULES = [
   [/\b(within|in)\s+(24|48)\s+hours\b|\bimmediately\b|\bact now\b/i, "Creates extreme urgency", 1],
   [/\b(arrest|warrant|police|suspend(ed)?\s+your\s+account)\b/i, "Threatens arrest or account suspension", 2],
   [/https?:\/\/(bit\.ly|tinyurl\.com|t\.co|goo\.gl|rb\.gy|cutt\.ly)\//i, "Uses a shortened link that hides the real website", 2],
-  [/\b(you('ve| have)\s+won|lottery|prize\s+claim)\b/i, "Claims you won a prize or lottery", 2],
+  [/\b(you('ve| have)\s+won|lottery|prize\s+claim|kbc)\b/i, "Claims you won a prize or lottery", 2],
+  [/\b(kyc)\b.{0,40}\b(update|expire|expired|pending|suspend|block)/i, "Asks you to update KYC through a message link", 3],
+  [/\b(disconnect(ed|ion)?)\b.{0,60}\b(tonight|today|immediately)\b/i, "Threatens to cut your electricity tonight", 3],
+  [/\b(anydesk|teamviewer|quick\s*support|rustdesk)\b/i, "Asks you to install a screen-sharing app", 3],
+  [/\bupi\s*pin\b.{0,60}\b(receive|refund|cashback|get)\b|\b(receive|refund|cashback)\b.{0,60}\bupi\s*pin\b/i,
+    "Asks for your UPI PIN to 'receive' money (you never need a PIN to receive)", 3],
+  [/\bdigital\s+arrest\b|\b(cbi|customs|narcotics|ed)\s+(officer|department)\b/i, "Claims to be police, CBI or customs", 3],
+  [/\b(aadhaar|aadhar|pan)\b.{0,40}\b(block|suspend|deactivat|link\s+now)/i, "Threatens to block your Aadhaar or PAN", 2],
 ];
 const ORDER = ["low", "medium", "high"];
 function ruleCheck(text) {
@@ -209,7 +225,7 @@ function clean(a) {
     sender: str(a.sender, 120) || null,
     plain_summary: str(a.plain_summary, 1200) || "No summary was produced.",
     urgency: lvl(a.urgency),
-    amounts: arr(a.amounts).map((m) => ({ label: str(m?.label, 120), amount: Number(m?.amount), currency: str(m?.currency, 3).toUpperCase() || "USD" }))
+    amounts: arr(a.amounts).map((m) => ({ label: str(m?.label, 120), amount: Number(m?.amount), currency: "INR" }))
       .filter((m) => m.label && Number.isFinite(m.amount)),
     deadlines: arr(a.deadlines).map((d) => ({ description: str(d?.description, 200), date: isoDate(d?.date), is_hard_deadline: !!d?.is_hard_deadline }))
       .filter((d) => d.description),
@@ -224,7 +240,10 @@ const today = () => new Date().toISOString().slice(0, 10);
 function analysisPrompt(text, hasImage) {
   return `You help ordinary people understand official letters, bills, notices and messages (utility bills, tax or government notices, insurance, bank, medical, school, lease documents, and suspicious emails or texts).
 
-Explain the way a patient, knowledgeable friend would: plain words, short sentences, no jargon. Be accurate: never invent amounts, dates or reference numbers. Resolve relative dates ("within 30 days of this notice") to calendar dates only when the document gives the starting date. Flag anything that looks like phishing or a scam.
+The reader lives in India. Explain the way a patient, knowledgeable friend would: plain words, short sentences, no jargon (explain Indian terms such as TDS, GST, EMI, KYC, units or surcharge when they appear). Be accurate: never invent amounts, dates or reference numbers.
+
+Money: report every amount in Indian rupees (INR) as a plain number, e.g. "Rs. 1,927.40" or "₹1,927.40" becomes 1927.4. If the document uses another currency, convert nothing; still report the number but say in the summary which currency the document uses. In the summary, write amounts with the ₹ sign and Indian digit grouping (₹1,25,000).
+Dates: Indian documents write dates day first, so 02-10-2026 and 02/10/26 mean 2 October 2026. Resolve relative dates ("within 30 days of this notice") to calendar dates only when the document gives the starting date. Flag anything that looks like phishing or a scam.
 
 Today's date is ${today()}.
 
@@ -233,7 +252,7 @@ Reply with only one JSON object of exactly this shape:
  "sender": string or null,
  "plain_summary": string (3-5 sentences a 12-year-old could follow),
  "urgency": "low" | "medium" | "high",
- "amounts": [{"label": string, "amount": number, "currency": ISO 4217 code}],
+ "amounts": [{"label": string, "amount": number in rupees, "currency": "INR"}],
  "deadlines": [{"description": string, "date": "YYYY-MM-DD" or null, "is_hard_deadline": boolean}],
  "action_items": [{"step": string, "priority": "low" | "medium" | "high"}],
  "scam_risk": {"level": "low" | "medium" | "high", "signals": [string]},
@@ -243,7 +262,8 @@ ${hasImage ? "The document is in the attached image." : ""}${text ? `\nDocument 
 }
 
 /* ---------- Rendering ---------- */
-const fmt = (m) => { try { return new Intl.NumberFormat(undefined, { style: "currency", currency: m.currency }).format(m.amount); } catch { return `${m.amount.toFixed(2)} ${m.currency}`; } };
+const INR = new Intl.NumberFormat("en-IN", { style: "currency", currency: "INR", maximumFractionDigits: 2 });
+const fmt = (m) => INR.format(m.amount);
 const MONTHS = ["Jan","Feb","Mar","Apr","May","Jun","Jul","Aug","Sep","Oct","Nov","Dec"];
 function gcalLink(a, d) {
   const start = d.date.replaceAll("-", "");
@@ -275,7 +295,7 @@ function render() {
     out.append(el("div", { class: `panel scam ${a.scam_risk.level}` },
       el("h3", {}, a.scam_risk.level === "high" ? "This looks like a scam" : a.scam_risk.level === "medium" ? "Be careful with this one" : "Some things to double-check"),
       el("ul", {}, a.scam_risk.signals.map((s) => el("li", {}, s))),
-      el("p", { class: "hint" }, "Don't click links, call numbers or reply in the message. Contact the organisation through its official website or app.")));
+      el("p", { class: "hint" }, "Don't click links, call numbers, install apps or share OTPs or your UPI PIN. Contact the organisation through its official website or app. If you've lost money, call the cyber crime helpline 1930 or report it at cybercrime.gov.in.")));
   }
 
   const facts = el("div", { class: "facts" });
@@ -317,7 +337,7 @@ function renderChat(a) {
       const b = el("button", { type: "button" }, q); b.onclick = () => ask(q); return b;
     })));
   }
-  const input = el("input", { id: "q", placeholder: "e.g. Can I pay in instalments?", autocomplete: "off", ariaLabel: "Your question" });
+  const input = el("input", { id: "q", placeholder: "e.g. Can I pay this in instalments?", autocomplete: "off", ariaLabel: "Your question" });
   const form = el("form", {}, input, el("button", { class: "btn", type: "submit" }, "Ask"));
   form.onsubmit = (e) => { e.preventDefault(); const q = input.value.trim(); if (q) ask(q); };
   box.append(form);
