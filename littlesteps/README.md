@@ -74,7 +74,8 @@ littlesteps/
 ├── tests/
 │   ├── engine.test.js       # Unit tests (Node's built-in runner)
 │   ├── safety.test.js
-│   └── e2e/flow.js          # Playwright walk-through of the main flows
+│   ├── store.test.js
+│   └── e2e/                 # Playwright walk-through + coach streaming regression
 ├── scripts/build_local.py   # Builds web/_local.html for local runs
 ├── docs/DATA_MODEL.md
 ├── docs/PRIVACY.md
@@ -126,7 +127,7 @@ Locally there's no `window.claude`, so data saves to `localStorage` and the Coac
 ## Testing
 
 ```bash
-npm test                                # 25 unit tests: engine, content checks, safety triage, sanitising
+npm test                                # 27 unit tests: engine, content checks, safety triage, sanitising, storage
 ```
 
 Browser walk-through (onboarding → today → explore → coach → school → habits → plan → growth → export → reload → delete → sample family; it also checks for console errors and horizontal overflow at 360px):
@@ -135,6 +136,7 @@ Browser walk-through (onboarding → today → explore → coach → school → 
 npm i -D playwright && npx playwright install chromium   # once
 python3 scripts/build_local.py && npm run serve &
 node tests/e2e/flow.js
+node tests/e2e/coach-stream.js          # simulated streaming AI reply must stay on screen and be saved
 ```
 
 ## Deploy / publish

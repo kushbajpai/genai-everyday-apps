@@ -25,7 +25,8 @@
     if (key === "habits") v.logs = LS.util.trimLogs(v.logs, 180);
     if (key === "plans") v.history = (v.history || []).slice(-12);
     if (key === "school") v.assignments = (v.assignments || []).slice(-80);
-    if (key === "coach") { v.conversations = (v.conversations || []).slice(-12).map((c) => ({ ...c, messages: (c.messages || []).slice(-30) })); v.memory = (v.memory || []).slice(-30); }
+    // Trim in place: the coach may still hold a reference to a conversation while an answer streams in.
+    if (key === "coach") { v.conversations = (v.conversations || []).slice(-12); for (const c of v.conversations) c.messages = (c.messages || []).slice(-30); v.memory = (v.memory || []).slice(-30); }
     return v;
   }
 
@@ -138,6 +139,7 @@
     },
 
     defaults,
+    compact,
   };
 
   LS.store = store;

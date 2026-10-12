@@ -261,7 +261,7 @@
       ${!msgs.length ? `<section class="stack"><h3>Common questions</h3><div class="chips">${LS.COACH_SCENARIOS.map((x, i) => `<button class="chip" data-act="coach-scenario" data-i="${i}">${esc(x.label)}</button>`).join("")}</div></section>` : ""}
       <section class="chat" id="chat" aria-live="polite">
         ${msgs.map(msgHtml).join("")}
-        ${s.ui.coachBusy ? `<div class="msg assistant" id="stream-bubble"><span class="thinking" aria-label="Thinking"><i></i><i></i><i></i></span></div>` : ""}
+        ${s.ui.coachBusy ? `<div class="msg assistant" id="stream-bubble">${s.ui.streamText ? U.mdLite(s.ui.streamText) : `<span class="thinking" aria-label="Thinking"><i></i><i></i><i></i></span>`}</div>` : ""}
       </section>
       <form class="composer" data-form="coach">
         <textarea id="coach-input" name="q" rows="2" maxlength="2000" placeholder="Describe what's happening…" aria-label="Your question" ${s.ui.coachBusy ? "disabled" : ""}></textarea>

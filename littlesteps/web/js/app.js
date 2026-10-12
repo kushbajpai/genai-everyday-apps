@@ -135,19 +135,28 @@
     return conv;
   }
 
+  function findConversation(id) {
+    const c = D().coach;
+    let conv = c.conversations.find((x) => x.id === id);
+    if (!conv) { conv = { id, title: "Conversation", messages: [], updatedAt: new Date().toISOString() }; c.conversations.push(conv); }
+    return conv;
+  }
+
   async function coachSend(text) {
     text = String(text || "").trim().slice(0, 2000);
     if (!text || S.ui.coachBusy) return;
-    const conv = currentConversation(true, text);
+    const convId = currentConversation(true, text).id;
+    // Always look the conversation up again: saving may trim it while an answer is streaming.
+    const conv = () => findConversation(convId);
     const triage = LS.safety.triage(text);
-    conv.messages.push({ role: "user", content: text, at: new Date().toISOString(), triage: triage || undefined });
-    conv.updatedAt = new Date().toISOString();
+    conv().messages.push({ role: "user", content: text, at: new Date().toISOString(), triage: triage || undefined });
+    conv().updatedAt = new Date().toISOString();
     store.save("coach");
 
     if (!S.ai.sample) {
       const urgent = triage && triage.level !== "professional";
       const f = urgent ? { title: "Safety first", body: "Please follow the steps above first. When everyone is safe, come back and I'll help you think through what happened and what to do next." } : LS.safety.matchFallback(text);
-      conv.messages.push({ role: "assistant", content: f.body, source: "library", reason: f.title });
+      conv().messages.push({ role: "assistant", content: f.body, source: "library", reason: f.title });
       store.save("coach"); render(); scrollChat();
       return;
     }
@@ -159,34 +168,34 @@
       language: p.child.language || "English",
       childContext: LS.safety.childContext(p, E.ageLabel(months()), cc.memory, cc.shareProfile),
     });
-    const history = conv.messages.slice(-LS.config.maxCoachTurns).map((m) => ({ role: m.role, content: m.content }));
+    const history = conv().messages.slice(-LS.config.maxCoachTurns).map((m) => ({ role: m.role, content: m.content }));
     while (history.length && history[0].role !== "user") history.shift();
     S.abort = new AbortController();
     let partial = "";
     try {
       const { text: answer, truncated } = await S.ai.sample([{ role: "user", content: rules }, ...history], {
         cache: false, signal: S.abort.signal,
-        onText: ({ text: t }) => { partial = t; const b = document.getElementById("stream-bubble"); if (b) b.innerHTML = U.mdLite(t); },
+        onText: ({ text: t }) => { partial = t; S.ui.streamText = t; const b = document.getElementById("stream-bubble"); if (b) b.innerHTML = U.mdLite(t); },
       });
-      conv.messages.push({ role: "assistant", content: answer, partial: truncated || undefined });
+      conv().messages.push({ role: "assistant", content: answer, partial: truncated || undefined });
     } catch (e) {
       const code = e && e.code;
-      if (code === "cancelled") { if (e.text || partial) conv.messages.push({ role: "assistant", content: e.text || partial, partial: true }); }
+      if (code === "cancelled") { if (e.text || partial) conv().messages.push({ role: "assistant", content: e.text || partial, partial: true }); }
       else if (["not_granted", "sampling_disabled", "not_declared", "capability_disabled", "capability_removed"].includes(code)) {
         S.ai.sample = null; S.ai.reason = code === "not_granted" ? "Live AI answers are turned off for this app" : "Live AI answers aren't available here";
         const f = LS.safety.matchFallback(text);
-        conv.messages.push({ role: "assistant", content: f.body, source: "library", reason: f.title });
+        conv().messages.push({ role: "assistant", content: f.body, source: "library", reason: f.title });
       } else if (code === "refused") {
-        conv.messages.push({ role: "assistant", content: "I can't help with that one. If you're worried about your child's safety or health, please contact your paediatrician, or call 112 in an emergency.", source: "library" });
+        conv().messages.push({ role: "assistant", content: "I can't help with that one. If you're worried about your child's safety or health, please contact your paediatrician, or call 112 in an emergency.", source: "library" });
       } else {
         const f = LS.safety.matchFallback(text);
         const why = code === "rate_limited" ? "Claude is busy or you've reached a usage limit. Try again in a little while." : code === "session_expired" ? "Please sign in to claude.ai again." : "The live answer didn't come through. Here's our curated guide meanwhile.";
-        if (e && e.text) conv.messages.push({ role: "assistant", content: e.text, partial: true });
-        conv.messages.push({ role: "assistant", content: `**${why}**\n\n${f.body}`, source: "library", reason: f.title });
+        if (e && e.text) conv().messages.push({ role: "assistant", content: e.text, partial: true });
+        conv().messages.push({ role: "assistant", content: `**${why}**\n\n${f.body}`, source: "library", reason: f.title });
       }
     } finally {
-      S.ui.coachBusy = false; S.abort = null;
-      conv.updatedAt = new Date().toISOString();
+      S.ui.coachBusy = false; S.ui.streamText = ""; S.abort = null;
+      conv().updatedAt = new Date().toISOString();
       store.save("coach"); render(); scrollChat();
     }
   }
