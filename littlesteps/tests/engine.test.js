@@ -1,0 +1,192 @@
+// Run with: npm test  (from the littlesteps folder) — uses Node's built-in test runner.
+const test = require("node:test");
+const assert = require("node:assert/strict");
+const path = require("node:path");
+
+for (const f of ["config.js", "content/activities.js", "content/library.js", "engine.js", "safety.js"]) require(path.join(__dirname, "../web/js", f));
+const LS = globalThis.LS;
+const E = LS.engine, U = LS.util;
+
+const profile = (over = {}) => ({ child: { nickname: "Test", dob: "2022-06-15", interests: ["animals"], duration: 10, ...over }, goals: [] });
+
+test("library has at least 50 published activities and passes editorial checks", () => {
+  assert.ok(LS.ACTIVITIES.filter((a) => a.published).length >= 50);
+  assert.deepEqual(E.validateContent(LS.ACTIVITIES), []);
+});
+
+test("every category has at least five activities", () => {
+  for (const c of LS.CATEGORIES) assert.ok(LS.ACTIVITIES.filter((a) => a.category === c.id).length >= 5, c.id);
+});
+
+test("validator catches missing fields, duplicates, unsafe wording and missing safety notes", () => {
+  const good = LS.ACTIVITIES[0];
+  const bad = [
+    { ...good, id: "x1", title: "Water Play", safety: "", materials: ["A bucket of water"] },
+    { ...good, id: "x1", title: "Something new", steps: ["Slap the table", "two", "three"] },
+    { ...good, id: "x3", title: good.title },
+    { ...good, id: "x4", title: "Missing why", why: "" },
+  ];
+  const report = E.validateContent(bad.concat([good]));
+  const issues = report.flatMap((r) => r.issues).join(" | ");
+  assert.match(issues, /no safety note/);
+  assert.match(issues, /duplicate id/);
+  assert.match(issues, /unsafe or punitive/);
+  assert.match(issues, /duplicate title/);
+  assert.match(issues, /missing why/);
+});
+
+test("age in months from date of birth and from a recorded age", () => {
+  assert.equal(E.ageInMonths({ dob: "2022-06-15" }, "2026-06-14"), 47);
+  assert.equal(E.ageInMonths({ dob: "2022-06-15" }, "2026-06-15"), 48);
+  assert.equal(E.ageInMonths({ ageMonths: 50, ageRecorded: "2026-01-10" }, "2026-04-10"), 53);
+  assert.equal(E.ageLabel(49), "4 years 1 month");
+  assert.equal(E.ageLabel(18), "18 months");
+});
+
+test("recommendation respects age range and preferred duration", () => {
+  for (const dob of ["2024-01-01", "2022-06-15", "2019-01-01"]) {
+    const p = profile({ dob });
+    const months = E.ageInMonths(p.child, "2026-10-12");
+    for (let i = 0; i < 7; i++) {
+      const key = U.addDays("2026-10-12", i);
+      const r = E.recommend(LS.ACTIVITIES, p, {}, key);
+      assert.equal(r.fallback, false);
+      assert.ok(months >= r.activity.ageMin - 3 && months <= r.activity.ageMax + 3, `${r.activity.id} for ${months}m`);
+      assert.ok(r.activity.duration <= 15, r.activity.id);
+    }
+  }
+});
+
+test("recommendation is stable for a day and avoids recently completed activities", () => {
+  const p = profile();
+  const a = E.recommend(LS.ACTIVITIES, p, {}, "2026-10-12").activity;
+  assert.equal(E.recommend(LS.ACTIVITIES, p, {}, "2026-10-12").activity.id, a.id);
+  const journal = { completions: [{ activityId: a.id, date: "2026-10-11" }], daily: {} };
+  assert.notEqual(E.recommend(LS.ACTIVITIES, p, journal, "2026-10-12").activity.id, a.id);
+});
+
+test("recommendation follows the day's theme and an explicit category or shorter duration", () => {
+  const p = profile();
+  const monday = E.recommend(LS.ACTIVITIES, p, {}, "2026-10-12"); // a Monday
+  assert.equal(monday.theme.category, "cognitive");
+  assert.equal(E.recommend(LS.ACTIVITIES, p, {}, "2026-10-12", { category: "habits" }).activity.category, "habits");
+  assert.ok(E.recommend(LS.ACTIVITIES, p, {}, "2026-10-12", { maxDuration: 5 }).activity.duration <= 5);
+});
+
+test("falls back to a safe default when nothing matches", () => {
+  const r = E.recommend([], profile(), {}, "2026-10-12");
+  assert.equal(r.fallback, true);
+  assert.equal(r.activity.id, LS.FALLBACK_ACTIVITY.id);
+});
+
+test("7-day and 30-day plans have the right shape, progress gently and include weekly reviews", () => {
+  const p = profile();
+  for (const g of LS.PLAN_GOALS) {
+    const plan = E.buildPlan(LS.ACTIVITIES, g.id, p, 7, "2026-10-12");
+    assert.equal(plan.days.length, 7);
+    assert.equal(plan.days[6].date, "2026-10-18");
+    const diffs = plan.days.filter((d) => !d.revisit).map((d) => LS.ACTIVITIES.find((a) => a.id === d.activityId).difficulty);
+    for (let i = 1; i < diffs.length; i++) assert.ok(diffs[i] >= diffs[i - 1], `${g.id} difficulty order`);
+    assert.ok(plan.days[6].review);
+  }
+  const long = E.buildPlan(LS.ACTIVITIES, "communication", p, 30, "2026-10-12");
+  assert.equal(long.days.length, 30);
+  assert.deepEqual(long.days.filter((d) => d.review).map((d) => d.day), [7, 14, 21, 28]);
+});
+
+test("plan adjusts the next day after 'too hard' or 'too easy' feedback and keeps history", () => {
+  const p = profile();
+  let plan = E.buildPlan(LS.ACTIVITIES, "problem-solving", p, 7, "2026-10-12");
+  plan.days[0].status = "done";
+  const harder = E.adjustPlan(plan, LS.ACTIVITIES, p, 1, "easy");
+  const d0 = LS.ACTIVITIES.find((a) => a.id === plan.days[0].activityId).difficulty;
+  const nextHard = LS.ACTIVITIES.find((a) => a.id === harder.days[1].activityId).difficulty;
+  assert.ok(nextHard >= d0);
+  assert.equal(harder.days[0].fit, "easy");
+  assert.equal(harder.days[1].version, "harder");
+  const gentler = E.adjustPlan(plan, LS.ACTIVITIES, p, 1, "hard");
+  const before = LS.ACTIVITIES.find((a) => a.id === plan.days[1].activityId).difficulty;
+  assert.ok(LS.ACTIVITIES.find((a) => a.id === gentler.days[1].activityId).difficulty <= before);
+  assert.equal(gentler.days[1].version, "easier");
+  // Never schedules an activity that's already elsewhere in the plan.
+  const ids = gentler.days.map((d) => d.activityId);
+  assert.equal(new Set(ids).size, ids.length);
+  // Pause and resume moves only pending days.
+  plan.days[1].status = "skipped";
+  const resumed = E.resumePlan({ ...plan, paused: true }, "2026-11-01");
+  assert.equal(resumed.paused, false);
+  assert.equal(resumed.days[0].date, "2026-10-12");
+  assert.equal(resumed.days[2].date, "2026-11-01");
+});
+
+test("current plan day is the first pending day that's due", () => {
+  const plan = E.buildPlan(LS.ACTIVITIES, "bedtime", profile(), 7, "2026-10-12");
+  plan.days[0].status = "done";
+  assert.equal(E.currentPlanDay(plan, "2026-10-14").day, 2);
+  plan.days.forEach((d) => (d.status = "done"));
+  assert.equal(E.currentPlanDay(plan, "2026-10-14"), null);
+});
+
+test("progress summary counts activities by area without scoring the child", () => {
+  const journal = { completions: [
+    { activityId: "lang-rhyme-basket", date: "2026-10-12", engagement: "loved" },
+    { activityId: "phy-balloon", date: "2026-10-13", engagement: "ok" },
+    { activityId: "lang-story-stones", date: "2026-09-01", engagement: "loved", reflection: "Great story" },
+  ] };
+  const habits = { logs: { "2026-10-12": ["brush"], "2026-10-13": ["brush", "water"] } };
+  const s = E.summarizeProgress(LS.ACTIVITIES, journal, habits, null, "2026-10-14");
+  assert.equal(s.total, 3);
+  assert.equal(s.thisWeek, 2);
+  assert.equal(s.byCategory.language, 2);
+  assert.equal(s.explored, 2);
+  assert.equal(s.habitDaysThisWeek, 2);
+  assert.ok(s.favorites.includes("storytelling") || s.favorites.includes("rhyming"));
+  assert.equal(s.reflections[0].text, "Great story");
+  assert.ok(!("score" in s) && !("iq" in s));
+});
+
+test("escapeHtml and mdLite never pass through raw HTML", () => {
+  assert.equal(U.escapeHtml(`<img src=x onerror="a">`), "&lt;img src=x onerror=&quot;a&quot;&gt;");
+  const html = U.mdLite(`### Title <script>alert(1)</script>\n- **bold** <b>x</b>\n1. one\n[link](javascript:alert(1))`);
+  assert.ok(!html.includes("<script>"));
+  assert.ok(!html.includes("<b>x"));
+  assert.ok(html.includes("<h4>Title &lt;script&gt;"));
+  assert.ok(html.includes("<strong>bold</strong>"));
+  assert.ok(html.includes("<ol><li>one</li></ol>"));
+  assert.ok(!html.includes("<a"));
+});
+
+test("assignment templates cover every type with a full checklist", () => {
+  for (const t of E.ASSIGNMENT_TYPES) {
+    const a = E.assignmentTemplate(t.id, "Leaf collage");
+    for (const k of ["materials", "parentPrep", "childCan", "parentHelp"]) assert.ok(a[k].length > 0, `${t.id}.${k}`);
+    assert.ok(a.childExplanation.length > 10);
+    assert.ok(a.checklist.every((c) => c.done === false && c.text));
+  }
+});
+
+test("AI-extracted assignments are sanitized to the known shape", () => {
+  const x = E.sanitizeAssignment({ title: "<b>Hi</b>".repeat(100), type: "hack", dueDate: "tomorrow", materials: ["a", 5, null, {}], extra: "drop me", childCan: "not an array" });
+  assert.equal(x.type, "other");
+  assert.equal(x.dueDate, "");
+  assert.ok(x.title.length <= 120);
+  assert.deepEqual(x.materials, ["a", "5", "[object Object]"]);
+  assert.deepEqual(x.childCan, []);
+  assert.ok(!("extra" in x));
+  assert.equal(E.sanitizeAssignment(null).title, "School activity");
+});
+
+test("practice sheets are valid SVG and escape the child's name", () => {
+  for (const k of ["count", "trace", "pattern"]) {
+    const svg = E.practiceSheet(k, "seed", "<Chiku>");
+    assert.ok(svg.startsWith("<svg") && svg.endsWith("</svg>"));
+    assert.ok(svg.includes("&lt;Chiku&gt;") && !svg.includes("<Chiku>"));
+  }
+});
+
+test("week keys start on Monday and habit logs are trimmed", () => {
+  const w = U.weekKeys("2026-10-15");
+  assert.deepEqual([w[0], w[6]], ["2026-10-12", "2026-10-18"]);
+  const logs = U.trimLogs({ "2025-01-01": ["a"], "2026-10-01": ["b"] }, 180, "2026-10-12");
+  assert.deepEqual(Object.keys(logs), ["2026-10-01"]);
+});

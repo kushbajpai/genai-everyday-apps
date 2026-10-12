@@ -1,0 +1,12 @@
+{
+  "name": "littlesteps",
+  "version": "0.1.0",
+  "private": true,
+  "description": "LittleSteps: an AI-assisted parenting mentor for parents of children aged 2 to 8.",
+  "scripts": {
+    "test": "node --test tests/engine.test.js tests/safety.test.js",
+    "serve": "python3 -m http.server 8000 --directory web"
+  },
+  "engines": { "node": ">=18" },
+  "license": "Apache-2.0"
+}
