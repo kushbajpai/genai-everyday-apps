@@ -10,12 +10,13 @@ have every week. One is in Python, one in Java.
 
 ## Try them in Claude
 
-Both apps also run as Claude Artifacts: no server or API key needed, since each page calls
+These apps also run as Claude Artifacts: no server or API key needed, since each page calls
 Claude on the viewer's own account. Source: [`claude-apps/`](claude-apps/).
 
 - **LetterSense**: https://claude.ai/artifact/Qrevx55WEXj6pcGBGjKWqn
 - **SpendWise**: https://claude.ai/artifact/F2aVf96zSkhkUMS1kcMQaJ (each viewer's ledger is saved privately to their account)
 - **Daily Sharpen**: https://claude.ai/artifact/NmbTJgtpmCjuZs9CN1e9AB (daily work tip, brain game, English/Java/Python/GenAI micro-lessons, GenAI papers of the day, streak)
+- **Interview Ready**: https://claude.ai/artifact/43pCxDzKcUrRvFZShsML24 (job-description-driven daily interview practice with graded answers, skill readiness and a mock interview)
 
 ## Shared engineering principles
 
