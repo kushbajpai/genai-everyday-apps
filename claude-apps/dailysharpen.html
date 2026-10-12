@@ -91,6 +91,14 @@ pre { margin: 0; background: var(--bg); border: 1px solid var(--rule); border-ra
 .paper a { color: var(--ink); font-weight: 700; text-decoration-color: var(--accent); text-underline-offset: 3px; }
 .up { font: 500 12px var(--mono); color: var(--muted); }
 .foot { font-size: 12.5px; color: var(--muted); }
+.digest { display: grid; gap: 10px; background: var(--bg); border: 1px solid var(--rule); border-radius: 10px; padding: 14px; margin-top: 4px; }
+.tldr { margin: 0; font-weight: 700; font-size: 16px; }
+.digest .steps { margin: 4px 0 0; padding-left: 20px; display: grid; gap: 4px; }
+.digest dl.facts { display: grid; grid-template-columns: minmax(110px, max-content) minmax(0, 1fr); gap: 6px 12px; margin: 0; font-size: 14.5px; }
+.digest dt { font-weight: 700; color: var(--muted); }
+.digest dd { margin: 0; }
+@media (max-width: 560px) { .digest dl.facts { grid-template-columns: minmax(0, 1fr); } .digest dd { margin-bottom: 4px; } }
+.paper a, .digest a { color: var(--accent); }
 @media (max-width: 560px) { .top { grid-template-columns: minmax(0, 1fr); } .meter { justify-content: space-between; } .big { font-size: 36px; } }
 @media (prefers-reduced-motion: reduce) { .ring .fg { transition: none; } }
 </style>
@@ -117,10 +125,11 @@ pre { margin: 0; background: var(--bg); border: 1px solid var(--rule); border-ra
     <div id="topicSummary" class="small muted"></div>
     <div class="setup" id="setup" hidden>
       <div>
-        <div class="kicker" style="margin-bottom:8px">Work tips about</div>
+        <div class="kicker" style="margin-bottom:8px">Topics you want to grow in</div>
+        <p class="small muted" style="margin:0 0 8px">Daily lessons and quiz questions come from these. Pick up to 8; if you pick more than 4, they take turns.</p>
         <div class="chips" id="topicChips"></div>
         <div class="row" style="margin-top:8px">
-          <input type="text" id="customTopic" placeholder="Add your own, e.g. Stakeholder updates" aria-label="Add a topic">
+          <input type="text" id="customTopic" placeholder="Add your own, e.g. Kubernetes or Stakeholder updates" aria-label="Add a topic">
           <button class="btn ghost" id="addTopic" type="button">Add</button>
         </div>
       </div>
@@ -140,7 +149,7 @@ pre { margin: 0; background: var(--bg); border: 1px solid var(--rule); border-ra
   <section class="card" id="newsCard"></section>
   <section class="card" id="reflectCard"></section>
 
-  <p class="foot">Your plan, progress and notes are saved privately to your account. Today's lessons and tips are written by Claude on your own account; news comes from Hugging Face's daily AI papers.</p>
+  <p class="foot">Your plan, progress and notes are saved privately to your account. Lessons, tips and paper summaries are written by Claude on your own account; papers come from Hugging Face. Summaries can miss nuance, so read the full paper before relying on a result.</p>
 </div>
 
 <script>
@@ -151,7 +160,7 @@ function el(tag, attrs = {}, ...kids) {
     if (k === "class") n.className = v; else if (k === "style") n.setAttribute("style", v);
     else if (k.startsWith("aria-")) n.setAttribute(k, v); else n[k] = v;
   }
-  for (const k of kids.flat()) if (k != null && k !== false) n.append(k);
+  for (const k of kids.flat(Infinity)) if (k != null && k !== false) n.append(k);
   return n;
 }
 const pad = (n) => String(n).padStart(2, "0");
@@ -160,36 +169,53 @@ const TODAY = localISO();
 const addDays = (iso, n) => { const d = new Date(iso + "T12:00:00"); d.setDate(d.getDate() + n); return localISO(d); };
 const dayIndex = Math.floor(new Date(TODAY + "T12:00:00").getTime() / 864e5);
 
-const PRESET_TOPICS = ["Communication", "Productivity", "Leadership", "Code review", "System design", "Career growth",
-  "Time management", "Giving feedback", "Meetings", "Negotiation", "Focus & deep work", "Interview skills"];
+const LEARN_TOPICS = ["English vocabulary", "Java", "Python", "GenAI", "System design", "SQL", "Data structures", "Cloud & DevOps"];
+const WORK_TOPICS = ["Communication", "Productivity", "Leadership", "Code review", "Career growth", "Time management",
+  "Giving feedback", "Meetings", "Negotiation", "Focus & deep work", "Interview skills", "Public speaking"];
 const LEVELS = ["Beginner", "Intermediate", "Advanced"];
-const TRACKS = [["english", "English"], ["java", "Java"], ["python", "Python"], ["genai", "GenAI"]];
 const ITEMS = ["tip", "brain", "learn", "news", "reflect"];
+const MAX_LESSONS = 4;
+const isEnglish = (t) => /english|vocab/i.test(t);
+
+/* Today's lesson topics: all of yours, or 4 that rotate daily if you picked more. */
+function todayTopics(topics = profile.topics) {
+  if (topics.length <= MAX_LESSONS) return [...topics];
+  const start = (dayIndex * MAX_LESSONS) % topics.length;
+  return Array.from({ length: MAX_LESSONS }, (_, i) => topics[(start + i) % topics.length]);
+}
 
 /* ---------- Example day (shown until your own plan is made) ---------- */
 const EXAMPLE = {
   tip: { topic: "Communication", title: "Lead with the answer", body: "When you update your manager or team, put the conclusion in the first sentence, then the reasons. Busy people often read only the first line of a message.", action: "Rewrite one message you send today so the decision or ask comes first." },
   challenge: { title: "Wrong-hand morning", body: "Brush your teeth and drink your tea with your non-dominant hand. Doing a familiar task in an unfamiliar way makes your brain build new connections." },
-  lessons: {
-    english: { word: "Succinct", hindi: "संक्षिप्त (sankshipt)", meaning: "Said clearly in few words.", example: "Her succinct summary saved the meeting ten minutes.", body: "Use 'succinct' to praise brevity that keeps the meaning. 'Short' only means small in length; 'succinct' means short and complete.",
+  lessons: [
+    { topic: "English vocabulary", title: "Succinct", hindi: "संक्षिप्त (sankshipt)", body: "Said clearly in few words. Use it to praise brevity that keeps the meaning: 'short' only means small in length, 'succinct' means short and complete.", example: "Her succinct summary saved the meeting ten minutes.", code: "",
       quiz: { q: "Which sentence uses 'succinct' correctly?", options: ["The succinct report was 40 pages long.", "He gave a succinct reply: 'Yes, by Friday.'", "She felt succinct after lunch.", "The road was succinct and narrow."], answer: 1, why: "A succinct reply is brief and complete; the others misuse the word." } },
-    java: { title: "Records for data carriers", body: "A record is a compact class for immutable data. Java generates the constructor, getters, equals, hashCode and toString for you.", code: "record Expense(String merchant, double amount) {}\n\nvar e = new Expense(\"Swiggy\", 249.0);\nSystem.out.println(e.amount()); // 249.0",
+    { topic: "Java", title: "Records for data carriers", body: "A record is a compact class for immutable data. Java generates the constructor, accessors, equals, hashCode and toString for you.", example: "", code: "record Expense(String merchant, double amount) {}\n\nvar e = new Expense(\"Swiggy\", 249.0);\nSystem.out.println(e.amount()); // 249.0",
       quiz: { q: "What does a Java record NOT generate automatically?", options: ["equals()", "toString()", "Setter methods", "Accessor methods"], answer: 2, why: "Record fields are final, so there are no setters." } },
-    python: { title: "enumerate instead of range(len())", body: "When you need both the index and the item, enumerate is cleaner and avoids off-by-one mistakes.", code: "tasks = [\"email\", \"review\", \"deploy\"]\nfor i, task in enumerate(tasks, start=1):\n    print(i, task)",
+    { topic: "Python", title: "enumerate instead of range(len())", body: "When you need both the index and the item, enumerate is cleaner and avoids off-by-one mistakes.", example: "", code: "tasks = [\"email\", \"review\", \"deploy\"]\nfor i, task in enumerate(tasks, start=1):\n    print(i, task)",
       quiz: { q: "What does enumerate(tasks, start=1) yield first?", options: ["(0, 'email')", "(1, 'email')", "'email'", "1"], answer: 1, why: "start=1 makes counting begin at 1, paired with the first item." } },
-    genai: { title: "What is RAG?", body: "Retrieval-augmented generation looks up relevant documents first and gives them to the model with your question, so answers are grounded in your data instead of only the model's memory.", code: "",
+    { topic: "GenAI", title: "What is RAG?", body: "Retrieval-augmented generation looks up relevant documents first and gives them to the model with your question, so answers are grounded in your data instead of only the model's memory.", example: "", code: "",
       quiz: { q: "Why do teams use RAG?", options: ["To make the model smaller", "To ground answers in up-to-date or private documents", "To remove the need for prompts", "To train a new model from scratch"], answer: 1, why: "RAG supplies relevant context at question time without retraining." } },
-  },
+  ],
 };
 
+/* Plans saved before lessons followed your topics used fixed keys; convert them. */
+function normalise(c) {
+  if (!c || Array.isArray(c.lessons)) return c;
+  const names = { english: "English vocabulary", java: "Java", python: "Python", genai: "GenAI" };
+  return { ...c, lessons: Object.entries(c.lessons || {}).map(([k, x]) => ({ topic: names[k] || k, title: x.word || x.title || "", hindi: x.hindi || "",
+    body: [x.meaning, x.body].filter(Boolean).join(" "), example: x.example || "", code: x.code || "", quiz: x.quiz || null })) };
+}
+
 /* ---------- State ---------- */
-let profile = { topics: ["Communication", "Productivity", "Code review"], level: "Intermediate" };
+let profile = { topics: ["English vocabulary", "Java", "Python", "GenAI", "Communication", "Productivity"], level: "Intermediate" };
 let hasProfile = false;
 let day = { date: TODAY, content: null, done: {}, quiz: {}, scores: {}, note: "" };
 let history = [];          // past day docs (for streak + avoiding repeats)
 let db = null, userId = null, sample = null, mcp = null;
-let learnTab = "english";
-const content = () => day.content || EXAMPLE;
+let learnTab = 0;
+const content = () => normalise(day.content) || EXAMPLE;
 const isExample = () => !day.content;
 
 /* ---------- Storage ---------- */
@@ -209,23 +235,27 @@ function banner(msg) { const b = $("banner"); b.hidden = false; b.textContent = 
 
 /* ---------- Generation ---------- */
 function planPrompt() {
-  const recent = history.slice(0, 7).map((d) => d.content).filter(Boolean)
-    .flatMap((c) => [c.tip?.title, c.lessons?.english?.word, c.lessons?.java?.title, c.lessons?.python?.title, c.lessons?.genai?.title]).filter(Boolean);
+  const lessonTopics = todayTopics();
+  const work = profile.topics.filter((t) => !LEARN_TOPICS.includes(t));
+  const recent = history.slice(0, 10).map((d) => normalise(d.content)).filter(Boolean)
+    .flatMap((c) => [c.tip?.title, ...(c.lessons || []).map((l) => `${l.topic}: ${l.title}`)]).filter(Boolean);
   return `Create today's self-improvement plan for a working professional in India. Date: ${TODAY}. Level: ${profile.level}.
-Work topics they chose: ${profile.topics.join(", ")}.
+Their topics: ${profile.topics.join(", ")}.
+Today's lesson topics, in this order: ${lessonTopics.join(", ")}.
 Avoid repeating these recent items: ${recent.join("; ") || "none"}.
 
-Write plainly and practically. Lessons must be short enough to read in under two minutes each. Code must be correct and runnable. Quiz questions need exactly 4 options with one correct answer.
+Write plainly and practically. Each lesson teaches ONE specific, useful idea about its topic (not a generic overview) and must be readable in under two minutes. The quiz must test exactly what that lesson taught. Code must be correct and runnable. Quiz questions need exactly 4 options with one correct answer.
 
 Reply with only a JSON object of this exact shape:
-{"tip": {"topic": one of the chosen topics, "title": string (max 8 words), "body": 2-3 sentences, "action": one concrete thing to do today},
+{"tip": {"topic": ${work.length ? `one of: ${work.join(", ")}` : "one of their topics"}, "title": string (max 8 words), "body": 2-3 sentences, "action": one concrete thing to do today},
  "challenge": {"title": string, "body": 2 sentences describing a small real-world neuroplasticity challenge for today (e.g. non-dominant hand, new route, learning a song's lyrics), and why it helps},
- "lessons": {
-   "english": {"word": an advanced but useful English word for work, "hindi": its Hindi meaning in Devanagari with romanised form in brackets, "meaning": string, "example": one workplace sentence, "body": 1-2 sentences on usage or a common mistake, "quiz": QUIZ},
-   "java": {"title": string, "body": 1-2 sentences, "code": up to 10 lines of modern Java (17+), "quiz": QUIZ},
-   "python": {"title": string, "body": 1-2 sentences, "code": up to 10 lines of Python 3, "quiz": QUIZ},
-   "genai": {"title": a GenAI concept, technique or best practice, "body": 2-3 sentences explained simply, "code": "" or up to 8 lines, "quiz": QUIZ}}}
-where QUIZ is {"q": string, "options": [4 strings], "answer": index 0-3, "why": one sentence}.`;
+ "lessons": [one object per lesson topic, same order: {"topic": the lesson topic exactly as written above,
+   "title": string (for an English vocabulary topic: the word itself, an advanced but useful word for work),
+   "hindi": for an English vocabulary topic its Hindi meaning in Devanagari with romanised form in brackets, otherwise "",
+   "body": 2-3 sentences,
+   "example": one real-world or workplace example sentence, or "",
+   "code": for programming or technical topics up to 10 lines of correct code (modern Java 17+ for Java, Python 3 for Python), otherwise "",
+   "quiz": {"q": string, "options": [4 strings], "answer": index 0-3, "why": one sentence}}]}`;
 }
 const s = (v, max = 800) => (typeof v === "string" ? v.slice(0, max) : "");
 function cleanQuiz(q) {
@@ -235,15 +265,16 @@ function cleanQuiz(q) {
   return { q: s(q.q, 300), options, answer, why: s(q.why, 300) };
 }
 function cleanPlan(p) {
-  if (!p?.tip || !p?.lessons) throw { code: "invalid_json" };
-  const L = p.lessons, lesson = (x) => ({ title: s(x?.title, 120), body: s(x?.body), code: s(x?.code, 1200), quiz: cleanQuiz(x?.quiz) });
+  if (!p?.tip || !Array.isArray(p?.lessons)) throw { code: "invalid_json" };
+  const wanted = todayTopics();
+  const lessons = p.lessons.slice(0, MAX_LESSONS).map((x, i) => ({
+    topic: s(x?.topic, 60) || wanted[i] || "Topic", title: s(x?.title, 120), hindi: s(x?.hindi, 120), body: s(x?.body),
+    example: s(x?.example, 400), code: s(x?.code, 1400), quiz: cleanQuiz(x?.quiz) })).filter((l) => l.title && l.body);
+  if (!lessons.length) throw { code: "invalid_json" };
   return {
     tip: { topic: s(p.tip.topic, 60), title: s(p.tip.title, 120), body: s(p.tip.body), action: s(p.tip.action, 300) },
     challenge: { title: s(p.challenge?.title, 120), body: s(p.challenge?.body) },
-    lessons: {
-      english: { word: s(L.english?.word, 60), hindi: s(L.english?.hindi, 120), meaning: s(L.english?.meaning, 300), example: s(L.english?.example, 300), body: s(L.english?.body), quiz: cleanQuiz(L.english?.quiz) },
-      java: lesson(L.java), python: lesson(L.python), genai: lesson(L.genai),
-    },
+    lessons,
   };
 }
 let generating = false;
@@ -287,17 +318,25 @@ function renderAll() {
   $("ringFg").setAttribute("stroke-dashoffset", String(169.6 * (1 - n / 5)));
   $("ringText").textContent = `${n}/5`;
   $("streak").textContent = String(streak());
-  $("topicSummary").textContent = (hasProfile ? "" : "Pick your topics to personalise your plan. ") + `Tips about ${profile.topics.join(", ")} · ${profile.level} level`;
+  $("topicSummary").textContent = (hasProfile ? "" : "Pick your topics to personalise your plan. ") + `${profile.topics.join(", ")} · ${profile.level} level · today's lessons: ${todayTopics().join(", ")}`;
   renderSetup(); renderTip(); renderBrain(); renderLearn(); renderNews(); renderReflect();
 }
 
 function renderSetup() {
-  $("topicChips").replaceChildren(...[...new Set([...PRESET_TOPICS, ...profile.topics])].map((t) => {
+  const chip = (t) => {
     const on = profile.topics.includes(t);
     const c = el("button", { class: "chip", type: "button", "aria-pressed": String(on) }, t);
-    c.onclick = () => { profile.topics = on ? profile.topics.filter((x) => x !== t) : [...profile.topics, t]; renderSetup(); };
+    c.onclick = () => {
+      if (!on && profile.topics.length >= 8) { $("setupStatus").textContent = "Pick at most 8 topics."; $("setupStatus").className = "status small err"; return; }
+      $("setupStatus").textContent = "";
+      profile.topics = on ? profile.topics.filter((x) => x !== t) : [...profile.topics, t]; renderSetup();
+    };
     return c;
-  }));
+  };
+  const custom = profile.topics.filter((t) => !LEARN_TOPICS.includes(t) && !WORK_TOPICS.includes(t));
+  $("topicChips").replaceChildren(
+    el("div", { class: "small muted", style: "width:100%" }, "Learn"), ...LEARN_TOPICS.map(chip),
+    el("div", { class: "small muted", style: "width:100%;margin-top:6px" }, "Work skills"), ...[...WORK_TOPICS, ...custom].map(chip));
   $("levelChips").replaceChildren(...LEVELS.map((l) => {
     const c = el("button", { class: "chip", type: "button", "aria-pressed": String(profile.level === l) }, l);
     c.onclick = () => { profile.level = l; renderSetup(); };
@@ -408,87 +447,192 @@ function renderTopOnly() { const n = doneCount(day); $("ringFg").setAttribute("s
   const d = $("brainCard").querySelector(".done"); if (d) { d.setAttribute("aria-pressed", String(!!day.done.brain)); d.textContent = day.done.brain ? "✓ Done" : "Mark done"; } }
 
 /* ----- Learn ----- */
+const quizKey = (l) => l.topic;
 function renderLearn() {
   const L = content().lessons;
-  const tabs = el("div", { class: "tabs", role: "tablist" }, TRACKS.map(([k, label]) => {
-    const t = el("button", { class: "tab", type: "button", role: "tab", "aria-selected": String(learnTab === k) }, label, day.quiz?.[k] != null ? el("span", { class: "tick" }, "✓") : null);
-    t.onclick = () => { learnTab = k; renderLearn(); };
+  if (learnTab >= L.length) learnTab = 0;
+  const tabs = el("div", { class: "tabs", role: "tablist" }, L.map((l, i) => {
+    const t = el("button", { class: "tab", type: "button", role: "tab", "aria-selected": String(learnTab === i) }, l.topic, day.quiz?.[quizKey(l)] != null ? el("span", { class: "tick" }, "✓") : null);
+    t.onclick = () => { learnTab = i; renderLearn(); };
     return t;
   }));
   const x = L[learnTab], panel = el("div", { class: "quiz", role: "tabpanel" });
-  if (learnTab === "english") {
-    panel.append(el("div", { class: "word" }, x.word), x.hindi ? el("div", { class: "muted" }, "Hindi: " + x.hindi) : null,
-      el("p", { style: "margin:0" }, x.meaning), x.example ? el("p", { style: "margin:0;font-style:italic" }, "“" + x.example + "”") : null, el("p", { class: "small muted", style: "margin:0" }, x.body));
-  } else {
-    panel.append(el("h3", {}, x.title), el("p", { style: "margin:0" }, x.body), x.code ? el("pre", {}, el("code", {}, x.code)) : null);
-  }
-  if (x.quiz) panel.append(renderQuiz(learnTab, x.quiz));
-  $("learnCard").replaceChildren(head("Boost your brain: learn", "learn"), tabs, panel);
+  if (isEnglish(x.topic)) panel.append(el("div", { class: "word" }, x.title), x.hindi ? el("div", { class: "muted" }, "Hindi: " + x.hindi) : null);
+  else panel.append(el("h3", {}, x.title));
+  panel.append(el("p", { style: "margin:0" }, x.body),
+    x.example ? el("p", { style: "margin:0;font-style:italic" }, "“" + x.example + "”") : null,
+    x.code ? el("pre", {}, el("code", {}, x.code)) : null);
+  if (x.quiz) panel.append(renderQuiz(quizKey(x), x.quiz, L));
+  $("learnCard").replaceChildren(head("Learn: your topics", "learn"), tabs, panel);
 }
-function renderQuiz(track, q) {
-  const picked = day.quiz?.[track];
+function renderQuiz(key, q, lessons) {
+  const picked = day.quiz?.[key];
   const box = el("div", { class: "quiz" }, el("div", { class: "kicker", style: "margin-top:6px" }, "Quick check"), el("div", { style: "font-weight:700" }, q.q));
   q.options.forEach((o, i) => {
     const cls = picked == null ? "opt" : i === q.answer ? "opt right" : i === picked ? "opt wrong" : "opt";
     const b = el("button", { class: cls, type: "button", disabled: picked != null }, o);
     b.onclick = () => {
-      day.quiz = { ...day.quiz, [track]: i };
-      if (TRACKS.every(([k]) => day.quiz[k] != null)) day.done = { ...day.done, learn: true };
+      day.quiz = { ...day.quiz, [key]: i };
+      if (lessons.filter((l) => l.quiz).every((l) => day.quiz[quizKey(l)] != null)) day.done = { ...day.done, learn: true };
       saveDay(); renderAll();
     };
     box.append(b);
   });
-  if (picked != null) box.append(el("p", { class: "small", style: "margin:0" }, el("b", { style: `color:var(${picked === q.answer ? "--good" : "--bad"})` }, picked === q.answer ? "Correct. " : "Not quite. "), q.why));
+  if (picked != null) {
+    box.append(el("p", { class: "small", style: "margin:0" }, el("b", { style: `color:var(${picked === q.answer ? "--good" : "--bad"})` }, picked === q.answer ? "Correct. " : "Not quite. "), q.why));
+    const next = lessons.findIndex((l) => l.quiz && day.quiz?.[quizKey(l)] == null);
+    if (next >= 0) { const n = el("button", { class: "btn ghost", type: "button" }, `Next: ${lessons[next].topic}`); n.onclick = () => { learnTab = next; renderLearn(); }; box.append(n); }
+  }
   return box;
 }
 
-/* ----- GenAI news ----- */
-let papers = null, newsState = "idle", explained = null;
+/* ----- GenAI news + paper summaries ----- */
+const HF = "Hugging Face";
+let papers = null, newsState = "idle", explained = null, newsMode = "today", searchQuery = "";
+const summaries = {};       // paper id -> {state, data, fromAbstract, error}
+const mcpUnavailable = (e) => ["server_not_connected", "needs_reauth", "not_in_manifest", "blocked_by_policy", "selection_required"].includes(e?.code);
+async function hf(op, args, cacheMs = 864e5) {
+  const r = await mcp.callTool(HF, "hf_fs", { operations: [{ cmd: op, args }] }, { cache: { staleTime: 300000, gcTime: cacheMs } });
+  let p = r.payload;
+  if (!p) { const t = r.content?.find((c) => c.type === "text")?.text; p = t ? JSON.parse(t) : null; }
+  const res = p?.results?.[0];
+  if (res?.status && res.status !== "success") throw { code: "hf_error" };
+  return res?.result;
+}
+function toPaper(e) {
+  const id = s(e.name, 30);
+  return { id, title: s(e.title, 300), description: s(e.description, 700), upvotes: Number(e.upvotes) || 0, date: s(e.daily_papers_date || e.published_at, 10),
+    url: /^https:\/\/huggingface\.co\//.test(e.url) ? e.url : `https://huggingface.co/papers/${encodeURIComponent(id)}`,
+    arxiv: /^\d{4}\.\d{4,5}$/.test(id) ? `https://arxiv.org/abs/${id}` : null, pdf: /^\d{4}\.\d{4,5}$/.test(id) ? `https://arxiv.org/pdf/${id}` : null };
+}
 async function loadNews() {
   if (!mcp) { newsState = "unavailable"; renderNews(); return; }
-  newsState = "loading"; renderNews();
+  newsState = "loading"; explained = null; renderNews();
   try {
-    const r = await mcp.callTool("Hugging Face", "hf_fs", { operations: [{ cmd: "ls", args: ["hf://papers/daily/latest", "--limit", "6"] }] },
-      { cache: { staleTime: 300000, gcTime: 864e5 } });
-    let p = r.payload;
-    if (!p) { const t = r.content?.find((c) => c.type === "text")?.text; p = t ? JSON.parse(t) : null; }
-    const entries = p?.results?.[0]?.result?.entries;
-    if (!Array.isArray(entries) || !entries.length) throw { code: "empty" };
-    papers = entries.slice(0, 6).map((e) => ({ id: s(e.name, 30), title: s(e.title, 300), description: s(e.description, 600), upvotes: Number(e.upvotes) || 0,
-      url: /^https:\/\/huggingface\.co\//.test(e.url) ? e.url : `https://huggingface.co/papers/${encodeURIComponent(s(e.name, 30))}`, date: s(e.daily_papers_date, 10) }));
+    const result = newsMode === "today"
+      ? await hf("ls", ["hf://papers/daily/latest", "--limit", "6"])
+      : await hf("search", ["hf://papers", searchQuery, "--limit", "6"], 6 * 36e5);
+    const entries = result?.entries;
+    if (!Array.isArray(entries) || !entries.length) { papers = []; newsState = "ready"; renderNews(); return; }
+    papers = entries.slice(0, 6).map(toPaper);
     newsState = "ready";
     explainNews();
-  } catch (e) {
-    newsState = ["server_not_connected", "needs_reauth", "not_in_manifest", "blocked_by_policy", "selection_required"].includes(e?.code) ? "notconnected" : "error";
-  }
+  } catch (e) { newsState = mcpUnavailable(e) ? "notconnected" : "error"; }
   renderNews();
 }
 async function explainNews() {
-  if (!sample || !papers) return;
+  if (!sample || !papers?.length) return;
   const key = papers.map((p) => p.id).join(",");
   try {
-    const out = await sample.json(`Explain each of these new AI research papers to a busy software engineer in one plain-English sentence (max 25 words): what it does and why it matters. No hype.
+    const out = await sample.json(`Explain each of these AI research papers to a busy software engineer in one plain-English sentence (max 25 words): what it does and why it matters. No hype.
 Reply with only a JSON object mapping paper id to sentence, e.g. {"2610.12572": "..."}.
 
 ${papers.map((p) => `${p.id}: ${p.title}. ${p.description}`).join("\n")}`, { modelTier: "quick", cache: { gcTime: 864e5 } });
     if (papers.map((p) => p.id).join(",") === key) { explained = out && typeof out === "object" ? out : null; renderNews(); }
   } catch { /* keep the abstracts */ }
 }
+
+/* Summarise one paper: read its full text from Hugging Face, then ask Claude for a structured digest. */
+async function summarise(p) {
+  if (!sample) return;
+  summaries[p.id] = { state: "loading" }; renderNews();
+  let text = "", fromAbstract = false;
+  try {
+    const r = await hf("cat", [`hf://papers/${p.id}/paper.md`, "--max-bytes", "60000"]);
+    text = s(r?.content, 60000);
+  } catch { /* fall back to the abstract */ }
+  if (text.length < 500) { text = `Title: ${p.title}\nAbstract: ${p.description}`; fromAbstract = true; }
+  try {
+    const d = await sample.json(`You are summarising an AI research paper for a working software engineer (level: ${profile.level}) who wants to understand it in two minutes and decide whether to read it in full.
+Use plain English; explain any jargon you must use. Be faithful to the paper: do not invent results or numbers.${fromAbstract ? " Only the abstract is available, so say less rather than guess." : ""}
+
+Reply with only a JSON object:
+{"tldr": one sentence,
+ "key_idea": 2-3 sentences on the core idea or trick,
+ "how_it_works": [2-4 short steps],
+ "results": one sentence on what they showed (with numbers only if stated),
+ "why_it_matters": one sentence for practitioners,
+ "limitations": one sentence,
+ "read_if": one sentence on who should read the full paper,
+ "terms": [up to 3 {"term": string, "meaning": short plain explanation}]}
+
+Paper:
+"""
+${text}
+"""`, { cache: { gcTime: 864e5 } });
+    const list = (v, n, m) => (Array.isArray(v) ? v.slice(0, n).map((x) => s(x, m)).filter(Boolean) : []);
+    summaries[p.id] = { state: "ready", fromAbstract, data: {
+      tldr: s(d?.tldr, 400), key_idea: s(d?.key_idea, 900), how_it_works: list(d?.how_it_works, 4, 300), results: s(d?.results, 400),
+      why_it_matters: s(d?.why_it_matters, 400), limitations: s(d?.limitations, 400), read_if: s(d?.read_if, 300),
+      terms: (Array.isArray(d?.terms) ? d.terms : []).slice(0, 3).map((t) => ({ term: s(t?.term, 60), meaning: s(t?.meaning, 240) })).filter((t) => t.term) } };
+    if (!day.done.news) { day.done = { ...day.done, news: true }; saveDay(); renderTopOnly(); const b = $("newsCard").querySelector(".done"); if (b) { b.setAttribute("aria-pressed", "true"); b.textContent = "✓ Done"; } }
+  } catch (e) {
+    summaries[p.id] = { state: "error", error: e?.code === "rate_limited" ? "You've hit a Claude usage limit. Try later." : "Couldn't summarise this paper. Try again." };
+  }
+  renderNews();
+}
+function links(p) {
+  return el("div", { class: "row small" }, el("span", { class: "muted" }, "Full paper:"),
+    el("a", { href: p.url, target: "_blank", rel: "noopener" }, "Hugging Face"),
+    p.arxiv ? el("a", { href: p.arxiv, target: "_blank", rel: "noopener" }, "arXiv") : null,
+    p.pdf ? el("a", { href: p.pdf, target: "_blank", rel: "noopener" }, "PDF") : null);
+}
+function renderSummary(p) {
+  const st = summaries[p.id];
+  if (!st) {
+    const b = el("button", { class: "btn ghost", type: "button", disabled: !sample }, "Summarise & key idea");
+    b.onclick = () => summarise(p);
+    return el("div", { class: "row" }, b, links(p));
+  }
+  if (st.state === "loading") return el("p", { class: "small muted", style: "margin:0" }, "Reading the paper and writing a summary… about 30 seconds.");
+  if (st.state === "error") { const b = el("button", { class: "btn ghost", type: "button" }, "Try again"); b.onclick = () => summarise(p); return el("div", { class: "row" }, el("span", { class: "small status err" }, st.error), b); }
+  const d = st.data;
+  return el("div", { class: "digest" },
+    d.tldr ? el("p", { class: "tldr" }, d.tldr) : null,
+    el("div", {}, el("div", { class: "kicker" }, "Key idea"), el("p", { style: "margin:4px 0 0" }, d.key_idea)),
+    d.how_it_works.length ? el("div", {}, el("div", { class: "kicker" }, "How it works"), el("ol", { class: "steps" }, d.how_it_works.map((x) => el("li", {}, x)))) : null,
+    el("dl", { class: "facts" },
+      d.results ? [el("dt", {}, "Results"), el("dd", {}, d.results)] : null,
+      d.why_it_matters ? [el("dt", {}, "Why it matters"), el("dd", {}, d.why_it_matters)] : null,
+      d.limitations ? [el("dt", {}, "Limitations"), el("dd", {}, d.limitations)] : null,
+      d.read_if ? [el("dt", {}, "Read the full paper if"), el("dd", {}, d.read_if)] : null),
+    d.terms.length ? el("div", { class: "small" }, el("b", {}, "Terms: "), d.terms.map((t, i) => [i ? " · " : "", el("b", {}, t.term), " — ", t.meaning])) : null,
+    st.fromAbstract ? el("p", { class: "small muted", style: "margin:0" }, "Summarised from the abstract only; the full text wasn't available.") : null,
+    links(p));
+}
 function renderNews() {
   const card = $("newsCard");
-  const hd = head("GenAI news of the day", "news");
+  const hd = head("GenAI research", "news");
+  const modeTabs = el("div", { class: "tabs", role: "tablist" },
+    [["today", "Today's top papers"], ["search", "Search a topic"]].map(([k, label]) => {
+      const t = el("button", { class: "tab", type: "button", role: "tab", "aria-selected": String(newsMode === k) }, label);
+      t.onclick = () => { if (newsMode === k) return; newsMode = k; if (k === "today") loadNews(); else { papers = null; newsState = "idle"; renderNews(); } };
+      return t;
+    }));
+  const nodes = [hd, modeTabs];
+  if (newsMode === "search") {
+    const inp = el("input", { type: "text", id: "paperQuery", value: searchQuery, placeholder: "e.g. RAG evaluation, AI agents, code generation", "aria-label": "Search research papers", style: "flex:1;min-width:0" });
+    const form = el("form", { class: "row" }, inp, el("button", { class: "btn", type: "submit", disabled: !mcp }, "Search"));
+    form.onsubmit = (e) => { e.preventDefault(); const q = inp.value.trim().slice(0, 120); if (q) { searchQuery = q; loadNews(); } };
+    const ideas = [...new Set([...profile.topics.filter((t) => !isEnglish(t) && !WORK_TOPICS.includes(t)), "AI agents", "LLM evaluation"])].slice(0, 5);
+    nodes.push(form, el("div", { class: "chips" }, ideas.map((t) => { const c = el("button", { class: "chip", type: "button" }, t); c.onclick = () => { searchQuery = t; loadNews(); }; return c; })));
+  }
   if (newsState === "ready") {
-    card.replaceChildren(hd, el("div", { class: "small muted" }, `Top AI papers on Hugging Face · ${papers[0]?.date || TODAY}`),
+    if (!papers.length) nodes.push(el("p", { class: "muted", style: "margin:0" }, "No papers found. Try a broader search."));
+    else nodes.push(el("div", { class: "small muted" }, newsMode === "today" ? `Top AI papers on Hugging Face · ${papers[0]?.date || TODAY}` : `Papers matching “${searchQuery}”`),
       el("div", { class: "news" }, papers.map((p) => el("div", { class: "paper" },
         el("a", { href: p.url, target: "_blank", rel: "noopener" }, p.title),
         el("div", { class: "small" }, typeof explained?.[p.id] === "string" ? explained[p.id].slice(0, 300) : p.description),
-        el("span", { class: "up" }, `▲ ${p.upvotes} upvotes`)))));
+        el("span", { class: "up" }, `▲ ${p.upvotes} upvotes${newsMode === "search" && p.date ? " · " + p.date.slice(0, 4) : ""}`),
+        renderSummary(p)))));
   } else {
-    const msg = { idle: "", loading: "Fetching today's AI papers…", unavailable: "News needs the Hugging Face connector, which isn't available in this view.",
-      notconnected: "Connect Hugging Face in claude.ai Settings → Connectors to see today's top AI papers here.", error: "Couldn't load today's papers." }[newsState];
-    const btn = newsState === "error" ? el("button", { class: "btn ghost", type: "button", onclick: loadNews }, "Try again") : null;
-    card.replaceChildren(hd, el("p", { class: "muted", style: "margin:0" }, msg), btn);
+    const msg = { idle: newsMode === "search" ? "Search Hugging Face papers on any AI topic, then summarise any result." : "", loading: "Fetching papers…",
+      unavailable: "Research papers need the Hugging Face connector, which isn't available in this view.",
+      notconnected: "Connect Hugging Face in claude.ai Settings → Connectors to see and summarise AI papers here.", error: "Couldn't load papers." }[newsState];
+    if (msg) nodes.push(el("p", { class: "muted", style: "margin:0" }, msg));
+    if (newsState === "error") nodes.push(el("button", { class: "btn ghost", type: "button", onclick: loadNews }, "Try again"));
   }
+  card.replaceChildren(...nodes);
 }
 
 /* ----- Reflect ----- */
@@ -503,7 +647,7 @@ function renderReflect() {
 
 /* ---------- Setup wiring ---------- */
 $("toggleSetup").onclick = () => { const s = $("setup"); s.hidden = !s.hidden; $("toggleSetup").textContent = s.hidden ? "Edit" : "Close"; };
-$("addTopic").onclick = () => { const v = $("customTopic").value.trim().slice(0, 40); if (v && !profile.topics.includes(v)) profile.topics = [...profile.topics, v]; $("customTopic").value = ""; renderSetup(); };
+$("addTopic").onclick = () => { const v = $("customTopic").value.trim().slice(0, 40); if (v && !profile.topics.includes(v) && profile.topics.length < 8) profile.topics = [...profile.topics, v]; $("customTopic").value = ""; renderSetup(); };
 $("customTopic").onkeydown = (e) => { if (e.key === "Enter") { e.preventDefault(); $("addTopic").click(); } };
 $("saveSetup").onclick = async () => {
   if (!profile.topics.length) { $("setupStatus").textContent = "Pick at least one topic."; $("setupStatus").className = "status small err"; return; }
