@@ -102,6 +102,39 @@ pre { margin: 0; background: var(--bg); border: 1px solid var(--rule); border-ra
 .promptbox { display: grid; gap: 8px; }
 .prompt { white-space: pre-wrap; font: 13.5px/1.55 var(--mono); }
 ol.steps { margin: 0; padding-left: 22px; display: grid; gap: 4px; }
+.rankrow { display: flex; justify-content: space-between; align-items: end; gap: 12px; flex-wrap: wrap; }
+.rank { font: 700 20px/1.1 var(--display); color: var(--indigo); }
+.meterbar { height: 8px; border-radius: 4px; background: var(--rule); overflow: hidden; }
+.meterbar i { display: block; height: 100%; background: var(--accent); border-radius: 4px; }
+.pips { display: inline-flex; gap: 3px; vertical-align: middle; }
+.pips i { width: 9px; height: 9px; border-radius: 50%; border: 1.5px solid var(--indigo); }
+.pips i.on { background: var(--indigo); }
+.session, .lesson, .problem, .syllabus { display: grid; gap: 10px; min-width: 0; }
+.lesson { background: var(--indigo-soft); border-radius: 10px; padding: 14px; }
+.lesson ul, .gradebox ul, .solution ul { margin: 4px 0 0; padding-left: 20px; }
+.lesson dl.facts { display: grid; grid-template-columns: minmax(100px, max-content) minmax(0, 1fr); gap: 4px 12px; margin: 0; }
+.lesson dt { font-weight: 700; } .lesson dd { margin: 0; }
+.tablewrap { overflow-x: auto; }
+table.trade { border-collapse: collapse; width: 100%; min-width: 420px; font-size: 14px; }
+table.trade th, table.trade td { text-align: left; padding: 6px 8px; border-bottom: 1px solid var(--rule); vertical-align: top; }
+.gradebox { display: grid; gap: 8px; border: 1px solid var(--rule); border-radius: 10px; padding: 14px; }
+.gscore { font: 700 26px/1 var(--display); }
+.lv-good { color: var(--good); } .lv-medium { color: var(--accent); } .lv-high { color: var(--bad); }
+.diff-easy { color: var(--good); } .diff-medium { color: var(--accent); } .diff-hard { color: var(--bad); }
+.solution summary, .map summary { cursor: pointer; font-weight: 700; }
+.maplist { display: grid; gap: 2px; margin-top: 8px; }
+.maprow { display: grid; grid-template-columns: 26px minmax(0, 1fr) auto 92px; gap: 10px; align-items: center; text-align: left; border: 0; background: transparent; color: var(--ink);
+  padding: 7px 6px; border-radius: 8px; font: 14px var(--body); cursor: pointer; }
+.maprow:hover:not([disabled]) { background: var(--bg); }
+.maprow[disabled] { cursor: default; }
+.maprow.current { background: var(--accent-soft); }
+.maprow .num, .sylrow .num { font: 500 12px var(--mono); color: var(--muted); }
+.maprow .due { font-size: 12px; color: var(--muted); text-align: right; }
+.sylrow { display: grid; grid-template-columns: 26px minmax(0, 1fr) auto auto auto auto; gap: 6px; align-items: center; }
+.sylrow input { min-width: 0; }
+.x { border: 1px solid var(--rule); background: transparent; color: var(--ink); border-radius: 6px; width: 30px; height: 30px; cursor: pointer; }
+.x[disabled] { opacity: .35; cursor: default; }
+@media (max-width: 560px) { .maprow { grid-template-columns: 22px minmax(0, 1fr) auto; } .maprow .due { grid-column: 2 / -1; text-align: left; } }
 .digest { display: grid; gap: 10px; background: var(--bg); border: 1px solid var(--rule); border-radius: 10px; padding: 14px; margin-top: 4px; }
 .tldr { margin: 0; font-weight: 700; font-size: 16px; }
 .digest .steps { margin: 4px 0 0; padding-left: 20px; display: grid; gap: 4px; }
@@ -125,7 +158,7 @@ ol.steps { margin: 0; padding-left: 22px; display: grid; gap: 4px; }
         <title id="ringLabel">Today's progress</title>
         <circle class="bg" cx="32" cy="32" r="27"></circle>
         <circle class="fg" id="ringFg" cx="32" cy="32" r="27" stroke-dasharray="169.6" stroke-dashoffset="169.6"></circle>
-        <text id="ringText" x="32" y="37" text-anchor="middle">0/6</text>
+        <text id="ringText" x="32" y="37" text-anchor="middle">0/7</text>
       </svg>
       <div class="streak"><b id="streak">0</b><span>day streak</span></div>
     </div>
@@ -157,6 +190,7 @@ ol.steps { margin: 0; padding-left: 22px; display: grid; gap: 4px; }
   <section class="card" id="tipCard"></section>
   <section class="card" id="brainCard"></section>
   <section class="card" id="learnCard"></section>
+  <section class="card" id="masteryCard"></section>
   <section class="card" id="vibeCard"></section>
   <section class="card" id="newsCard"></section>
   <section class="card" id="reflectCard"></section>
@@ -185,7 +219,7 @@ const LEARN_TOPICS = ["English vocabulary", "Java", "Python", "GenAI", "System d
 const WORK_TOPICS = ["Communication", "Productivity", "Leadership", "Code review", "Career growth", "Time management",
   "Giving feedback", "Meetings", "Negotiation", "Focus & deep work", "Interview skills", "Public speaking"];
 const LEVELS = ["Beginner", "Intermediate", "Advanced"];
-const ITEMS = ["tip", "brain", "learn", "vibe", "news", "reflect"];
+const ITEMS = ["tip", "brain", "learn", "mastery", "vibe", "news", "reflect"];
 const MAX_LESSONS = 4;
 const isEnglish = (t) => /english|vocab/i.test(t);
 
@@ -318,7 +352,7 @@ async function generate() {
   $("tipCard").replaceChildren(el("div", { class: "kicker" }, "Work tip of the day"), el("p", { class: "muted" }, "Writing today's plan… this takes about a minute."));
   try {
     const plan = cleanPlan(await sample.json(planPrompt(), { cache: { gcTime: 864e5 } }));
-    day = { date: TODAY, content: plan, done: {}, quiz: {}, scores: day.scores || {}, note: day.note || "" };
+    day = { date: TODAY, content: plan, done: day.done?.mastery ? { mastery: true } : {}, quiz: {}, scores: day.scores || {}, note: day.note || "", mastery: day.mastery || {} };
     saveDay();
   } catch (e) {
     banner(e?.code === "not_granted" ? "Claude wasn't allowed for this page, so you're seeing an example plan." :
@@ -342,7 +376,7 @@ function doneBtn(item) {
   b.onclick = () => toggleDone(item); return b;
 }
 function head(kicker, item, extra) {
-  return el("div", { class: "card-head" }, el("div", { class: "row" }, el("span", { class: "kicker" }, kicker), isExample() && item !== "news" && item !== "reflect" ? el("span", { class: "example" }, "Example") : null, extra), doneBtn(item));
+  return el("div", { class: "card-head" }, el("div", { class: "row" }, el("span", { class: "kicker" }, kicker), isExample() && !["news", "reflect", "mastery"].includes(item) ? el("span", { class: "example" }, "Example") : null, extra), doneBtn(item));
 }
 
 /* ---------- Rendering ---------- */
@@ -353,7 +387,7 @@ function renderAll() {
   $("ringText").textContent = `${n}/${ITEMS.length}`;
   $("streak").textContent = String(streak());
   $("topicSummary").textContent = (hasProfile ? "" : "Pick your topics to personalise your plan. ") + `${profile.topics.join(", ")} · ${profile.level} level · today's lessons: ${todayTopics().join(", ")}`;
-  renderSetup(); renderTip(); renderBrain(); renderLearn(); renderVibe(); renderNews(); renderReflect();
+  renderSetup(); renderTip(); renderBrain(); renderLearn(); renderMastery(); renderVibe(); renderNews(); renderReflect();
 }
 
 function renderSetup() {
@@ -613,6 +647,339 @@ function renderTopOnly() {
   const n = doneCount(day);
   $("ringFg").setAttribute("stroke-dashoffset", String(169.6 * (1 - n / ITEMS.length))); $("ringText").textContent = `${n}/${ITEMS.length}`; $("streak").textContent = String(streak());
   const d = $("brainCard").querySelector(".done"); if (d) { d.setAttribute("aria-pressed", String(!!day.done.brain)); d.textContent = day.done.brain ? "✓ Done" : "Mark done"; }
+}
+
+/* ----- Mastery coach: DSA, system design and your own tracks ----- */
+const LEVEL_NAMES = ["New", "Learning", "Practising", "Solid", "Strong", "Expert"];
+const DEFAULT_TRACKS = {
+  dsa: { name: "DSA", kind: "dsa", topics: ["Arrays & hashing", "Two pointers", "Sliding window", "Stack & monotonic stack", "Binary search", "Linked lists",
+    "Trees & BST", "Heaps & priority queues", "Backtracking", "Tries", "Graphs: BFS & DFS", "Union-find", "Topological sort", "Shortest paths (Dijkstra)",
+    "Dynamic programming: 1D", "Dynamic programming: 2D & knapsack", "Intervals & greedy", "Bit manipulation", "Segment trees & Fenwick trees", "Advanced graphs (MST, SCC)"] },
+  sd: { name: "System design", kind: "sd", topics: ["Fundamentals: latency, throughput, availability", "Scaling & load balancing", "Caching", "Databases: SQL vs NoSQL & indexing",
+    "Replication & sharding", "Consistency, CAP & consensus", "Message queues & async processing", "API design & rate limiting", "Consistent hashing",
+    "IDs, clocks & idempotency", "Search & indexing", "Blob storage & CDN", "Observability & reliability", "Design: URL shortener", "Design: rate limiter",
+    "Design: chat app (WhatsApp)", "Design: news feed", "Design: UPI-style payments ledger", "Design: food delivery (Swiggy)", "Design: video streaming"] },
+};
+const slug = (x) => x.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "").slice(0, 40) + "-" + Math.random().toString(36).slice(2, 6);
+const newTopic = (name) => ({ id: slug(name), name, level: 0, interval: 0, due: null, attempts: 0, scores: [] });
+const makeTrack = (id, def) => ({ id, name: def.name, kind: def.kind, topics: def.topics.map(newTopic) });
+let mastery = { lang: "Java", tracks: [makeTrack("dsa", DEFAULT_TRACKS.dsa), makeTrack("sd", DEFAULT_TRACKS.sd)] };
+let masteryTab = 0, editingSyllabus = false, masteryBusy = {};
+const masteryRef = () => db.doc(`data/users/${userId}/sharpen/meta/mastery`);
+let masteryTimer = null;
+function saveMastery() {
+  if (!db || !userId) return;
+  clearTimeout(masteryTimer);
+  masteryTimer = setTimeout(() => masteryRef().set(JSON.parse(JSON.stringify(mastery))).catch(() => banner("Couldn't save your mastery progress.")), 400);
+}
+const avgLevel = (tr) => (tr.topics.length ? tr.topics.reduce((a, t) => a + t.level, 0) / tr.topics.length : 0);
+const rankOf = (tr) => { const a = avgLevel(tr); return a >= 4 ? "Expert" : a >= 2.5 ? "Advanced" : a >= 1 ? "Intermediate" : "Beginner"; };
+const difficultyFor = (t) => (t.level <= 1 ? "Easy" : t.level <= 3 ? "Medium" : "Hard");
+
+/* Which topic today: the most overdue review first, otherwise the next new topic in your syllabus. */
+function focusFor(tr) {
+  const sess = day.mastery?.[tr.id];
+  if (sess?.topicId) { const t = tr.topics.find((x) => x.id === sess.topicId); if (t) return { topic: t, mode: sess.mode }; }
+  const due = tr.topics.filter((t) => t.level > 0 && t.due && t.due <= TODAY).sort((a, b) => a.due.localeCompare(b.due) || a.level - b.level)[0];
+  if (due) return { topic: due, mode: "review" };
+  const fresh = tr.topics.find((t) => t.level === 0);
+  if (fresh) return { topic: fresh, mode: "learn" };
+  const weakest = [...tr.topics].sort((a, b) => a.level - b.level || (a.due || "").localeCompare(b.due || ""))[0];
+  return weakest ? { topic: weakest, mode: "review" } : null;
+}
+function setSession(trId, patch) {
+  day.mastery = { ...(day.mastery || {}), [trId]: { ...(day.mastery?.[trId] || {}), ...patch } };
+  const all = mastery.tracks.filter((t) => t.topics.length).every((t) => day.mastery?.[t.id]?.graded);
+  if (all && !day.done.mastery) day.done = { ...day.done, mastery: true };
+  saveDay();
+}
+/* Spaced repetition: strong answers push the next review further out and raise the level. */
+function applyScore(topic, score) {
+  if (score >= 8) { topic.level = Math.min(5, topic.level + 1); topic.interval = Math.max(2, Math.round((topic.interval || 1) * 2.5)); }
+  else if (score >= 6) { topic.level = Math.max(1, topic.level); topic.interval = Math.max(2, Math.round((topic.interval || 1) * 1.4)); }
+  else { topic.level = Math.max(1, topic.level - 1); topic.interval = 1; }
+  topic.due = addDays(TODAY, topic.interval);
+  topic.attempts = (topic.attempts || 0) + 1;
+  topic.scores = [...(topic.scores || []), score].slice(-10);
+  topic.lastSeen = TODAY;
+  saveMastery();
+}
+
+function sessionPrompt(tr, topic, mode) {
+  const done = history.flatMap((d) => Object.values(d.mastery || {}).map((s) => s?.content?.problem?.title)).filter(Boolean).slice(-40);
+  const level = `${LEVEL_NAMES[topic.level]} (${topic.level}/5)`;
+  const common = `Track: ${tr.name}. Topic: ${topic.name}. Mode: ${mode === "learn" ? "LEARN (first time on this topic)" : "REVIEW (spaced-repetition review)"}. Their mastery of this topic: ${level}.
+Practice difficulty: ${difficultyFor(topic)}. Do not reuse these problems they've already done: ${done.join(" | ") || "none"}.
+Be precise and correct; this is used to build real expertise over months.`;
+  const recall = mode === "review" ? `"recall": [3 {"q": a question testing deep understanding of ${topic.name} (not trivia), "options": [4 strings], "answer": 0-3, "why": one sentence}],` : `"recall": [],`;
+  if (tr.kind === "sd") return `You are a principal engineer coaching a ${profile.level} engineer in India towards expert-level system design (staff-level interviews and real architecture work).
+${common}
+Reply with only a JSON object:
+{${mode === "learn" ? `"lesson": {"title": string, "idea": 3-4 sentences of intuition, "concepts": [3-5 {"term": string, "meaning": one sentence}], "tradeoffs": [2-3 {"option": string, "pros": string, "cons": string}], "numbers": [2-4 useful back-of-envelope numbers or rules of thumb], "flow": [3-6 steps describing a reference architecture or request flow]},` : `"lesson": null,`}
+ ${recall}
+ "problem": {"title": string, "difficulty": "${difficultyFor(topic)}", "statement": a realistic design prompt with scale numbers (Indian-scale examples welcome), "requirements": functional and non-functional requirements as short text, "hints": [3 progressively stronger hints], "solution": {"approach": a strong reference design in under 180 words, "components": [4-8 key components with one-line roles], "bottlenecks": the main bottlenecks and how to handle them}}}`;
+  return `You are an expert ${tr.kind === "dsa" ? "DSA" : tr.name} coach taking a ${profile.level} engineer from India towards expert level (top product-company interviews and competitive problem solving). Code language: ${mastery.lang}.
+${common}
+Reply with only a JSON object:
+{${mode === "learn" ? `"lesson": {"title": string, "idea": 3-4 sentences of intuition, "recognise": [2-4 signals in a problem that suggest this technique], "template": a reusable code template in ${mastery.lang} (max 20 lines), "complexity": typical time and space complexity, "pitfalls": [2-3 common mistakes]},` : `"lesson": null,`}
+ ${recall}
+ "problem": {"title": string, "difficulty": "${difficultyFor(topic)}", "statement": a clear original problem statement, "examples": 1-2 input/output examples with a short explanation, "constraints": string, "hints": [3 progressively stronger hints], "solution": {"approach": 2-4 sentences, "code": a correct, clean solution in ${mastery.lang} (max 35 lines), "complexity": time and space}}}`;
+}
+const strs = (v, n, m) => (Array.isArray(v) ? v.slice(0, n).map((x) => s(x, m)).filter(Boolean) : []);
+function cleanSession(r, kind) {
+  const p = r?.problem;
+  if (!p || !s(p.statement)) throw { code: "invalid_json" };
+  const L = r.lesson;
+  const lesson = L && s(L.idea) ? {
+    title: s(L.title, 120), idea: s(L.idea, 1000), recognise: strs(L.recognise, 4, 240), template: s(L.template, 1600), complexity: s(L.complexity, 200),
+    pitfalls: strs(L.pitfalls, 3, 240), numbers: strs(L.numbers, 4, 200), flow: strs(L.flow, 6, 240),
+    concepts: (Array.isArray(L.concepts) ? L.concepts : []).slice(0, 5).map((c) => ({ term: s(c?.term, 80), meaning: s(c?.meaning, 260) })).filter((c) => c.term),
+    tradeoffs: (Array.isArray(L.tradeoffs) ? L.tradeoffs : []).slice(0, 3).map((t) => ({ option: s(t?.option, 80), pros: s(t?.pros, 240), cons: s(t?.cons, 240) })).filter((t) => t.option),
+  } : null;
+  const sol = p.solution || {};
+  return {
+    lesson, recall: (Array.isArray(r.recall) ? r.recall : []).map(cleanQuiz).filter(Boolean).slice(0, 3),
+    problem: { title: s(p.title, 160), difficulty: s(p.difficulty, 20), statement: s(p.statement, 2500), examples: s(p.examples, 1500), constraints: s(p.constraints, 600),
+      requirements: s(p.requirements, 1200), hints: strs(p.hints, 3, 400),
+      solution: { approach: s(sol.approach, 1500), code: s(sol.code, 3000), complexity: s(sol.complexity, 200), components: strs(sol.components, 8, 240), bottlenecks: s(sol.bottlenecks, 800) } },
+  };
+}
+async function startSession(tr) {
+  const f = focusFor(tr);
+  if (!f || !sample || masteryBusy[tr.id]) return;
+  masteryBusy[tr.id] = "Preparing your session…"; renderMastery();
+  try {
+    const r = await sample.json(sessionPrompt(tr, f.topic, f.mode), { modelTier: "complex", cache: { gcTime: 864e5 } });
+    setSession(tr.id, { topicId: f.topic.id, mode: f.mode, content: cleanSession(r, tr.kind), recallAnswers: {}, hints: 0, peeked: false, answer: "", grade: null, graded: false });
+  } catch (e) { banner(e?.code === "rate_limited" ? "You've hit a Claude usage limit. Try the session later." : "Couldn't prepare the session. Please try again."); }
+  finally { delete masteryBusy[tr.id]; renderMastery(); }
+}
+async function gradePractice(tr, answer) {
+  const sess = day.mastery?.[tr.id], topic = tr.topics.find((t) => t.id === sess?.topicId);
+  if (!sess || !topic || !sample) return;
+  masteryBusy[tr.id] = "Reviewing your answer…"; setSession(tr.id, { answer }); renderMastery();
+  const p = sess.content.problem;
+  const rubric = tr.kind === "sd"
+    ? "Judge requirements clarification, API and data model, high-level components, scaling strategy, bottlenecks and trade-offs, and reliability. 7 = would pass a senior interview."
+    : `Judge correctness (trace through the examples and edge cases), optimality of time and space complexity, code quality in ${mastery.lang}, and edge-case handling. 7 = would pass a strong product-company interview.`;
+  try {
+    const r = await sample.json(`You are a demanding but encouraging ${tr.name} coach. Grade the learner's answer to this ${p.difficulty} problem on "${topic.name}". ${rubric}
+Score 0-10. Be specific; quote their mistakes. If the code has a bug, name the failing input.
+
+Problem: ${p.title}
+${p.statement}
+${p.examples ? "Examples: " + p.examples : ""}${p.requirements ? "\nRequirements: " + p.requirements : ""}
+Reference approach (for you, not to copy into feedback verbatim): ${p.solution.approach}
+
+Learner's answer:
+"""
+${answer.slice(0, 8000)}
+"""
+
+Reply with only a JSON object: {"score": integer 0-10, "verdict": one sentence, "strengths": [1-3], "gaps": [1-4 specific gaps or bugs], "complexity": their solution's time/space complexity and whether it's optimal (or "" for design), "next": one sentence on exactly what to practise next to level up}`, { modelTier: "complex", cache: false });
+    let score = Math.round(Math.min(10, Math.max(0, Number(r?.score))));
+    if (!Number.isFinite(score)) throw { code: "invalid_json" };
+    const capped = sess.peeked && score > 6;
+    if (capped) score = 6;
+    const grade = { score, capped, verdict: s(r.verdict, 400), strengths: strs(r.strengths, 3, 300), gaps: strs(r.gaps, 4, 300), complexity: s(r.complexity, 300), next: s(r.next, 300) };
+    if (!sess.graded) {
+      const recallQs = sess.content.recall || [], ra = sess.recallAnswers || {};
+      const recallPct = recallQs.length ? recallQs.filter((q, i) => ra[i] === q.answer).length / recallQs.length : null;
+      const combined = recallPct == null ? score : Math.round(score * 0.75 + recallPct * 10 * 0.25);
+      applyScore(topic, combined);
+      grade.combined = combined;
+    }
+    setSession(tr.id, { grade, graded: true });
+    renderTopOnly();
+  } catch (e) { banner(e?.code === "rate_limited" ? "You've hit a Claude usage limit. Try again later." : "Couldn't grade your answer. Please try again."); }
+  finally { delete masteryBusy[tr.id]; renderMastery(); }
+}
+async function suggestSyllabus(tr) {
+  if (!sample) return;
+  masteryBusy[tr.id] = "Building a syllabus…"; renderMastery();
+  try {
+    const r = await sample.json(`Create an ordered syllabus that takes a ${profile.level} engineer from beginner to expert in "${tr.name}". 12-20 topics, each a short name (max 6 words), ordered so each builds on the previous ones.
+Reply with only a JSON object: {"topics": [string]}`, { cache: { gcTime: 864e5 } });
+    const names = strs(r?.topics, 20, 60);
+    if (!names.length) throw { code: "invalid_json" };
+    const have = new Set(tr.topics.map((t) => t.name.toLowerCase()));
+    tr.topics.push(...names.filter((n) => !have.has(n.toLowerCase())).map(newTopic));
+    saveMastery();
+  } catch { banner("Couldn't build a syllabus. Add topics by hand or try again."); }
+  finally { delete masteryBusy[tr.id]; renderMastery(); }
+}
+
+function pips(level) { return el("span", { class: "pips", "aria-label": `${LEVEL_NAMES[level]}, level ${level} of 5` }, [1, 2, 3, 4, 5].map((i) => el("i", { class: i <= level ? "on" : "" }))); }
+function dueLabel(t) {
+  if (t.level === 0) return "new";
+  if (!t.due) return "";
+  const d = Math.round((new Date(t.due + "T12:00:00") - new Date(TODAY + "T12:00:00")) / 864e5);
+  return d <= 0 ? "review due" : `review in ${d}d`;
+}
+function renderMastery() {
+  const card = $("masteryCard");
+  if (!card) return;
+  if (masteryTab >= mastery.tracks.length) masteryTab = 0;
+  const tr = mastery.tracks[masteryTab];
+  const tabs = el("div", { class: "tabs", role: "tablist" }, mastery.tracks.map((t, i) => {
+    const b = el("button", { class: "tab", type: "button", role: "tab", "aria-selected": String(i === masteryTab) }, t.name, day.mastery?.[t.id]?.graded ? el("span", { class: "tick" }, "✓") : null);
+    b.onclick = () => { masteryTab = i; editingSyllabus = false; renderMastery(); };
+    return b;
+  }), (() => { const b = el("button", { class: "tab", type: "button", title: "Add a track" }, "+ Track"); b.onclick = addTrack; return b; })());
+  const nodes = [head("Mastery coach", "mastery", el("span", { class: "small muted" }, "· DSA, system design and your own tracks")), tabs];
+  if (!tr) { card.replaceChildren(...nodes); return; }
+
+  const solid = tr.topics.filter((t) => t.level >= 3).length, pct = Math.round((avgLevel(tr) / 5) * 100);
+  const lang = tr.kind === "sd" ? null : el("div", { class: "row small" }, "Code in:", ["Java", "Python"].map((l) => {
+    const c = el("button", { class: "chip", type: "button", "aria-pressed": String(mastery.lang === l) }, l);
+    c.onclick = () => { mastery.lang = l; saveMastery(); renderMastery(); };
+    return c;
+  }));
+  const editBtn = el("button", { class: "btn ghost", type: "button" }, editingSyllabus ? "Done editing" : "Edit syllabus");
+  editBtn.onclick = () => { editingSyllabus = !editingSyllabus; renderMastery(); };
+  nodes.push(el("div", { class: "rankrow" },
+    el("div", {}, el("div", { class: "rank" }, rankOf(tr)), el("div", { class: "small muted" }, `${solid} of ${tr.topics.length} topics Solid or better · ${pct}% to expert`)),
+    el("div", { class: "row" }, lang, editBtn)),
+    el("div", { class: "meterbar" }, el("i", { style: `width:${pct}%` })));
+
+  if (editingSyllabus) nodes.push(renderSyllabusEditor(tr));
+  else if (!tr.topics.length) nodes.push(el("p", { class: "muted", style: "margin:0" }, "This track has no topics yet. Use Edit syllabus to add some, or let Claude suggest them."));
+  else nodes.push(renderSession(tr));
+
+  if (!editingSyllabus && tr.topics.length) nodes.push(el("details", { class: "map" }, el("summary", {}, `Your ${tr.name} map`),
+    el("div", { class: "maplist" }, tr.topics.map((t, i) => {
+      const f = focusFor(tr), sess = day.mastery?.[tr.id];
+      const row = el("button", { class: "maprow" + (f?.topic.id === t.id ? " current" : ""), type: "button", disabled: !!sess?.content, title: sess?.content ? "Today's session has started" : "Practise this topic today" },
+        el("span", { class: "num" }, String(i + 1)), el("span", { class: "tname" }, t.name), pips(t.level), el("span", { class: "due" }, dueLabel(t)));
+      row.onclick = () => { setSession(tr.id, { topicId: t.id, mode: t.level === 0 ? "learn" : "review" }); renderMastery(); };
+      return row;
+    })), el("p", { class: "small muted", style: "margin:6px 0 0" }, "Tap a topic to make it today's focus. Levels: " + LEVEL_NAMES.join(" → ") + ".")));
+  card.replaceChildren(...nodes);
+}
+
+function renderSession(tr) {
+  const f = focusFor(tr), sess = day.mastery?.[tr.id], box = el("div", { class: "session" });
+  if (!f) return box;
+  const t = f.topic;
+  box.append(el("div", { class: "row" }, el("span", { class: "tool" }, f.mode === "learn" ? "New topic" : "Review"), el("h3", {}, t.name), pips(t.level),
+    el("span", { class: "small muted" }, `${LEVEL_NAMES[t.level]} · ${difficultyFor(t)} practice`)));
+  if (masteryBusy[tr.id] && !sess?.content) { box.append(el("p", { class: "muted", style: "margin:0" }, masteryBusy[tr.id] + " This can take a minute.")); return box; }
+  if (!sess?.content) {
+    const b = el("button", { class: "btn accent", type: "button", disabled: !sample }, f.mode === "learn" ? "Start lesson & practice" : "Start review & practice");
+    b.onclick = () => startSession(tr);
+    box.append(el("p", { class: "small muted", style: "margin:0" }, f.mode === "learn" ? "You'll get a short lesson, then a practice problem graded by your coach." : "You'll get three recall questions, then a practice problem. Your score decides when this topic comes back."), b);
+    return box;
+  }
+  const c = sess.content, L = c.lesson;
+  if (L) {
+    const les = el("div", { class: "lesson" }, el("div", { class: "kicker" }, "Lesson"), L.title ? el("h3", {}, L.title) : null, el("p", { style: "margin:0" }, L.idea));
+    if (L.recognise.length) les.append(el("div", {}, el("b", {}, "Spot it when: "), el("ul", {}, L.recognise.map((x) => el("li", {}, x)))));
+    if (L.concepts.length) les.append(el("dl", { class: "facts" }, L.concepts.map((x) => [el("dt", {}, x.term), el("dd", {}, x.meaning)])));
+    if (L.tradeoffs.length) les.append(el("div", { class: "tablewrap" }, el("table", { class: "trade" }, el("thead", {}, el("tr", {}, el("th", {}, "Option"), el("th", {}, "Pros"), el("th", {}, "Cons"))),
+      el("tbody", {}, L.tradeoffs.map((x) => el("tr", {}, el("td", {}, x.option), el("td", {}, x.pros), el("td", {}, x.cons)))))));
+    if (L.flow.length) les.append(el("div", {}, el("b", {}, "How it fits together"), el("ol", { class: "steps" }, L.flow.map((x) => el("li", {}, x)))));
+    if (L.numbers.length) les.append(el("div", { class: "small" }, el("b", {}, "Numbers to know: "), L.numbers.join(" · ")));
+    if (L.template) les.append(el("div", {}, el("b", {}, `Template (${mastery.lang})`), el("pre", {}, el("code", {}, L.template))));
+    if (L.complexity) les.append(el("div", { class: "small" }, el("b", {}, "Complexity: "), L.complexity));
+    if (L.pitfalls.length) les.append(el("div", { class: "try" }, el("b", {}, "Pitfalls: "), L.pitfalls.join(" · ")));
+    box.append(les);
+  }
+  if (c.recall.length) {
+    const ra = sess.recallAnswers || {};
+    box.append(el("div", { class: "quiz" }, el("div", { class: "kicker" }, "Recall"), c.recall.map((q, qi) => {
+      const picked = ra[qi];
+      return el("div", { class: "quiz" }, el("div", { style: "font-weight:700" }, `${qi + 1}. ${q.q}`), q.options.map((o, i) => {
+        const b = el("button", { class: picked == null ? "opt" : i === q.answer ? "opt right" : i === picked ? "opt wrong" : "opt", type: "button", disabled: picked != null }, o);
+        b.onclick = () => { setSession(tr.id, { recallAnswers: { ...ra, [qi]: i } }); renderMastery(); };
+        return b;
+      }), picked != null ? el("p", { class: "small", style: "margin:0" }, q.why) : null);
+    })));
+  }
+  const p = c.problem;
+  const prob = el("div", { class: "problem" }, el("div", { class: "row" }, el("span", { class: "kicker" }, "Practice"), el("span", { class: `chip diff-${(p.difficulty || "").toLowerCase()}` }, p.difficulty || difficultyFor(t))),
+    el("h3", {}, p.title), el("p", { style: "margin:0;white-space:pre-wrap" }, p.statement),
+    p.requirements ? el("div", { class: "small", style: "white-space:pre-wrap" }, el("b", {}, "Requirements: "), p.requirements) : null,
+    p.examples ? el("pre", {}, p.examples) : null,
+    p.constraints ? el("div", { class: "small muted" }, "Constraints: " + p.constraints) : null);
+  const shown = sess.hints || 0;
+  if (p.hints.length) {
+    prob.append(...p.hints.slice(0, shown).map((h, i) => el("div", { class: "try" }, el("b", {}, `Hint ${i + 1}: `), h)));
+    if (shown < p.hints.length && !sess.graded) { const hb = el("button", { class: "btn ghost", type: "button" }, `Show hint ${shown + 1} of ${p.hints.length}`); hb.onclick = () => { setSession(tr.id, { hints: shown + 1 }); renderMastery(); }; prob.append(hb); }
+  }
+  box.append(prob);
+  if (sess.grade) {
+    const g = sess.grade, tone = g.score >= 7 ? "good" : g.score >= 5 ? "medium" : "high";
+    const tp = tr.topics.find((x) => x.id === sess.topicId);
+    box.append(el("div", { class: "gradebox" },
+      el("div", { class: "row" }, el("span", { class: `gscore lv-${tone}` }, `${g.score}/10`), el("span", {}, g.verdict)),
+      g.capped ? el("p", { class: "small muted", style: "margin:0" }, "Capped at 6 because you opened the reference solution before answering.") : null,
+      g.strengths.length ? el("div", {}, el("b", { style: "color:var(--good)" }, "What worked"), el("ul", {}, g.strengths.map((x) => el("li", {}, x)))) : null,
+      g.gaps.length ? el("div", {}, el("b", { style: "color:var(--bad)" }, "Gaps to close"), el("ul", {}, g.gaps.map((x) => el("li", {}, x)))) : null,
+      g.complexity ? el("div", { class: "small" }, el("b", {}, "Complexity: "), g.complexity) : null,
+      g.next ? el("div", { class: "try" }, el("b", {}, "Coach: "), g.next) : null,
+      tp ? el("p", { class: "small muted", style: "margin:0" }, `${tp.name} is now ${LEVEL_NAMES[tp.level]}. Next review: ${tp.due}.`) : null,
+      el("details", {}, el("summary", {}, "Your answer"), el("pre", {}, sess.answer))));
+  } else {
+    const ta = el("textarea", { id: "masteryAnswer-" + tr.id, "aria-label": "Your answer", style: "min-height:180px;font-family:var(--mono);font-size:13.5px",
+      placeholder: tr.kind === "sd" ? "Requirements → API → data model → high-level design → scaling & bottlenecks → trade-offs" : `Explain your approach in a line or two, then write your ${mastery.lang} code. Mention time and space complexity.` });
+    ta.value = sess.answer || "";
+    ta.oninput = () => { day.mastery[tr.id].answer = ta.value.slice(0, 8000); saveDay(); };
+    const go = el("button", { class: "btn accent", type: "button", disabled: !!masteryBusy[tr.id] }, masteryBusy[tr.id] || "Submit to coach");
+    go.onclick = () => { const v = ta.value.trim(); if (v.length < 20) { ta.focus(); return; } gradePractice(tr, v); };
+    box.append(ta, el("div", { class: "row" }, go, el("span", { class: "small muted" }, "Try it yourself first: that's what builds expertise.")));
+  }
+  const sol = p.solution;
+  const det = el("details", { class: "solution" }, el("summary", {}, sess.graded ? "Reference solution" : "Reference solution (caps today's score at 6)"),
+    sol.approach ? el("p", { style: "white-space:pre-wrap" }, sol.approach) : null,
+    sol.components.length ? el("ul", {}, sol.components.map((x) => el("li", {}, x))) : null,
+    sol.bottlenecks ? el("p", { class: "small" }, el("b", {}, "Bottlenecks: "), sol.bottlenecks) : null,
+    sol.code ? el("pre", {}, el("code", {}, sol.code)) : null,
+    sol.complexity ? el("p", { class: "small" }, el("b", {}, "Complexity: "), sol.complexity) : null);
+  det.ontoggle = () => { if (det.open && !sess.graded && !sess.peeked) setSession(tr.id, { peeked: true }); };
+  box.append(det);
+  return box;
+}
+
+function renderSyllabusEditor(tr) {
+  const wrap = el("div", { class: "syllabus" });
+  tr.topics.forEach((t, i) => {
+    const name = el("input", { type: "text", value: t.name, "aria-label": `Topic ${i + 1} name` });
+    name.onchange = () => { const v = name.value.trim().slice(0, 60); if (v) { t.name = v; saveMastery(); } else name.value = t.name; };
+    const up = el("button", { class: "x", type: "button", "aria-label": `Move ${t.name} up`, disabled: i === 0 }, "↑");
+    up.onclick = () => { [tr.topics[i - 1], tr.topics[i]] = [tr.topics[i], tr.topics[i - 1]]; saveMastery(); renderMastery(); };
+    const down = el("button", { class: "x", type: "button", "aria-label": `Move ${t.name} down`, disabled: i === tr.topics.length - 1 }, "↓");
+    down.onclick = () => { [tr.topics[i + 1], tr.topics[i]] = [tr.topics[i], tr.topics[i + 1]]; saveMastery(); renderMastery(); };
+    const del = el("button", { class: "x", type: "button", "aria-label": `Remove ${t.name}` }, "✕");
+    del.onclick = () => { tr.topics.splice(i, 1); saveMastery(); renderMastery(); };
+    wrap.append(el("div", { class: "sylrow" }, el("span", { class: "num" }, String(i + 1)), name, pips(t.level), up, down, del));
+  });
+  const add = el("input", { type: "text", placeholder: "Add a topic, e.g. Monotonic queue", "aria-label": "New topic" });
+  const addBtn = el("button", { class: "btn", type: "button" }, "Add topic");
+  const doAdd = () => { const v = add.value.trim().slice(0, 60); if (!v) return; tr.topics.push(newTopic(v)); saveMastery(); renderMastery(); };
+  addBtn.onclick = doAdd; add.onkeydown = (e) => { if (e.key === "Enter") { e.preventDefault(); doAdd(); } };
+  const tools = el("div", { class: "row" });
+  if (sample) { const sg = el("button", { class: "btn ghost", type: "button", disabled: !!masteryBusy[tr.id] }, masteryBusy[tr.id] || "Suggest topics with Claude"); sg.onclick = () => suggestSyllabus(tr); tools.append(sg); }
+  if (DEFAULT_TRACKS[tr.id]) {
+    const reset = el("button", { class: "btn ghost", type: "button" }, "Add missing default topics");
+    reset.onclick = () => { const have = new Set(tr.topics.map((t) => t.name)); tr.topics.push(...DEFAULT_TRACKS[tr.id].topics.filter((n) => !have.has(n)).map(newTopic)); saveMastery(); renderMastery(); };
+    tools.append(reset);
+  } else {
+    const rename = el("input", { type: "text", value: tr.name, "aria-label": "Track name", style: "max-width:220px" });
+    rename.onchange = () => { const v = rename.value.trim().slice(0, 40); if (v) { tr.name = v; saveMastery(); renderMastery(); } };
+    const delTrack = el("button", { class: "btn ghost", type: "button" }, "Delete this track");
+    let armed = false;
+    delTrack.onclick = () => { if (!armed) { armed = true; delTrack.textContent = "Tap again to delete"; return; } mastery.tracks = mastery.tracks.filter((x) => x !== tr); masteryTab = 0; editingSyllabus = false; saveMastery(); renderMastery(); };
+    tools.append(el("span", { class: "small muted" }, "Track name:"), rename, delTrack);
+  }
+  wrap.append(el("div", { class: "row" }, add, addBtn), tools,
+    el("p", { class: "small muted", style: "margin:0" }, "Order matters: new topics are taught top to bottom. Removing a topic deletes its progress."));
+  return wrap;
+}
+function addTrack() {
+  if (mastery.tracks.length >= 6) { banner("You can have up to 6 tracks."); return; }
+  const n = mastery.tracks.filter((t) => !DEFAULT_TRACKS[t.id]).length + 1;
+  mastery.tracks.push({ id: "custom-" + Math.random().toString(36).slice(2, 8), name: `My track ${n}`, kind: "custom", topics: [] });
+  masteryTab = mastery.tracks.length - 1; editingSyllabus = true; saveMastery(); renderMastery();
 }
 
 /* ----- Vibe coding tip ----- */
@@ -880,7 +1247,8 @@ renderAll();
   if (dbNs && userId) {
     db = dbNs;
     try {
-      const [p, today, past] = await Promise.all([store.profileRef().get(), store.dayRef(TODAY).get(), store.days().orderBy("date", "desc").limit(60).get()]);
+      const [p, today, past, m] = await Promise.all([store.profileRef().get(), store.dayRef(TODAY).get(), store.days().orderBy("date", "desc").limit(60).get(), masteryRef().get()]);
+      if (m.exists) { const d = m.data(); if (Array.isArray(d.tracks) && d.tracks.length) mastery = { lang: d.lang === "Python" ? "Python" : "Java", tracks: d.tracks }; }
       if (p.exists) { const d = p.data(); profile = { topics: Array.isArray(d.topics) && d.topics.length ? d.topics : profile.topics, level: LEVELS.includes(d.level) ? d.level : profile.level }; hasProfile = true; }
       if (today.exists) day = { ...day, ...today.data() };
       history = past.docs.map((d) => d.data()).filter((d) => d.date !== TODAY);

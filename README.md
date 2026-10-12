@@ -15,7 +15,7 @@ Claude on the viewer's own account. Source: [`claude-apps/`](claude-apps/).
 
 - **LetterSense**: https://claude.ai/artifact/Qrevx55WEXj6pcGBGjKWqn
 - **SpendWise**: https://claude.ai/artifact/F2aVf96zSkhkUMS1kcMQaJ (each viewer's ledger is saved privately to their account)
-- **Daily Sharpen**: https://claude.ai/artifact/NmbTJgtpmCjuZs9CN1e9AB (lessons and quizzes on your chosen topics, work tip, vibe coding tip, seven adaptive brain games, AI papers you can search and summarise, streak)
+- **Daily Sharpen**: https://claude.ai/artifact/NmbTJgtpmCjuZs9CN1e9AB (DSA and system design mastery coach with spaced repetition, lessons and quizzes on your chosen topics, work and vibe coding tips, seven adaptive brain games, AI papers you can search and summarise, streak)
 - **Interview Ready**: https://claude.ai/artifact/43pCxDzKcUrRvFZShsML24 (job-description-driven daily interview practice with graded answers, skill readiness and a mock interview)
 
 ## Shared engineering principles
