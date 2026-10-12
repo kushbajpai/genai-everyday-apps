@@ -8,6 +8,14 @@ have every week. One is in Python, one in Java.
 | [**LetterSense**](lettersense/) | "I got a confusing bill / notice / text. What does it mean, what do I owe, by when, and is it a scam?" | Python 3.11+, FastAPI, Pydantic, pytest, mypy (strict), ruff | Multimodal input (PDF, photo, text), structured outputs, multi-turn Q&A with prompt caching, LLM + rule-engine ensemble |
 | [**SpendWise**](spendwise/) | "Where does my money go, and which subscriptions am I still paying for?" | Java 21, Spring Boot 3.5, JPA/H2, JUnit 5, MockMvc | Information extraction from messy SMS/e-mail/receipts into typed records, aggregate-only AI coaching, deterministic analytics beside the LLM |
 
+## Try them in Claude
+
+Both apps also run as Claude Artifacts: no server or API key needed, since each page calls
+Claude on the viewer's own account. Source: [`claude-apps/`](claude-apps/).
+
+- **LetterSense**: https://claude.ai/artifact/Qrevx55WEXj6pcGBGjKWqn
+- **SpendWise**: https://claude.ai/artifact/F2aVf96zSkhkUMS1kcMQaJ (each viewer's ledger is saved privately to their account)
+
 ## Shared engineering principles
 
 - **LLM behind a port.** Business logic depends on an interface, not on the SDK, so every
