@@ -1,1 +1,39 @@
-# playground
+# playground: GenAI apps for everyday problems
+
+Two small, production-minded apps that use Claude to solve problems ordinary people
+have every week. One is in Python, one in Java.
+
+| App | Problem | Stack | GenAI techniques |
+| --- | --- | --- | --- |
+| [**LetterSense**](lettersense/) | "I got a confusing bill / notice / text. What does it mean, what do I owe, by when, and is it a scam?" | Python 3.11+, FastAPI, Pydantic, pytest, mypy (strict), ruff | Multimodal input (PDF, photo, text), structured outputs, multi-turn Q&A with prompt caching, LLM + rule-engine ensemble |
+| [**SpendWise**](spendwise/) | "Where does my money go, and which subscriptions am I still paying for?" | Java 21, Spring Boot 3.5, JPA/H2, JUnit 5, MockMvc | Information extraction from messy SMS/e-mail/receipts into typed records, aggregate-only AI coaching, deterministic analytics beside the LLM |
+
+## Shared engineering principles
+
+- **LLM behind a port.** Business logic depends on an interface, not on the SDK, so every
+  test suite runs offline in seconds with fakes/mocks
+- **Typed, schema-constrained output.** Pydantic models and Java records are the JSON
+  schema; no regex-parsing of prose
+- **Treat model output as untrusted.** Validate, normalise and bound every field; report
+  rejects
+- **Deterministic code where it's enough.** Scam rules, subscription detection, analytics
+  and calendar export are plain code: explainable, cheap and unit-tested
+- **Graceful failure.** Typed SDK errors, `refusal` / `max_tokens` stop reasons and
+  rate limits map to clear user-facing messages; server-side refusal fallback is on by default
+- **Privacy.** LetterSense never writes documents to disk; SpendWise sends only aggregates
+  to the AI coach
+- **Shippable.** Dockerfiles, health checks, env-based config and CI for both apps
+
+## Quick start
+
+```bash
+export ANTHROPIC_API_KEY=sk-ant-...
+
+# LetterSense (Python)
+cd lettersense && pip install -e ".[dev]" && lettersense serve     # :8000
+
+# SpendWise (Java)
+cd spendwise && mvn spring-boot:run                                 # :8080
+```
+
+CI (`.github/workflows/ci.yml`) runs lint, type-check and tests for both apps.

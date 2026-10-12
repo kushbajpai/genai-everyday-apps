@@ -1,0 +1,193 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>SpendWise</title>
+<style>
+  :root { --bg:#f6f7f9; --card:#fff; --ink:#1b1d21; --muted:#6a6f78; --line:#e3e6ea;
+          --accent:#0f766e; --bar:#14b8a6; --warn:#b45309; --bad:#b91c1c; }
+  @media (prefers-color-scheme: dark) {
+    :root { --bg:#111315; --card:#1b1e21; --ink:#eef0f2; --muted:#9aa1ab; --line:#2b3035;
+            --accent:#2dd4bf; --bar:#14b8a6; --warn:#fbbf24; --bad:#f87171; }
+  }
+  * { box-sizing:border-box; }
+  body { margin:0; background:var(--bg); color:var(--ink);
+         font:15px/1.5 system-ui, -apple-system, "Segoe UI", sans-serif; }
+  main { max-width:980px; margin:0 auto; padding:28px 16px 64px; }
+  h1 { margin:0; font-size:26px; } h2 { font-size:16px; margin:0 0 10px; }
+  .sub { color:var(--muted); margin:2px 0 20px; }
+  .grid { display:grid; gap:16px; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); }
+  .card { background:var(--card); border:1px solid var(--line); border-radius:14px; padding:18px; }
+  textarea { width:100%; min-height:110px; resize:vertical; padding:10px; border-radius:10px;
+             border:1px solid var(--line); background:var(--bg); color:var(--ink); font:inherit; }
+  button, .btn { background:var(--accent); color:#fff; border:0; border-radius:9px; padding:8px 14px;
+                 font:inherit; cursor:pointer; }
+  button.ghost { background:transparent; color:var(--muted); border:1px solid var(--line); padding:4px 8px; }
+  button[disabled] { opacity:.5; }
+  .row { display:flex; gap:8px; align-items:center; flex-wrap:wrap; margin-top:8px; }
+  .big { font-size:28px; font-weight:650; } .muted { color:var(--muted); }
+  .up { color:var(--bad); } .down { color:var(--accent); }
+  .bar { height:8px; border-radius:4px; background:var(--bar); }
+  .cat { display:grid; grid-template-columns: 120px 1fr 90px; gap:8px; align-items:center; margin:6px 0; }
+  table { width:100%; border-collapse:collapse; } td, th { padding:7px 6px; border-bottom:1px solid var(--line);
+          text-align:left; } th { color:var(--muted); font-weight:500; font-size:13px; }
+  td.num { text-align:right; font-variant-numeric: tabular-nums; }
+  select, input[type=month] { background:var(--bg); color:var(--ink); border:1px solid var(--line);
+                              border-radius:8px; padding:4px 6px; font:inherit; }
+  .tag { font-size:12px; padding:1px 8px; border-radius:999px; border:1px solid currentColor; }
+  .warn { color:var(--warn); } .err { color:var(--bad); }
+  .wide { grid-column: 1 / -1; }
+  .tablewrap { overflow-x:auto; }
+</style>
+</head>
+<body>
+<main>
+  <div class="row" style="justify-content:space-between">
+    <div><h1>SpendWise</h1>
+      <p class="sub">Paste bank SMS or e-mails, or snap a receipt. See where your money goes.</p></div>
+    <label>Month <input type="month" id="month"></label>
+  </div>
+
+  <div class="grid">
+    <div class="card">
+      <h2>Import</h2>
+      <textarea id="text" placeholder="Paste one or many messages, e.g.&#10;Rs.649 debited from A/c XX12 for NETFLIX on 03-10-26&#10;You spent $12.40 at Blue Bottle Coffee on Oct 5"></textarea>
+      <div class="row">
+        <button id="importText">Import text</button>
+        <label class="btn">📷 Receipt<input id="receipt" type="file" accept="image/*" hidden></label>
+        <span id="importStatus" class="muted"></span>
+      </div>
+    </div>
+
+    <div class="card">
+      <h2>This month</h2>
+      <div id="summary" class="muted">No data yet.</div>
+    </div>
+
+    <div class="card">
+      <h2>Recurring charges</h2>
+      <div id="subs" class="muted">None detected yet. Import a few months of messages.</div>
+    </div>
+
+    <div class="card">
+      <h2>AI coach</h2>
+      <div id="insights" class="muted">Get personalised tips based on this month.</div>
+      <div class="row"><button id="getInsights">Get tips</button></div>
+    </div>
+
+    <div class="card wide">
+      <h2>Transactions</h2>
+      <div class="tablewrap"><table><thead><tr><th>Date</th><th>Merchant</th><th>Category</th>
+        <th class="num">Amount</th><th></th></tr></thead><tbody id="txs"></tbody></table></div>
+    </div>
+  </div>
+</main>
+<script>
+const $ = (id) => document.getElementById(id);
+const CATS = ["GROCERIES","DINING","TRANSPORT","FUEL","SHOPPING","UTILITIES","RENT","SUBSCRIPTIONS",
+  "ENTERTAINMENT","HEALTH","EDUCATION","TRAVEL","INSURANCE","TRANSFERS","INCOME","FEES","OTHER"];
+function el(tag, attrs = {}, ...kids) {
+  const n = document.createElement(tag);
+  for (const [k, v] of Object.entries(attrs)) n[k] = v;
+  for (const k of kids) if (k != null) n.append(k);   // strings become text nodes: no XSS
+  return n;
+}
+const money = (v, c) => new Intl.NumberFormat(undefined, { style: "currency", currency: c || "USD" }).format(v);
+const pretty = (c) => c.charAt(0) + c.slice(1).toLowerCase();
+
+async function api(path, opts) {
+  const r = await fetch(path, opts);
+  if (r.status === 204) return null;
+  const body = await r.json().catch(() => ({}));
+  if (!r.ok) throw new Error(body.detail || `Request failed (${r.status})`);
+  return body;
+}
+const month = () => $("month").value;
+
+async function refresh() {
+  const [summary, subs, txs] = await Promise.all([
+    api(`/api/summary?month=${month()}`), api("/api/subscriptions"), api(`/api/transactions?month=${month()}`)]);
+  renderSummary(summary); renderSubs(subs); renderTxs(txs);
+}
+
+function renderSummary(s) {
+  const box = $("summary"); box.className = "";
+  if (!s.transactionCount) { box.className = "muted"; box.textContent = "No data for this month yet."; return; }
+  const change = s.spendChangePercent == null ? null :
+    el("span", { className: s.spendChangePercent > 0 ? "up" : "down" },
+       `${s.spendChangePercent > 0 ? "▲" : "▼"} ${Math.abs(s.spendChangePercent)}% vs last month`);
+  box.replaceChildren(el("div", { className: "big" }, money(s.totalSpent, s.currency)),
+    el("div", { className: "muted" }, "spent · income ", money(s.totalIncome, s.currency), " "), change);
+  const max = Math.max(...s.categories.map((c) => c.amount), 1);
+  for (const c of s.categories) {
+    box.append(el("div", { className: "cat" }, el("span", {}, pretty(c.category)),
+      el("div", { className: "bar", style: `width:${(c.amount / max) * 100}%` }),
+      el("span", { className: "muted", style: "text-align:right" }, money(c.amount, s.currency))));
+  }
+}
+
+function renderSubs(subs) {
+  const box = $("subs");
+  if (!subs.length) return;
+  box.className = "";
+  const total = subs.reduce((a, s) => a + s.monthlyCost, 0);
+  box.replaceChildren(el("div", { className: "big" }, money(total, subs[0].currency)),
+    el("div", { className: "muted" }, "per month in recurring charges"));
+  for (const s of subs) {
+    box.append(el("div", { className: "row" },
+      el("strong", {}, s.merchant), el("span", { className: "muted" }, `${pretty(s.frequency)} · ${money(s.currentAmount, s.currency)}`),
+      s.priceIncreased ? el("span", { className: "tag warn" }, "price went up") : null,
+      el("span", { className: "muted" }, `next ~${s.nextExpected}`)));
+  }
+}
+
+function renderTxs(txs) {
+  $("txs").replaceChildren(...txs.map((t) => {
+    const sel = el("select", {}, ...CATS.map((c) => el("option", { value: c, selected: c === t.category }, pretty(c))));
+    sel.onchange = () => api(`/api/transactions/${t.id}`, { method: "PATCH",
+      headers: { "Content-Type": "application/json" }, body: JSON.stringify({ category: sel.value }) }).then(refresh);
+    const del = el("button", { className: "ghost", title: "Delete" }, "✕");
+    del.onclick = () => api(`/api/transactions/${t.id}`, { method: "DELETE" }).then(refresh);
+    const sign = t.type === "CREDIT" ? "+" : "−";
+    return el("tr", {}, el("td", {}, t.date), el("td", {}, t.merchant), el("td", {}, sel),
+      el("td", { className: "num" }, sign + money(t.amount, t.currency)), el("td", {}, del));
+  }));
+}
+
+function reportImport(r) {
+  const parts = [`Imported ${r.imported.length}`];
+  if (r.duplicates) parts.push(`${r.duplicates} already known`);
+  if (r.rejected.length) parts.push(`${r.rejected.length} skipped`);
+  $("importStatus").className = "muted"; $("importStatus").textContent = parts.join(" · ");
+}
+async function doImport(fn) {
+  $("importStatus").className = "muted"; $("importStatus").textContent = "Reading…";
+  try { reportImport(await fn()); await refresh(); }
+  catch (e) { $("importStatus").className = "err"; $("importStatus").textContent = e.message; }
+}
+$("importText").onclick = () => doImport(async () => {
+  const r = await api("/api/import/text", { method: "POST", headers: { "Content-Type": "application/json" },
+                                            body: JSON.stringify({ text: $("text").value }) });
+  $("text").value = ""; return r;
+});
+$("receipt").onchange = (e) => doImport(() => {
+  const body = new FormData(); body.append("file", e.target.files[0]); e.target.value = "";
+  return api("/api/import/receipt", { method: "POST", body });
+});
+$("getInsights").onclick = async () => {
+  const box = $("insights"); box.className = "muted"; box.textContent = "Thinking…";
+  try {
+    const r = await api(`/api/insights?month=${month()}`);
+    box.className = "";
+    box.replaceChildren(el("p", {}, el("strong", {}, r.headline)),
+      ...r.tips.map((t) => el("p", {}, el("strong", {}, t.title + ". "), t.detail,
+        t.estimatedMonthlySaving > 0 ? el("span", { className: "muted" }, ` (save ~${Math.round(t.estimatedMonthlySaving)}/mo)`) : null)));
+  } catch (e) { box.className = "err"; box.textContent = e.message; }
+};
+$("month").value = new Date().toISOString().slice(0, 7);
+$("month").onchange = refresh;
+refresh().catch((e) => { $("summary").className = "err"; $("summary").textContent = e.message; });
+</script>
+</body>
+</html>
