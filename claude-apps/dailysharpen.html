@@ -1,0 +1,540 @@
+<title>Daily Sharpen</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Unbounded:wght@500;700&family=Nunito+Sans:opsz,wght@6..12,400;6..12,600;6..12,700&family=Fira+Code:wght@400;500&display=swap">
+<style>
+/* Layout: a morning routine — today's progress up top, then the day's cards in the order you'd do them: tip, brain, learn, news, reflect. */
+:root {
+  --bg: #f6f4ee;          /* early-morning paper */
+  --card: #ffffff;
+  --ink: #1d1b2e;         /* deep indigo ink */
+  --muted: #625f74;
+  --rule: #e2dfd6;
+  --accent: #c76a00;      /* marigold */
+  --accent-soft: #fbe9cf;
+  --indigo: #3e3a94;
+  --indigo-soft: #e7e6f6;
+  --good: #1f7a4d;
+  --bad: #b8322a;
+  --c-red: #c62828; --c-blue: #1e5bd8; --c-green: #1b7f3b; --c-amber: #b26a00;
+  --display: "Unbounded", "Segoe UI", system-ui, sans-serif;
+  --body: "Nunito Sans", system-ui, -apple-system, "Segoe UI", sans-serif;
+  --mono: "Fira Code", ui-monospace, Menlo, monospace;
+}
+@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) {
+  --bg: #121220; --card: #1b1b2c; --ink: #ecebf5; --muted: #a3a1b8; --rule: #2d2c42;
+  --accent: #f4a640; --accent-soft: #3a2a12; --indigo: #a9a5ff; --indigo-soft: #26254a; --good: #5fd39a; --bad: #f2857b;
+  --c-red: #ff6b6b; --c-blue: #6ea2ff; --c-green: #5cd68a; --c-amber: #f7b955; color-scheme: dark; } }
+:root[data-theme="dark"] {
+  --bg: #121220; --card: #1b1b2c; --ink: #ecebf5; --muted: #a3a1b8; --rule: #2d2c42;
+  --accent: #f4a640; --accent-soft: #3a2a12; --indigo: #a9a5ff; --indigo-soft: #26254a; --good: #5fd39a; --bad: #f2857b;
+  --c-red: #ff6b6b; --c-blue: #6ea2ff; --c-green: #5cd68a; --c-amber: #f7b955; color-scheme: dark; }
+
+* { box-sizing: border-box; }
+body { background: var(--bg); color: var(--ink); font: 16px/1.55 var(--body); }
+.wrap { max-width: 880px; margin: 0 auto; padding: 26px 16px 64px; display: grid; gap: 18px; }
+h1 { font: 700 26px/1.1 var(--display); margin: 0; letter-spacing: -0.01em; }
+h2 { font: 600 17px/1.3 var(--display); margin: 0; text-wrap: balance; }
+h3 { font: 700 17px/1.35 var(--body); margin: 0; text-wrap: balance; }
+.top { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 16px; align-items: center; }
+.date { color: var(--muted); margin-top: 4px; }
+.meter { display: flex; gap: 14px; align-items: center; }
+.ring { width: 64px; height: 64px; }
+.ring circle { fill: none; stroke-width: 7; }
+.ring .bg { stroke: var(--rule); }
+.ring .fg { stroke: var(--accent); stroke-linecap: round; transform: rotate(-90deg); transform-origin: 50% 50%; transition: stroke-dashoffset .5s; }
+.ring text { font: 700 15px var(--display); fill: var(--ink); }
+.streak { text-align: right; }
+.streak b { display: block; font: 700 22px/1 var(--display); color: var(--accent); }
+.streak span { font-size: 12.5px; color: var(--muted); }
+.card { background: var(--card); border: 1px solid var(--rule); border-radius: 14px; padding: 18px; min-width: 0; display: grid; gap: 12px; }
+.card-head { display: flex; justify-content: space-between; gap: 10px; align-items: center; flex-wrap: wrap; }
+.kicker { font: 700 11.5px/1 var(--body); letter-spacing: .1em; text-transform: uppercase; color: var(--indigo); }
+.btn { appearance: none; border: 0; border-radius: 999px; padding: 9px 16px; font: 700 14px var(--body); background: var(--ink); color: var(--bg); cursor: pointer; }
+.btn.accent { background: var(--accent); color: #fff; }
+.btn.ghost { background: transparent; color: var(--ink); border: 1px solid var(--rule); }
+.btn[disabled] { opacity: .45; cursor: default; }
+button:focus-visible, input:focus-visible, textarea:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+.done { display: inline-flex; gap: 6px; align-items: center; font: 700 13px var(--body); border: 1px solid var(--rule); background: transparent;
+  color: var(--muted); border-radius: 999px; padding: 6px 12px; cursor: pointer; }
+.done[aria-pressed="true"] { background: var(--good); border-color: var(--good); color: #fff; }
+.try { background: var(--accent-soft); border-radius: 10px; padding: 10px 12px; }
+.try b { color: var(--accent); }
+.example { font: 700 10.5px/1 var(--body); letter-spacing: .1em; text-transform: uppercase; color: var(--accent); border: 1px solid currentColor; border-radius: 4px; padding: 4px 6px; }
+.muted { color: var(--muted); } .small { font-size: 13.5px; }
+.status.err { color: var(--bad); }
+.setup { display: grid; gap: 12px; }
+.chips { display: flex; flex-wrap: wrap; gap: 8px; }
+.chip { border: 1px solid var(--rule); background: transparent; color: var(--ink); border-radius: 999px; padding: 6px 12px; font: 600 14px var(--body); cursor: pointer; }
+.chip[aria-pressed="true"] { background: var(--indigo); border-color: var(--indigo); color: var(--bg); }
+.row { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+input[type=text], textarea { border: 1px solid var(--rule); background: var(--bg); color: var(--ink); border-radius: 10px; padding: 9px 12px; font: 15px var(--body); }
+textarea { width: 100%; min-height: 70px; resize: vertical; }
+.tabs { display: flex; gap: 6px; flex-wrap: wrap; border-bottom: 1px solid var(--rule); padding-bottom: 8px; }
+.tab { border: 0; background: transparent; color: var(--muted); font: 700 14px var(--body); padding: 6px 12px; border-radius: 999px; cursor: pointer; }
+.tab[aria-selected="true"] { background: var(--indigo-soft); color: var(--indigo); }
+.tab .tick { color: var(--good); margin-left: 4px; }
+pre { margin: 0; background: var(--bg); border: 1px solid var(--rule); border-radius: 10px; padding: 12px; overflow-x: auto; font: 13px/1.55 var(--mono); }
+.word { font: 700 24px/1.1 var(--display); }
+.quiz { display: grid; gap: 8px; }
+.opt { text-align: left; border: 1px solid var(--rule); background: transparent; color: var(--ink); border-radius: 10px; padding: 9px 12px; font: 15px var(--body); cursor: pointer; }
+.opt.right { border-color: var(--good); background: color-mix(in srgb, var(--good) 14%, transparent); }
+.opt.wrong { border-color: var(--bad); background: color-mix(in srgb, var(--bad) 12%, transparent); }
+.opt[disabled] { cursor: default; }
+.game { display: grid; gap: 12px; justify-items: center; text-align: center; padding: 10px 0; }
+.big { font: 700 44px/1.1 var(--display); min-height: 56px; letter-spacing: .06em; }
+.stroop-btns { display: flex; gap: 8px; flex-wrap: wrap; justify-content: center; }
+.stroop-btns button { min-width: 84px; }
+.score { font: 600 14px var(--body); color: var(--muted); }
+.news { display: grid; gap: 12px; }
+.paper { display: grid; gap: 4px; padding-bottom: 12px; border-bottom: 1px dotted var(--rule); }
+.paper:last-child { border-bottom: 0; padding-bottom: 0; }
+.paper a { color: var(--ink); font-weight: 700; text-decoration-color: var(--accent); text-underline-offset: 3px; }
+.up { font: 500 12px var(--mono); color: var(--muted); }
+.foot { font-size: 12.5px; color: var(--muted); }
+@media (max-width: 560px) { .top { grid-template-columns: minmax(0, 1fr); } .meter { justify-content: space-between; } .big { font-size: 36px; } }
+@media (prefers-reduced-motion: reduce) { .ring .fg { transition: none; } }
+</style>
+
+<div class="wrap">
+  <section class="top">
+    <div>
+      <h1>Daily Sharpen</h1>
+      <div class="date" id="today"></div>
+    </div>
+    <div class="meter">
+      <svg class="ring" viewBox="0 0 64 64" role="img" aria-labelledby="ringLabel">
+        <title id="ringLabel">Today's progress</title>
+        <circle class="bg" cx="32" cy="32" r="27"></circle>
+        <circle class="fg" id="ringFg" cx="32" cy="32" r="27" stroke-dasharray="169.6" stroke-dashoffset="169.6"></circle>
+        <text id="ringText" x="32" y="37" text-anchor="middle">0/5</text>
+      </svg>
+      <div class="streak"><b id="streak">0</b><span>day streak</span></div>
+    </div>
+  </section>
+
+  <section class="card" id="setupCard">
+    <div class="card-head"><h2>Your topics</h2><button class="btn ghost" id="toggleSetup" type="button">Edit</button></div>
+    <div id="topicSummary" class="small muted"></div>
+    <div class="setup" id="setup" hidden>
+      <div>
+        <div class="kicker" style="margin-bottom:8px">Work tips about</div>
+        <div class="chips" id="topicChips"></div>
+        <div class="row" style="margin-top:8px">
+          <input type="text" id="customTopic" placeholder="Add your own, e.g. Stakeholder updates" aria-label="Add a topic">
+          <button class="btn ghost" id="addTopic" type="button">Add</button>
+        </div>
+      </div>
+      <div>
+        <div class="kicker" style="margin-bottom:8px">My level</div>
+        <div class="chips" id="levelChips"></div>
+      </div>
+      <div class="row"><button class="btn accent" id="saveSetup" type="button">Save and make today's plan</button><span class="status small" id="setupStatus"></span></div>
+    </div>
+  </section>
+
+  <div id="banner" class="small muted" hidden></div>
+
+  <section class="card" id="tipCard"></section>
+  <section class="card" id="brainCard"></section>
+  <section class="card" id="learnCard"></section>
+  <section class="card" id="newsCard"></section>
+  <section class="card" id="reflectCard"></section>
+
+  <p class="foot">Your plan, progress and notes are saved privately to your account. Today's lessons and tips are written by Claude on your own account; news comes from Hugging Face's daily AI papers.</p>
+</div>
+
+<script>
+const $ = (id) => document.getElementById(id);
+function el(tag, attrs = {}, ...kids) {
+  const n = document.createElement(tag);
+  for (const [k, v] of Object.entries(attrs)) {
+    if (k === "class") n.className = v; else if (k === "style") n.setAttribute("style", v);
+    else if (k.startsWith("aria-")) n.setAttribute(k, v); else n[k] = v;
+  }
+  for (const k of kids.flat()) if (k != null && k !== false) n.append(k);
+  return n;
+}
+const pad = (n) => String(n).padStart(2, "0");
+const localISO = (d = new Date()) => `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
+const TODAY = localISO();
+const addDays = (iso, n) => { const d = new Date(iso + "T12:00:00"); d.setDate(d.getDate() + n); return localISO(d); };
+const dayIndex = Math.floor(new Date(TODAY + "T12:00:00").getTime() / 864e5);
+
+const PRESET_TOPICS = ["Communication", "Productivity", "Leadership", "Code review", "System design", "Career growth",
+  "Time management", "Giving feedback", "Meetings", "Negotiation", "Focus & deep work", "Interview skills"];
+const LEVELS = ["Beginner", "Intermediate", "Advanced"];
+const TRACKS = [["english", "English"], ["java", "Java"], ["python", "Python"], ["genai", "GenAI"]];
+const ITEMS = ["tip", "brain", "learn", "news", "reflect"];
+
+/* ---------- Example day (shown until your own plan is made) ---------- */
+const EXAMPLE = {
+  tip: { topic: "Communication", title: "Lead with the answer", body: "When you update your manager or team, put the conclusion in the first sentence, then the reasons. Busy people often read only the first line of a message.", action: "Rewrite one message you send today so the decision or ask comes first." },
+  challenge: { title: "Wrong-hand morning", body: "Brush your teeth and drink your tea with your non-dominant hand. Doing a familiar task in an unfamiliar way makes your brain build new connections." },
+  lessons: {
+    english: { word: "Succinct", hindi: "संक्षिप्त (sankshipt)", meaning: "Said clearly in few words.", example: "Her succinct summary saved the meeting ten minutes.", body: "Use 'succinct' to praise brevity that keeps the meaning. 'Short' only means small in length; 'succinct' means short and complete.",
+      quiz: { q: "Which sentence uses 'succinct' correctly?", options: ["The succinct report was 40 pages long.", "He gave a succinct reply: 'Yes, by Friday.'", "She felt succinct after lunch.", "The road was succinct and narrow."], answer: 1, why: "A succinct reply is brief and complete; the others misuse the word." } },
+    java: { title: "Records for data carriers", body: "A record is a compact class for immutable data. Java generates the constructor, getters, equals, hashCode and toString for you.", code: "record Expense(String merchant, double amount) {}\n\nvar e = new Expense(\"Swiggy\", 249.0);\nSystem.out.println(e.amount()); // 249.0",
+      quiz: { q: "What does a Java record NOT generate automatically?", options: ["equals()", "toString()", "Setter methods", "Accessor methods"], answer: 2, why: "Record fields are final, so there are no setters." } },
+    python: { title: "enumerate instead of range(len())", body: "When you need both the index and the item, enumerate is cleaner and avoids off-by-one mistakes.", code: "tasks = [\"email\", \"review\", \"deploy\"]\nfor i, task in enumerate(tasks, start=1):\n    print(i, task)",
+      quiz: { q: "What does enumerate(tasks, start=1) yield first?", options: ["(0, 'email')", "(1, 'email')", "'email'", "1"], answer: 1, why: "start=1 makes counting begin at 1, paired with the first item." } },
+    genai: { title: "What is RAG?", body: "Retrieval-augmented generation looks up relevant documents first and gives them to the model with your question, so answers are grounded in your data instead of only the model's memory.", code: "",
+      quiz: { q: "Why do teams use RAG?", options: ["To make the model smaller", "To ground answers in up-to-date or private documents", "To remove the need for prompts", "To train a new model from scratch"], answer: 1, why: "RAG supplies relevant context at question time without retraining." } },
+  },
+};
+
+/* ---------- State ---------- */
+let profile = { topics: ["Communication", "Productivity", "Code review"], level: "Intermediate" };
+let hasProfile = false;
+let day = { date: TODAY, content: null, done: {}, quiz: {}, scores: {}, note: "" };
+let history = [];          // past day docs (for streak + avoiding repeats)
+let db = null, userId = null, sample = null, mcp = null;
+let learnTab = "english";
+const content = () => day.content || EXAMPLE;
+const isExample = () => !day.content;
+
+/* ---------- Storage ---------- */
+const store = {
+  // Even segment counts are documents, odd are collections.
+  profileRef: () => db.doc(`data/users/${userId}/sharpen`),
+  dayRef: (d) => db.doc(`data/users/${userId}/sharpen/days/${d}`),
+  days: () => db.collection(`data/users/${userId}/sharpen/days`),
+};
+let saveTimer = null;
+function saveDay() {
+  if (!db || !userId) return;
+  clearTimeout(saveTimer);
+  saveTimer = setTimeout(() => store.dayRef(TODAY).set(JSON.parse(JSON.stringify(day))).catch(() => banner("Couldn't save your progress just now.")), 400);
+}
+function banner(msg) { const b = $("banner"); b.hidden = false; b.textContent = msg; }
+
+/* ---------- Generation ---------- */
+function planPrompt() {
+  const recent = history.slice(0, 7).map((d) => d.content).filter(Boolean)
+    .flatMap((c) => [c.tip?.title, c.lessons?.english?.word, c.lessons?.java?.title, c.lessons?.python?.title, c.lessons?.genai?.title]).filter(Boolean);
+  return `Create today's self-improvement plan for a working professional in India. Date: ${TODAY}. Level: ${profile.level}.
+Work topics they chose: ${profile.topics.join(", ")}.
+Avoid repeating these recent items: ${recent.join("; ") || "none"}.
+
+Write plainly and practically. Lessons must be short enough to read in under two minutes each. Code must be correct and runnable. Quiz questions need exactly 4 options with one correct answer.
+
+Reply with only a JSON object of this exact shape:
+{"tip": {"topic": one of the chosen topics, "title": string (max 8 words), "body": 2-3 sentences, "action": one concrete thing to do today},
+ "challenge": {"title": string, "body": 2 sentences describing a small real-world neuroplasticity challenge for today (e.g. non-dominant hand, new route, learning a song's lyrics), and why it helps},
+ "lessons": {
+   "english": {"word": an advanced but useful English word for work, "hindi": its Hindi meaning in Devanagari with romanised form in brackets, "meaning": string, "example": one workplace sentence, "body": 1-2 sentences on usage or a common mistake, "quiz": QUIZ},
+   "java": {"title": string, "body": 1-2 sentences, "code": up to 10 lines of modern Java (17+), "quiz": QUIZ},
+   "python": {"title": string, "body": 1-2 sentences, "code": up to 10 lines of Python 3, "quiz": QUIZ},
+   "genai": {"title": a GenAI concept, technique or best practice, "body": 2-3 sentences explained simply, "code": "" or up to 8 lines, "quiz": QUIZ}}}
+where QUIZ is {"q": string, "options": [4 strings], "answer": index 0-3, "why": one sentence}.`;
+}
+const s = (v, max = 800) => (typeof v === "string" ? v.slice(0, max) : "");
+function cleanQuiz(q) {
+  const options = Array.isArray(q?.options) ? q.options.slice(0, 4).map((o) => s(o, 200)) : [];
+  const answer = Number(q?.answer);
+  if (options.length !== 4 || !Number.isInteger(answer) || answer < 0 || answer > 3) return null;
+  return { q: s(q.q, 300), options, answer, why: s(q.why, 300) };
+}
+function cleanPlan(p) {
+  if (!p?.tip || !p?.lessons) throw { code: "invalid_json" };
+  const L = p.lessons, lesson = (x) => ({ title: s(x?.title, 120), body: s(x?.body), code: s(x?.code, 1200), quiz: cleanQuiz(x?.quiz) });
+  return {
+    tip: { topic: s(p.tip.topic, 60), title: s(p.tip.title, 120), body: s(p.tip.body), action: s(p.tip.action, 300) },
+    challenge: { title: s(p.challenge?.title, 120), body: s(p.challenge?.body) },
+    lessons: {
+      english: { word: s(L.english?.word, 60), hindi: s(L.english?.hindi, 120), meaning: s(L.english?.meaning, 300), example: s(L.english?.example, 300), body: s(L.english?.body), quiz: cleanQuiz(L.english?.quiz) },
+      java: lesson(L.java), python: lesson(L.python), genai: lesson(L.genai),
+    },
+  };
+}
+let generating = false;
+async function generate() {
+  if (!sample || generating) return;
+  generating = true;
+  $("tipCard").replaceChildren(el("div", { class: "kicker" }, "Work tip of the day"), el("p", { class: "muted" }, "Writing today's plan… this takes about a minute."));
+  try {
+    const plan = cleanPlan(await sample.json(planPrompt(), { cache: { gcTime: 864e5 } }));
+    day = { date: TODAY, content: plan, done: {}, quiz: {}, scores: day.scores || {}, note: day.note || "" };
+    saveDay();
+  } catch (e) {
+    banner(e?.code === "not_granted" ? "Claude wasn't allowed for this page, so you're seeing an example plan." :
+      e?.code === "rate_limited" ? "You've reached a Claude usage limit. Showing an example plan; try again later." :
+      "Couldn't make today's plan. Showing an example; reload to try again.");
+  } finally { generating = false; renderAll(); }
+}
+
+/* ---------- Progress ---------- */
+function toggleDone(item, value) { day.done = { ...day.done, [item]: value ?? !day.done[item] }; saveDay(); renderAll(); }
+const doneCount = (d) => ITEMS.filter((i) => d?.done?.[i]).length;
+function streak() {
+  const byDate = new Map(history.map((d) => [d.date, d]));
+  byDate.set(TODAY, day);
+  let n = 0, cur = doneCount(day) >= 3 ? TODAY : addDays(TODAY, -1);
+  while (doneCount(byDate.get(cur)) >= 3) { n++; cur = addDays(cur, -1); }
+  return n;
+}
+function doneBtn(item) {
+  const b = el("button", { class: "done", type: "button", "aria-pressed": String(!!day.done[item]) }, day.done[item] ? "✓ Done" : "Mark done");
+  b.onclick = () => toggleDone(item); return b;
+}
+function head(kicker, item, extra) {
+  return el("div", { class: "card-head" }, el("div", { class: "row" }, el("span", { class: "kicker" }, kicker), isExample() && item !== "news" && item !== "reflect" ? el("span", { class: "example" }, "Example") : null, extra), doneBtn(item));
+}
+
+/* ---------- Rendering ---------- */
+function renderAll() {
+  $("today").textContent = new Date(TODAY + "T12:00:00").toLocaleDateString("en-IN", { weekday: "long", day: "numeric", month: "long" });
+  const n = doneCount(day);
+  $("ringFg").setAttribute("stroke-dashoffset", String(169.6 * (1 - n / 5)));
+  $("ringText").textContent = `${n}/5`;
+  $("streak").textContent = String(streak());
+  $("topicSummary").textContent = (hasProfile ? "" : "Pick your topics to personalise your plan. ") + `Tips about ${profile.topics.join(", ")} · ${profile.level} level`;
+  renderSetup(); renderTip(); renderBrain(); renderLearn(); renderNews(); renderReflect();
+}
+
+function renderSetup() {
+  $("topicChips").replaceChildren(...[...new Set([...PRESET_TOPICS, ...profile.topics])].map((t) => {
+    const on = profile.topics.includes(t);
+    const c = el("button", { class: "chip", type: "button", "aria-pressed": String(on) }, t);
+    c.onclick = () => { profile.topics = on ? profile.topics.filter((x) => x !== t) : [...profile.topics, t]; renderSetup(); };
+    return c;
+  }));
+  $("levelChips").replaceChildren(...LEVELS.map((l) => {
+    const c = el("button", { class: "chip", type: "button", "aria-pressed": String(profile.level === l) }, l);
+    c.onclick = () => { profile.level = l; renderSetup(); };
+    return c;
+  }));
+}
+
+function renderTip() {
+  const t = content().tip;
+  $("tipCard").replaceChildren(head("Work tip of the day", "tip", t.topic ? el("span", { class: "small muted" }, "· " + t.topic) : null),
+    el("h3", {}, t.title), el("p", { style: "margin:0" }, t.body),
+    t.action ? el("div", { class: "try" }, el("b", {}, "Try today: "), t.action) : null);
+}
+
+/* ----- Brain games (deterministic, run in the page) ----- */
+const GAMES = [
+  { key: "digits", name: "Digit span", what: "Working memory: remember a growing string of digits." },
+  { key: "stroop", name: "Colour clash", what: "Attention control: name the ink colour, not the word." },
+  { key: "math", name: "Mental maths sprint", what: "Processing speed: solve as many sums as you can in 60 seconds." },
+];
+let gameIdx = dayIndex % GAMES.length;
+let gameState = null;
+function renderBrain() {
+  const g = GAMES[gameIdx], c = content().challenge, best = day.scores?.[g.key];
+  const area = el("div", { class: "game", id: "gameArea" });
+  const start = el("button", { class: "btn accent", type: "button" }, gameState ? "Restart" : "Start");
+  start.onclick = () => startGame(g.key);
+  const other = el("button", { class: "btn ghost", type: "button" }, "Try another game");
+  other.onclick = () => { stopGame(); gameIdx = (gameIdx + 1) % GAMES.length; renderBrain(); };
+  area.append(el("div", { class: "score" }, best != null ? `Today's best: ${best}` : g.what), el("div", { class: "row", style: "justify-content:center" }, start, other));
+  $("brainCard").replaceChildren(head("Brain exercise", "brain"), el("h3", {}, g.name), area,
+    c?.title ? el("div", { class: "try" }, el("b", {}, "Rewire challenge: " + c.title + ". "), c.body) : null);
+  if (gameState) gameState.mount?.();
+}
+function stopGame() { if (gameState) { gameState.stop?.(); gameState = null; } }
+function recordScore(key, score, higherIsBetter = true) {
+  const prev = day.scores?.[key];
+  if (prev == null || (higherIsBetter ? score > prev : score < prev)) day.scores = { ...day.scores, [key]: score };
+  if (!day.done.brain) day.done = { ...day.done, brain: true };
+  saveDay();
+}
+function startGame(key) {
+  stopGame();
+  const area = () => $("gameArea");
+  if (key === "digits") {
+    let len = 4, strikes = 0, timers = [];
+    const g = { stop: () => timers.forEach(clearTimeout) };
+    const round = () => {
+      const seq = Array.from({ length: len }, () => Math.floor(Math.random() * 10)).join("");
+      const big = el("div", { class: "big", "aria-live": "polite" }, "");
+      area().replaceChildren(el("div", { class: "score" }, `Length ${len} · ${2 - strikes} lives left`), big);
+      [...seq].forEach((d, i) => { timers.push(setTimeout(() => { big.textContent = d; }, i * 900), setTimeout(() => { big.textContent = ""; }, i * 900 + 650)); });
+      timers.push(setTimeout(() => {
+        const inp = el("input", { type: "text", inputMode: "numeric", autocomplete: "off", "aria-label": "Type the digits", style: "text-align:center;font:600 22px var(--mono);width:12ch" });
+        const form = el("form", { class: "row", style: "justify-content:center" }, inp, el("button", { class: "btn", type: "submit" }, "Check"));
+        form.onsubmit = (e) => {
+          e.preventDefault();
+          if (inp.value.replace(/\D/g, "") === seq) { len++; round(); }
+          else if (++strikes >= 2) { const score = len - 1; recordScore("digits", score); gameState = null;
+            area().replaceChildren(el("div", { class: "big" }, String(score)), el("div", { class: "score" }, `digits remembered (answer was ${seq}). Most adults manage 6–8.`), retry()); renderTopOnly(); }
+          else { area().firstChild.textContent = `Not quite: it was ${seq}. Same length again.`; timers.push(setTimeout(round, 1400)); }
+        };
+        area().replaceChildren(el("div", { class: "score" }, "Type what you saw"), form); inp.focus();
+      }, len * 900 + 200));
+    };
+    gameState = g; round();
+  } else if (key === "stroop") {
+    const COLORS = [["Red", "--c-red"], ["Blue", "--c-blue"], ["Green", "--c-green"], ["Yellow", "--c-amber"]];
+    let trial = 0, correct = 0, t0 = 0, total = 0; const N = 20;
+    const next = () => {
+      if (trial >= N) { const avg = Math.round(total / N); recordScore("stroop", correct); gameState = null;
+        area().replaceChildren(el("div", { class: "big" }, `${correct}/${N}`), el("div", { class: "score" }, `correct · ${avg} ms average`), retry()); renderTopOnly(); return; }
+      const word = COLORS[Math.floor(Math.random() * 4)];
+      let ink = COLORS[Math.floor(Math.random() * 4)];
+      if (Math.random() < 0.75) while (ink === word) ink = COLORS[Math.floor(Math.random() * 4)];
+      const big = el("div", { class: "big", style: `color:var(${ink[1]})` }, word[0].toUpperCase());
+      const btns = el("div", { class: "stroop-btns" }, COLORS.map((c) => {
+        const b = el("button", { class: "btn ghost", type: "button" }, c[0]);
+        b.onclick = () => { total += performance.now() - t0; if (c === ink) correct++; trial++; next(); };
+        return b;
+      }));
+      area().replaceChildren(el("div", { class: "score" }, `Tap the INK colour · ${trial + 1}/${N}`), big, btns);
+      t0 = performance.now();
+    };
+    gameState = {}; next();
+  } else {
+    let score = 0, end = performance.now() + 60000, timer;
+    const q = () => {
+      const mul = Math.random() < 0.4, a = mul ? 2 + Math.floor(Math.random() * 11) : 10 + Math.floor(Math.random() * 90), b = mul ? 2 + Math.floor(Math.random() * 11) : 10 + Math.floor(Math.random() * 90);
+      const ans = mul ? a * b : a + b;
+      const inp = el("input", { type: "text", inputMode: "numeric", autocomplete: "off", "aria-label": "Your answer", style: "text-align:center;font:600 22px var(--mono);width:8ch" });
+      const form = el("form", { class: "row", style: "justify-content:center" }, inp, el("button", { class: "btn", type: "submit" }, "Next"));
+      form.onsubmit = (e) => { e.preventDefault(); if (Number(inp.value) === ans) score++; q(); };
+      area().replaceChildren(el("div", { class: "score", id: "clock" }, `${Math.ceil((end - performance.now()) / 1000)}s · ${score} solved`), el("div", { class: "big" }, `${a} ${mul ? "×" : "+"} ${b}`), form);
+      inp.focus();
+    };
+    timer = setInterval(() => {
+      const left = Math.ceil((end - performance.now()) / 1000);
+      if (left <= 0) { clearInterval(timer); recordScore("math", score); gameState = null;
+        area().replaceChildren(el("div", { class: "big" }, String(score)), el("div", { class: "score" }, "sums solved in 60 seconds"), retry()); renderTopOnly(); }
+      else { const c = $("clock"); if (c) c.textContent = `${left}s · ${score} solved`; }
+    }, 250);
+    gameState = { stop: () => clearInterval(timer) }; q();
+  }
+}
+function retry() { const b = el("button", { class: "btn ghost", type: "button" }, "Play again"); b.onclick = () => startGame(GAMES[gameIdx].key); return b; }
+function renderTopOnly() { const n = doneCount(day); $("ringFg").setAttribute("stroke-dashoffset", String(169.6 * (1 - n / 5))); $("ringText").textContent = `${n}/5`; $("streak").textContent = String(streak());
+  const d = $("brainCard").querySelector(".done"); if (d) { d.setAttribute("aria-pressed", String(!!day.done.brain)); d.textContent = day.done.brain ? "✓ Done" : "Mark done"; } }
+
+/* ----- Learn ----- */
+function renderLearn() {
+  const L = content().lessons;
+  const tabs = el("div", { class: "tabs", role: "tablist" }, TRACKS.map(([k, label]) => {
+    const t = el("button", { class: "tab", type: "button", role: "tab", "aria-selected": String(learnTab === k) }, label, day.quiz?.[k] != null ? el("span", { class: "tick" }, "✓") : null);
+    t.onclick = () => { learnTab = k; renderLearn(); };
+    return t;
+  }));
+  const x = L[learnTab], panel = el("div", { class: "quiz", role: "tabpanel" });
+  if (learnTab === "english") {
+    panel.append(el("div", { class: "word" }, x.word), x.hindi ? el("div", { class: "muted" }, "Hindi: " + x.hindi) : null,
+      el("p", { style: "margin:0" }, x.meaning), x.example ? el("p", { style: "margin:0;font-style:italic" }, "“" + x.example + "”") : null, el("p", { class: "small muted", style: "margin:0" }, x.body));
+  } else {
+    panel.append(el("h3", {}, x.title), el("p", { style: "margin:0" }, x.body), x.code ? el("pre", {}, el("code", {}, x.code)) : null);
+  }
+  if (x.quiz) panel.append(renderQuiz(learnTab, x.quiz));
+  $("learnCard").replaceChildren(head("Boost your brain: learn", "learn"), tabs, panel);
+}
+function renderQuiz(track, q) {
+  const picked = day.quiz?.[track];
+  const box = el("div", { class: "quiz" }, el("div", { class: "kicker", style: "margin-top:6px" }, "Quick check"), el("div", { style: "font-weight:700" }, q.q));
+  q.options.forEach((o, i) => {
+    const cls = picked == null ? "opt" : i === q.answer ? "opt right" : i === picked ? "opt wrong" : "opt";
+    const b = el("button", { class: cls, type: "button", disabled: picked != null }, o);
+    b.onclick = () => {
+      day.quiz = { ...day.quiz, [track]: i };
+      if (TRACKS.every(([k]) => day.quiz[k] != null)) day.done = { ...day.done, learn: true };
+      saveDay(); renderAll();
+    };
+    box.append(b);
+  });
+  if (picked != null) box.append(el("p", { class: "small", style: "margin:0" }, el("b", { style: `color:var(${picked === q.answer ? "--good" : "--bad"})` }, picked === q.answer ? "Correct. " : "Not quite. "), q.why));
+  return box;
+}
+
+/* ----- GenAI news ----- */
+let papers = null, newsState = "idle", explained = null;
+async function loadNews() {
+  if (!mcp) { newsState = "unavailable"; renderNews(); return; }
+  newsState = "loading"; renderNews();
+  try {
+    const r = await mcp.callTool("Hugging Face", "hf_fs", { operations: [{ cmd: "ls", args: ["hf://papers/daily/latest", "--limit", "6"] }] },
+      { cache: { staleTime: 300000, gcTime: 864e5 } });
+    let p = r.payload;
+    if (!p) { const t = r.content?.find((c) => c.type === "text")?.text; p = t ? JSON.parse(t) : null; }
+    const entries = p?.results?.[0]?.result?.entries;
+    if (!Array.isArray(entries) || !entries.length) throw { code: "empty" };
+    papers = entries.slice(0, 6).map((e) => ({ id: s(e.name, 30), title: s(e.title, 300), description: s(e.description, 600), upvotes: Number(e.upvotes) || 0,
+      url: /^https:\/\/huggingface\.co\//.test(e.url) ? e.url : `https://huggingface.co/papers/${encodeURIComponent(s(e.name, 30))}`, date: s(e.daily_papers_date, 10) }));
+    newsState = "ready";
+    explainNews();
+  } catch (e) {
+    newsState = ["server_not_connected", "needs_reauth", "not_in_manifest", "blocked_by_policy", "selection_required"].includes(e?.code) ? "notconnected" : "error";
+  }
+  renderNews();
+}
+async function explainNews() {
+  if (!sample || !papers) return;
+  const key = papers.map((p) => p.id).join(",");
+  try {
+    const out = await sample.json(`Explain each of these new AI research papers to a busy software engineer in one plain-English sentence (max 25 words): what it does and why it matters. No hype.
+Reply with only a JSON object mapping paper id to sentence, e.g. {"2610.12572": "..."}.
+
+${papers.map((p) => `${p.id}: ${p.title}. ${p.description}`).join("\n")}`, { modelTier: "quick", cache: { gcTime: 864e5 } });
+    if (papers.map((p) => p.id).join(",") === key) { explained = out && typeof out === "object" ? out : null; renderNews(); }
+  } catch { /* keep the abstracts */ }
+}
+function renderNews() {
+  const card = $("newsCard");
+  const hd = head("GenAI news of the day", "news");
+  if (newsState === "ready") {
+    card.replaceChildren(hd, el("div", { class: "small muted" }, `Top AI papers on Hugging Face · ${papers[0]?.date || TODAY}`),
+      el("div", { class: "news" }, papers.map((p) => el("div", { class: "paper" },
+        el("a", { href: p.url, target: "_blank", rel: "noopener" }, p.title),
+        el("div", { class: "small" }, typeof explained?.[p.id] === "string" ? explained[p.id].slice(0, 300) : p.description),
+        el("span", { class: "up" }, `▲ ${p.upvotes} upvotes`)))));
+  } else {
+    const msg = { idle: "", loading: "Fetching today's AI papers…", unavailable: "News needs the Hugging Face connector, which isn't available in this view.",
+      notconnected: "Connect Hugging Face in claude.ai Settings → Connectors to see today's top AI papers here.", error: "Couldn't load today's papers." }[newsState];
+    const btn = newsState === "error" ? el("button", { class: "btn ghost", type: "button", onclick: loadNews }, "Try again") : null;
+    card.replaceChildren(hd, el("p", { class: "muted", style: "margin:0" }, msg), btn);
+  }
+}
+
+/* ----- Reflect ----- */
+function renderReflect() {
+  const ta = el("textarea", { id: "note", placeholder: "One thing I'll apply today…", "aria-label": "Your reflection" });
+  ta.value = day.note || "";
+  ta.oninput = () => { day.note = ta.value.slice(0, 1000); if (day.note.trim() && !day.done.reflect) { day.done = { ...day.done, reflect: true }; renderTopOnly(); const d = $("reflectCard").querySelector(".done"); if (d) { d.setAttribute("aria-pressed", "true"); d.textContent = "✓ Done"; } } saveDay(); };
+  const prev = history.find((d) => d.date < TODAY && d.note);
+  $("reflectCard").replaceChildren(head("Reflect", "reflect"), ta,
+    prev ? el("p", { class: "small muted", style: "margin:0" }, `On ${new Date(prev.date + "T12:00:00").toLocaleDateString("en-IN", { day: "numeric", month: "short" })} you wrote: “${prev.note.slice(0, 200)}”`) : null);
+}
+
+/* ---------- Setup wiring ---------- */
+$("toggleSetup").onclick = () => { const s = $("setup"); s.hidden = !s.hidden; $("toggleSetup").textContent = s.hidden ? "Edit" : "Close"; };
+$("addTopic").onclick = () => { const v = $("customTopic").value.trim().slice(0, 40); if (v && !profile.topics.includes(v)) profile.topics = [...profile.topics, v]; $("customTopic").value = ""; renderSetup(); };
+$("customTopic").onkeydown = (e) => { if (e.key === "Enter") { e.preventDefault(); $("addTopic").click(); } };
+$("saveSetup").onclick = async () => {
+  if (!profile.topics.length) { $("setupStatus").textContent = "Pick at least one topic."; $("setupStatus").className = "status small err"; return; }
+  hasProfile = true;
+  if (db && userId) await store.profileRef().set({ topics: profile.topics, level: profile.level }).catch(() => banner("Couldn't save your topics."));
+  $("setup").hidden = true; $("toggleSetup").textContent = "Edit"; $("setupStatus").textContent = "";
+  day.content = null; renderAll(); generate();
+};
+
+/* ---------- Boot ---------- */
+renderAll();
+(async () => {
+  const use = (n) => window.claude?.use?.(n) ?? Promise.resolve(null);
+  const [dbNs, user, smp, m] = await Promise.all([use("db"), use("user"), use("sample"), use("mcp")]);
+  sample = smp; mcp = m;
+  userId = user ? await user.id() : null;
+  if (dbNs && userId) {
+    db = dbNs;
+    try {
+      const [p, today, past] = await Promise.all([store.profileRef().get(), store.dayRef(TODAY).get(), store.days().orderBy("date", "desc").limit(60).get()]);
+      if (p.exists) { const d = p.data(); profile = { topics: Array.isArray(d.topics) && d.topics.length ? d.topics : profile.topics, level: LEVELS.includes(d.level) ? d.level : profile.level }; hasProfile = true; }
+      if (today.exists) day = { ...day, ...today.data() };
+      history = past.docs.map((d) => d.data()).filter((d) => d.date !== TODAY);
+    } catch { banner("Couldn't load your saved progress."); }
+  } else {
+    banner("Sign in to Claude to keep your streak and progress. For now, today's progress lasts until you close this page.");
+  }
+  if (!hasProfile) { $("setup").hidden = false; $("toggleSetup").textContent = "Close"; }
+  renderAll();
+  loadNews();
+  if (hasProfile && !day.content && sample) generate();
+  if (!sample) banner("Claude isn't available in this view, so you're seeing an example plan.");
+})();
+</script>

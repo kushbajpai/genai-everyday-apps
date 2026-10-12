@@ -15,6 +15,7 @@ Claude on the viewer's own account. Source: [`claude-apps/`](claude-apps/).
 
 - **LetterSense**: https://claude.ai/artifact/Qrevx55WEXj6pcGBGjKWqn
 - **SpendWise**: https://claude.ai/artifact/F2aVf96zSkhkUMS1kcMQaJ (each viewer's ledger is saved privately to their account)
+- **Daily Sharpen**: https://claude.ai/artifact/NmbTJgtpmCjuZs9CN1e9AB (daily work tip, brain game, English/Java/Python/GenAI micro-lessons, GenAI papers of the day, streak)
 
 ## Shared engineering principles
 
