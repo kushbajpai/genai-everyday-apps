@@ -190,3 +190,10 @@ test("week keys start on Monday and habit logs are trimmed", () => {
   const logs = U.trimLogs({ "2025-01-01": ["a"], "2026-10-01": ["b"] }, 180, "2026-10-12");
   assert.deepEqual(Object.keys(logs), ["2026-10-01"]);
 });
+
+test("dates read naturally, with the year only when it differs", () => {
+  const now = new Date(2026, 9, 12);
+  assert.equal(U.formatDate("2026-01-05", now), "5 Jan");
+  assert.equal(U.formatDate("2099-01-05", now), "5 Jan 2099");
+  assert.equal(U.formatDate("", now), "");
+});

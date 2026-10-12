@@ -163,7 +163,7 @@
         <div class="tip-head">
           <div class="row spread"><span class="eyebrow">Today's activity</span>${catPill(a.category)}</div>
           <h2 class="tip-title" id="tip-title">${esc(a.title)}</h2>
-          ${rec.fallback ? notice("info", "", "Showing a simple everyday activity while we find the best match.") : ""}
+          ${rec.fallback ? (rec.months != null && rec.months < 21 ? notice("info", "Activities start at age 2", "Until then, talking, singing, reading and playing together are what matter most. Here is one everyday idea to enjoy.") : notice("info", "", "Showing a simple everyday activity while we find the best match.")) : ""}
         </div>
         ${isDone ? notice("calm", "Done today", "Lovely work. Your note is saved in Growth Journey.", "check") : ""}
         ${activityBody(a, rec.months, { versionTab: s.ui.versionTab, translate: LS.app.translateLang() })}
@@ -267,11 +267,11 @@
         <textarea id="coach-input" name="q" rows="2" maxlength="2000" placeholder="Describe what's happening…" aria-label="Your question" ${s.ui.coachBusy ? "disabled" : ""}></textarea>
         ${s.ui.coachBusy ? `<button type="button" class="icon-btn" data-act="coach-stop" aria-label="Stop">${icon("stop")}</button>` : `<button class="icon-btn" type="submit" aria-label="Send" style="background:var(--primary);color:var(--primary-ink);border:0">${icon("send")}</button>`}
       </form>
-      <div class="row">${msgs.length ? `<button class="btn small" data-act="coach-new">${icon("plus")}New conversation</button>` : ""}</div>
-      ${c.conversations.filter((x) => x.id !== c.currentId).length ? `<details class="card"><summary>Past conversations ${icon("more")}</summary><div class="stack">
+      <div class="row">${msgs.length && !s.ui.coachBusy ? `<button class="btn small" data-act="coach-new">${icon("plus")}New conversation</button>` : ""}</div>
+      ${c.conversations.filter((x) => x.id !== c.currentId).length ? `<details class="card" id="d-coach-past"><summary>Past conversations ${icon("more")}</summary><div class="stack">
         ${c.conversations.filter((x) => x.id !== c.currentId).slice().reverse().map((x) => `<div class="row spread"><button class="btn ghost small" data-act="coach-open" data-id="${esc(x.id)}" style="text-align:left">${esc(x.title)}</button><button class="icon-btn" data-act="coach-delete" data-id="${esc(x.id)}" aria-label="Delete conversation">${icon("trash")}</button></div>`).join("")}
       </div></details>` : ""}
-      <details class="card"><summary>What the coach knows ${icon("more")}</summary>
+      <details class="card" id="d-coach-memory"><summary>What the coach knows ${icon("more")}</summary>
         <div class="stack">
           <label class="check"><input type="checkbox" id="coach-share" data-change="coach-share" ${c.shareProfile ? "checked" : ""}><span>Use my child's profile to personalise answers (nickname, interests, school stage, challenges). When off, only age is shared.</span></label>
           <p class="muted small">Always shared: ${esc(E.ageLabel(LS.app.months()))}, preferred language. Conversations are sent to Claude to generate answers.</p>
@@ -299,7 +299,7 @@
       <section class="stack"><h3>Coming up</h3>
         ${open.length ? open.map((x) => assignmentRow(x, tk)).join("") : `<div class="empty">${icon("school")}<p>Nothing due. When school sends a project, worksheet or theme day, add it here.</p></div>`}
       </section>
-      ${done.length ? `<details class="card"><summary>Finished (${done.length}) ${icon("more")}</summary><div class="stack">${done.map((x) => assignmentRow(x, tk)).join("")}</div></details>` : ""}
+      ${done.length ? `<details class="card" id="d-school-done"><summary>Finished (${done.length}) ${icon("more")}</summary><div class="stack">${done.map((x) => assignmentRow(x, tk)).join("")}</div></details>` : ""}
       <section class="card"><h3>Optional practice sheets</h3><p class="muted small">Simple printable pages. Short and playful works best; stop while it's still fun.</p>
         <div class="row">${[["count", "Count and write"], ["trace", "Trace lines"], ["pattern", "What comes next?"]].map(([k, l]) => `<button class="btn small" data-act="sheet-gen" data-kind="${k}">${esc(l)}</button>`).join("")}</div>
         ${s.ui.practice ? `<div class="stack"><div class="sheet-preview">${s.ui.practice.svg}</div><div class="row"><button class="btn small" data-act="sheet-download">${icon("download")}Save as image</button><button class="btn ghost small" data-act="sheet-new">Make a new one</button></div></div>` : ""}
@@ -308,7 +308,7 @@
 
   function assignmentRow(x, tk) {
     const days = x.dueDate ? U.daysBetween(tk, x.dueDate) : null;
-    const due = days == null ? "No due date" : days < 0 ? `Was due ${x.dueDate}` : days === 0 ? "Due today" : days === 1 ? "Due tomorrow" : `Due in ${days} days`;
+    const due = days == null ? "No due date" : days < 0 ? `Was due ${U.formatDate(x.dueDate)}` : days === 0 ? "Due today" : days === 1 ? "Due tomorrow" : `Due in ${days} days`;
     const n = x.checklist.filter((c) => c.done).length;
     return `<button class="act-card" data-act="school-open" data-id="${esc(x.id)}"><div class="row spread"><span class="pill ${x.done ? "mint" : days != null && days <= 2 && days >= 0 ? "peach" : "blue"}">${x.done ? "Done" : esc(due)}</span><span class="muted small">${n}/${x.checklist.length} ready</span></div><h3>${esc(x.title)}</h3><p>${esc(x.subject || (E.ASSIGNMENT_TYPES.find((t) => t.id === x.type) || {}).label || "")}</p></button>`;
   }
@@ -319,7 +319,7 @@
       <h3>New school activity</h3>
       <label class="field">What is it?<input type="text" id="sa-title" name="title" maxlength="120" value="${esc(d.title || "")}" placeholder="e.g. Draw my family, Fruit day, Leaf collage"></label>
       <div class="grid-2">
-        <label class="field">Type<select id="sa-type" name="type">${E.ASSIGNMENT_TYPES.map((t) => `<option value="${t.id}" ${d.type === t.id ? "selected" : ""}>${esc(t.label)}</option>`).join("")}</select></label>
+        <label class="field">Type<select id="sa-type" name="type"><option value="">${s.ai.sample ? "Not sure (work it out from the note)" : "Choose a type"}</option>${E.ASSIGNMENT_TYPES.map((t) => `<option value="${t.id}" ${d.type === t.id ? "selected" : ""}>${esc(t.label)}</option>`).join("")}</select></label>
         <label class="field">Due date<input type="date" id="sa-due" name="dueDate" value="${esc(d.dueDate || "")}"></label>
       </div>
       <label class="field">Subject <span class="hint">Optional</span><input type="text" id="sa-subject" name="subject" maxlength="60" value="${esc(d.subject || "")}"></label>
@@ -340,10 +340,10 @@
     return `
       <button class="btn ghost small" data-act="school-back" style="align-self:flex-start">${icon("arrowL")}All school activities</button>
       <section class="card hero">
-        <div class="row spread"><span class="eyebrow">${esc((E.ASSIGNMENT_TYPES.find((t) => t.id === x.type) || {}).label || "")}</span>${x.dueDate ? `<span class="pill peach">Due ${esc(x.dueDate)}</span>` : ""}</div>
+        <div class="row spread"><span class="eyebrow">${esc((E.ASSIGNMENT_TYPES.find((t) => t.id === x.type) || {}).label || "")}</span>${x.dueDate ? `<span class="pill peach">Due ${esc(U.formatDate(x.dueDate))}</span>` : ""}</div>
         <h2>${esc(x.title)}</h2>
         ${x.source === "ai" ? `<p class="muted small">Plan drafted by Claude from the school's note. Check it against the original.</p>` : ""}
-        <div class="stack"><h3>1. What the school expects</h3><p>${esc(x.schoolExpects || "See the school's note.")}</p>${x.note ? `<details><summary class="muted small" style="cursor:pointer">Original note</summary><p class="small" style="white-space:pre-wrap">${esc(x.note)}</p></details>` : ""}</div>
+        <div class="stack"><h3>1. What the school expects</h3><p>${esc(x.schoolExpects || "See the school's note.")}</p>${x.note ? `<details id="d-note-${esc(x.id)}"><summary class="muted small" style="cursor:pointer">Original note</summary><p class="small" style="white-space:pre-wrap">${esc(x.note)}</p></details>` : ""}</div>
         ${list("2. What you need to prepare", [...(x.parentPrep || []), ...(x.materials || []).map((m) => "Material: " + m)])}
         ${list(`3. What ${D().profile.child.nickname} can do on their own`, x.childCan)}
         ${list("4. Where your help fits", x.parentHelp)}
@@ -371,7 +371,7 @@
     return `
       <section class="stack" style="gap:6px"><h1>Habits & Yoga</h1><p class="muted">Small routines, practised together. Missed days are normal. Just pick up again.</p></section>
       <section class="card">
-        <div class="row spread"><h3>This week</h3><span class="pill mint">${practicedDays} ${practicedDays === 1 ? "day" : "days"} practised</span></div>
+        <div class="row spread"><h3>This week</h3><span class="pill mint">${practicedDays ? `${practicedDays} ${practicedDays === 1 ? "day" : "days"} practised` : "A fresh week"}</span></div>
         ${on.length ? `<div class="habit-grid"><table><thead><tr><th></th>${week.map((k, i) => `<th>${"MTWTFSS"[i]}<br>${Number(k.slice(8))}</th>`).join("")}</tr></thead><tbody>
           ${on.map((x) => `<tr><td class="name">${esc(x.name)}<small>${esc(x.when || "")}</small></td>${week.map((k) => { const done = (h.logs[k] || []).includes(x.id); const future = k > tk; return `<td><button class="hcell" data-act="habit-toggle" data-id="${esc(x.id)}" data-date="${k}" aria-pressed="${done}" ${future ? "disabled" : ""} aria-label="${esc(x.name)} on ${k}${done ? ", done" : ""}">${done ? icon("check") : ""}</button></td>`; }).join("")}</tr>`).join("")}
         </tbody></table></div>` : `<div class="empty"><p>No habits switched on. Choose one or two below.</p></div>`}
@@ -379,7 +379,7 @@
       <section class="stack"><h3>Routine cards</h3><div class="grid-2">
         ${on.map((x) => `<div class="card soft"><h4>${esc(x.name)}</h4><ol class="steps">${(x.steps || []).map((st) => `<li><span>${esc(st)}</span></li>`).join("")}</ol></div>`).join("")}
       </div></section>
-      <details class="card" ${s.ui.habitManage ? "open" : ""}><summary>Choose habits ${icon("more")}</summary><div class="stack">
+      <details class="card" id="d-habits-manage"><summary>Choose habits ${icon("more")}</summary><div class="stack">
         ${h.list.map((x) => `<div class="row spread"><label class="check" style="flex:1"><input type="checkbox" id="hb-${esc(x.id)}" data-change="habit-onoff" data-id="${esc(x.id)}" ${x.on ? "checked" : ""}><span>${esc(x.name)}</span></label>${x.custom ? `<button class="btn ghost small" data-act="habit-delete" data-id="${esc(x.id)}">Remove</button>` : ""}</div>`).join("")}
         <form class="stack" data-form="habit-add"><label class="field">Add your own<input type="text" id="hb-name" name="name" maxlength="60" placeholder="e.g. Put shoes on the rack"></label><input type="text" id="hb-steps" name="steps" maxlength="200" placeholder="Steps, separated by commas (optional)" aria-label="Steps"><button class="btn small" type="submit" style="align-self:flex-start">Add habit</button></form>
       </div></details>
@@ -410,18 +410,18 @@
       </section>
       ${reviewDay ? `<form class="card soft" data-form="plan-review" data-day="${reviewDay.day}"><h3>Week ${Math.ceil(reviewDay.day / 7)} review</h3><p class="muted small">What changed this week? What will you keep doing?</p><textarea id="plan-review-text" name="text" maxlength="800"></textarea><button class="btn small" type="submit" style="align-self:flex-start">Save review</button></form>` : ""}
       ${cur ? (() => { const a = A(cur.activityId) || LS.FALLBACK_ACTIVITY, alt = A(cur.altId); return `<section class="card">
-        <div class="row spread"><span class="eyebrow">Day ${cur.day}${cur.date > tk ? ` · planned for ${esc(cur.date)}` : ""}</span><span class="pill">${a.duration} min · ${esc(LS.ui.diffLabel(a.difficulty))}</span></div>
+        <div class="row spread"><span class="eyebrow">Day ${cur.day}${cur.date > tk ? ` · planned for ${esc(U.formatDate(cur.date))}` : ""}</span><span class="pill">${a.duration} min · ${esc(LS.ui.diffLabel(a.difficulty))}</span></div>
         <h2>${esc(a.title)}</h2>${cur.revisit ? `<p class="muted small">A deliberate repeat: practising again builds the skill.</p>` : ""}${cur.adjusted ? `<p class="muted small">Adjusted (${esc(cur.adjusted)}) based on your last feedback.</p>` : ""}${cur.version ? `<p class="muted small">Based on your last note, try the <strong>${cur.version === "easier" ? "easier" : "challenge"}</strong> version: ${esc(cur.version === "easier" ? a.easier : a.harder)}</p>` : ""}
         <p>${esc(a.objective)}</p><p class="muted small">You'll need: ${esc(a.materials.join(", "))}</p>
         ${s.ui.completing === a.id ? completeForm(a, "plan:" + cur.day) : `<div class="row"><button class="btn primary" data-act="open-activity" data-id="${esc(a.id)}">Open steps</button><button class="btn" data-act="show-complete" data-id="${esc(a.id)}">${icon("check")}Mark done</button><button class="btn ghost" data-act="plan-skip" data-day="${cur.day}">Skip today</button>${alt ? `<button class="btn ghost" data-act="plan-swap" data-day="${cur.day}">Try “${esc(alt.title)}” instead</button>` : ""}</div>`}
       </section>`; })() : ""}
-      <section class="card"><h3>All days</h3><div class="plan-days">${plan.days.map((d) => { const a = A(d.activityId) || LS.FALLBACK_ACTIVITY; return `<div class="plan-day ${cur && cur.day === d.day ? "current" : ""}"><span class="n">${d.day}</span><button class="btn ghost small" style="justify-content:flex-start;text-align:left;padding:0;min-height:0" data-act="open-activity" data-id="${esc(a.id)}">${esc(a.title)}</button><span class="pill ${d.status === "done" ? "mint" : d.status === "skipped" ? "" : "blue"}">${d.status === "done" ? (d.fit ? { easy: "Easy", right: "Right", hard: "Hard" }[d.fit] : "Done") : d.status === "skipped" ? "Skipped" : esc(d.date.slice(5))}</span></div>`; }).join("")}</div></section>
+      <section class="card"><h3>All days</h3><div class="plan-days">${plan.days.map((d) => { const a = A(d.activityId) || LS.FALLBACK_ACTIVITY; return `<div class="plan-day ${cur && cur.day === d.day ? "current" : ""}"><span class="n">${d.day}</span><button class="btn ghost small" style="justify-content:flex-start;text-align:left;padding:0;min-height:0" data-act="open-activity" data-id="${esc(a.id)}">${esc(a.title)}</button><span class="pill ${d.status === "done" ? "mint" : d.status === "skipped" ? "" : "blue"}">${d.status === "done" ? (d.fit ? { easy: "Easy", right: "Right", hard: "Hard" }[d.fit] : "Done") : d.status === "skipped" ? "Skipped" : esc(U.formatDate(d.date))}</span></div>`; }).join("")}</div></section>
       ${Object.keys(plan.reviews).length ? `<section class="card"><h3>Your reviews</h3>${Object.entries(plan.reviews).map(([k, v]) => `<p><strong>Week ${Math.ceil(k / 7)}:</strong> ${esc(v)}</p>`).join("")}</section>` : ""}
       ${pl.history.length ? planHistory(pl.history) : ""}`;
   }
 
   function planHistory(h) {
-    return `<details class="card"><summary>Past plans (${h.length}) ${icon("more")}</summary><div class="stack">${h.slice().reverse().map((p) => `<p>${esc(p.goalName)} · ${p.days.filter((d) => d.status === "done").length}/${p.length} days · started ${esc(p.start)}</p>`).join("")}</div></details>`;
+    return `<details class="card" id="d-plan-history"><summary>Past plans (${h.length}) ${icon("more")}</summary><div class="stack">${h.slice().reverse().map((p) => `<p>${esc(p.goalName)} · ${p.days.filter((d) => d.status === "done").length}/${p.length} days · started ${esc(U.formatDate(p.start))}</p>`).join("")}</div></details>`;
   }
 
   // ---------- Growth ----------
@@ -449,14 +449,14 @@
         ${(D().profile.goals || []).length ? `<li>Goals you're working on: ${esc(D().profile.goals.map((g) => (LS.PLAN_GOALS.find((x) => x.id === g) || {}).name).filter(Boolean).join(", "))}</li>` : ""}</ul></section>
       <section class="card"><div class="section-title"><h3>${esc(U.parseKey(tk).toLocaleDateString(undefined, { month: "long", year: "numeric" }))}</h3><span class="muted small">Days you played together</span></div>
         <div class="cal">${["M", "T", "W", "T", "F", "S", "S"].map((d) => `<span class="h">${d}</span>`).join("")}${Array.from({ length: first }, () => `<span class="c blank"></span>`).join("")}${Array.from({ length: daysInMonth }, (_, i) => { const k = tk.slice(0, 8) + String(i + 1).padStart(2, "0"); return `<span class="c ${doneDays.has(k) ? "done" : ""} ${k === tk ? "today" : ""}">${i + 1}</span>`; }).join("")}</div></section>
-      <section class="card"><h3>Recent activities</h3>${recent.length ? `<div class="stack">${recent.map((c) => { const a = A(c.activityId); return `<div class="stack" style="gap:2px"><div class="row spread"><button class="btn ghost small" style="padding:0;min-height:0" data-act="open-activity" data-id="${esc(c.activityId)}">${esc(a ? a.title : "Activity")}</button><span class="muted small">${esc(c.date)}${c.engagement ? " · " + esc({ loved: "Loved it", ok: "Okay", "not-today": "Not today" }[c.engagement] || "") : ""}</span></div>${c.reflection ? `<p class="muted small">“${esc(c.reflection)}”</p>` : ""}</div>`; }).join("")}</div>` : `<div class="empty"><p>When you mark an activity done, it appears here with your notes.</p></div>`}</section>
+      <section class="card"><h3>Recent activities</h3>${recent.length ? `<div class="stack">${recent.map((c) => { const a = A(c.activityId); return `<div class="stack" style="gap:2px"><div class="row spread"><button class="btn ghost small" style="padding:0;min-height:0" data-act="open-activity" data-id="${esc(c.activityId)}">${esc(a ? a.title : "Activity")}</button><span class="muted small">${esc(U.formatDate(c.date))}${c.engagement ? " · " + esc({ loved: "Loved it", ok: "Okay", "not-today": "Not today" }[c.engagement] || "") : ""}</span></div>${c.reflection ? `<p class="muted small">“${esc(c.reflection)}”</p>` : ""}</div>`; }).join("")}</div>` : `<div class="empty"><p>When you mark an activity done, it appears here with your notes.</p></div>`}</section>
       <section class="card"><h3>Weekly reflection</h3>
         <form class="stack" data-form="weekly-add"><textarea id="weekly-text" name="text" maxlength="800" placeholder="What went well this week? What surprised you?"></textarea><button class="btn small" type="submit" style="align-self:flex-start">Save reflection</button></form>
-        ${j.weekly.slice().reverse().slice(0, 6).map((w) => `<div class="row spread"><p><strong>Week of ${esc(w.week)}:</strong> ${esc(w.text)}</p><button class="btn ghost small" data-act="weekly-del" data-week="${esc(w.week)}">Delete</button></div>`).join("")}
+        ${j.weekly.slice().reverse().slice(0, 6).map((w) => `<div class="row spread"><p><strong>Week of ${esc(U.formatDate(w.week))}:</strong> ${esc(w.text)}</p><button class="btn ghost small" data-act="weekly-del" data-week="${esc(w.week)}">Delete</button></div>`).join("")}
       </section>
       <section class="card"><h3>Private notes</h3><p class="muted small">Only you can see these.</p>
         <form class="stack" data-form="note-add"><textarea id="note-text" name="text" maxlength="1000" placeholder="Observations, funny moments, things to remember…"></textarea><button class="btn small" type="submit" style="align-self:flex-start">Add note</button></form>
-        ${j.notes.slice().reverse().map((n) => `<div class="row spread" style="align-items:flex-start;flex-wrap:nowrap"><p style="min-width:0"><span class="muted small">${esc(n.date)}</span><br>${esc(n.text)}</p><button class="btn ghost small" data-act="note-del" data-id="${esc(n.id)}">Delete</button></div>`).join("")}
+        ${j.notes.slice().reverse().map((n) => `<div class="row spread" style="align-items:flex-start;flex-wrap:nowrap"><p style="min-width:0"><span class="muted small">${esc(U.formatDate(n.date))}</span><br>${esc(n.text)}</p><button class="btn ghost small" data-act="note-del" data-id="${esc(n.id)}">Delete</button></div>`).join("")}
       </section>`;
   }
 
@@ -467,7 +467,7 @@
       <section class="card"><h3>Helplines (India)</h3>
         ${LS.config.emergency.map((e) => `<div class="copyline"><span>${esc(e.label)}</span><span class="row"><b>${esc(e.number)}</b><button class="btn ghost small" data-act="copy" data-text="${esc(e.number)}" aria-label="Copy ${esc(e.number)}">${icon("copy")}</button></span></div>`).join("")}
         <p class="muted small">Outside India, use your local emergency number.</p></section>
-      ${LS.RESOURCES.map((r) => `<details class="card"><summary>${esc(r.title)} ${icon("more")}</summary><ul class="plain">${r.body.map((b) => `<li>${esc(b)}</li>`).join("")}</ul></details>`).join("")}`;
+      ${LS.RESOURCES.map((r) => `<details class="card" id="d-res-${esc(r.id)}"><summary>${esc(r.title)} ${icon("more")}</summary><ul class="plain">${r.body.map((b) => `<li>${esc(b)}</li>`).join("")}</ul></details>`).join("")}`;
   }
 
   // ---------- Profile ----------
@@ -513,7 +513,7 @@
         </div>
         ${s.ui.exportText ? `<label class="field">Your data (copy and keep it somewhere safe)<textarea id="export-text" readonly style="min-height:160px;font-family:ui-monospace,monospace;font-size:.8rem">${esc(s.ui.exportText)}</textarea></label><button class="btn small" data-act="copy" data-text-from="export-text" style="align-self:flex-start">${icon("copy")}Copy</button>` : ""}
       </section>
-      <details class="card"><summary>About the activity library ${icon("more")}</summary><div class="stack small">
+      <details class="card" id="d-about-library"><summary>About the activity library ${icon("more")}</summary><div class="stack small">
         <p>${LS.ACTIVITIES.length} activities across ${LS.CATEGORIES.length} areas. Each one passes automatic checks for complete instructions, age range, duplicate titles, unsafe wording and missing safety notes${report.length ? ` (${report.length} currently need attention)` : " (all passing)"}.</p>
         <p>Review status: ${Object.entries(review).map(([k, v]) => `${esc(k.replace(/-/g, " "))}: ${v}`).join(", ")}. Activities are drafted from widely used early-childhood practice and are waiting for sign-off by a qualified early-childhood professional.</p>
         <p>Daily tips come from this curated library. AI is used for coaching and reading school notes, never to invent daily activities without review.</p>

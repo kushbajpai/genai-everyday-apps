@@ -127,16 +127,18 @@ Locally there's no `window.claude`, so data saves to `localStorage` and the Coac
 ## Testing
 
 ```bash
-npm test                                # 27 unit tests: engine, content checks, safety triage, sanitising, storage
+npm test                                # 28 unit tests: engine, content checks, safety triage, sanitising, storage
 ```
 
-Browser walk-through (onboarding → today → explore → coach → school → habits → plan → growth → export → reload → delete → sample family; it also checks for console errors and horizontal overflow at 360px):
+Browser tests (Playwright). `tests/e2e/harness.js` simulates the claude.ai viewer: private account storage, a streaming AI reply, AI reading of school notes and translation, and the save-file dialog. Every cloud path can then be tested locally:
 
 ```bash
 npm i -D playwright && npx playwright install chromium   # once
 python3 scripts/build_local.py && npm run serve &
-node tests/e2e/flow.js
-node tests/e2e/coach-stream.js          # simulated streaming AI reply must stay on screen and be saved
+node tests/e2e/flow.js            # quick walk-through, offline mode
+node tests/e2e/user-journey.js    # ~60 checks across every screen and action, with AI and account storage
+node tests/e2e/edge-cases.js      # view-only access, AI declined or busy, signed out, under-2s, long names, 320px, desktop dark
+node tests/e2e/coach-stream.js    # a streamed coach answer stays on screen and is saved
 ```
 
 ## Deploy / publish

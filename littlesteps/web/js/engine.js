@@ -13,6 +13,14 @@
   const uid = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 8);
   const clamp = (v, lo, hi) => Math.max(lo, Math.min(hi, v));
 
+  // "5 Jan", or "5 Jan 2027" when the year differs from today's.
+  const formatDate = (k, now = new Date()) => {
+    if (!k) return "";
+    const d = parseKey(k);
+    const opts = { day: "numeric", month: "short" };
+    if (d.getFullYear() !== now.getFullYear()) opts.year = "numeric";
+    return d.toLocaleDateString("en-IN", opts);
+  };
   const escapeHtml = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
 
   // Minimal, safe Markdown: escapes everything first, then allows ###/#### headings, bullets,
@@ -443,7 +451,7 @@
     return parts.join("");
   }
 
-  LS.util = { todayKey, parseKey, addDays, daysBetween, hash, uid, clamp, escapeHtml, mdLite, weekKeys, trimLogs };
+  LS.util = { todayKey, parseKey, formatDate, addDays, daysBetween, hash, uid, clamp, escapeHtml, mdLite, weekKeys, trimLogs };
   LS.engine = { ageInMonths, ageLabel, ageShort, monthsBetween, recommend, themeForDate, adaptForAge, searchActivities, eligible, preferredDifficulty,
     buildPlan, currentPlanDay, adjustPlan, resumePlan, summarizeProgress, validateActivity, validateContent,
     ASSIGNMENT_TYPES, assignmentTemplate, sanitizeAssignment, practiceSheet };

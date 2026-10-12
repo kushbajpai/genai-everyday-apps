@@ -5,6 +5,7 @@
   const LS = (globalThis.LS = globalThis.LS || {});
   const KEYS = ["profile", "journal", "habits", "plans", "school", "coach"];
   const LOCAL_PREFIX = "littlesteps:v1:";
+  const VIEW_ONLY = "Your access to this app is view-only, so progress saves in this browser. Ask the person who shared it for Contributor access to save to your account.";
 
   function defaults() {
     return {
@@ -54,12 +55,22 @@
       if (db && user) { try { uid = await user.id(); } catch (e) { uid = null; } }
       if (db && uid) {
         this.db = db; this.uid = uid;
+        // A view-only invite can open the app but not save to an account: use this browser from the start.
+        let canWrite = null;
+        try { canWrite = await user.can("data.write"); } catch (e) { canWrite = null; }
+        if (canWrite === false) { this.loadLocal(); this.status = this.status || VIEW_ONLY; return; }
         try {
           const snaps = await Promise.all(KEYS.map((k) => db.doc(this.path(k)).get()));
           const d = defaults();
           snaps.forEach((s, i) => { if (s.exists) d[KEYS[i]] = Object.assign(d[KEYS[i]] || {}, JSON.parse(JSON.stringify(s.data()))); });
           if (d.profile && !d.profile.child) d.profile = null;
           this.data = d; this.mode = "cloud";
+          // Nothing in the account yet but progress in this browser (saved while access was view-only,
+          // or before signing in): carry it over instead of starting again.
+          if (!d.profile) {
+            const local = this.readLocal();
+            if (local && local.profile && local.profile.child) { this.data = local; for (const k of KEYS) this.save(k); }
+          }
           return;
         } catch (e) {
           console.warn("Cloud load failed, using this browser instead", e);
@@ -71,13 +82,18 @@
 
     path(key) { return `data/users/${this.uid}/${key}`; },
 
-    loadLocal() {
-      const d = defaults();
+    readLocal() {
       try {
+        const d = defaults();
         for (const k of KEYS) { const raw = localStorage.getItem(LOCAL_PREFIX + k); if (raw) d[k] = Object.assign(d[k] || {}, JSON.parse(raw)); }
-        this.mode = "local";
-      } catch (e) { this.mode = "memory"; this.status = this.status || "This browser is blocking storage, so changes last only until you close the page."; }
-      this.data = d;
+        return d;
+      } catch (e) { return null; }
+    },
+
+    loadLocal() {
+      const d = this.readLocal();
+      if (d) { this.mode = "local"; this.data = d; }
+      else { this.mode = "memory"; this.data = defaults(); this.status = this.status || "This browser is blocking storage, so changes last only until you close the page."; }
     },
 
     save(key) {
@@ -108,9 +124,7 @@
           if (e && e.code === "unavailable") { await new Promise((r) => setTimeout(r, 800 + Math.random() * 800)); try { body == null ? await ref.delete() : await ref.set(body); return; } catch (e2) { e = e2; } }
           if (e && e.code === "quota_exceeded") { this.status = "Your saved space is full. Delete old notes or assignments to keep saving."; this.emit(); return; }
           // A view-only invite can read the page but not save. Keep going in this browser.
-          this.status = e && e.code === "invalid_argument"
-            ? "Your access to this app is view-only, so progress saves in this browser. Ask the person who shared it for Contributor access to save to your account."
-            : "Saving to your account failed, so progress now saves in this browser.";
+          this.status = e && e.code === "invalid_argument" ? VIEW_ONLY : "Saving to your account failed, so progress now saves in this browser.";
           this.mode = "local";
           for (const k of KEYS) this.writeLocal(k, this.data[k]);
           this.emit();

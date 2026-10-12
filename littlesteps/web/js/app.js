@@ -51,7 +51,9 @@
     if (!S.ready) { el.innerHTML = V.loading(); return; }
     if (!D().profile) { el.innerHTML = V.onboarding(); return; }
     const view = V[S.route] || V.today;
+    const openPanels = [...el.querySelectorAll("details[id][open]")].map((d) => d.id);
     el.innerHTML = V.layout(view());
+    for (const id of openPanels) { const d = document.getElementById(id); if (d) d.open = true; }
     window.scrollTo(0, scrollY);
   }
   function go(route) {
@@ -216,7 +218,7 @@
         const raw = await S.ai.sample.json(LS.safety.schoolExtractionPrompt(doc, U.todayKey(), E.ASSIGNMENT_TYPES.map((t) => t.id)), photo ? { images: [photo] } : {});
         const x = E.sanitizeAssignment(raw);
         const t = E.assignmentTemplate(x.type, x.title);
-        plan = { ...x, title: draft.title || x.title, dueDate: draft.dueDate || x.dueDate, subject: draft.subject || x.subject, type: draft.type !== "other" ? draft.type : x.type,
+        plan = { ...x, title: draft.title || x.title, dueDate: draft.dueDate || x.dueDate, subject: draft.subject || x.subject, type: draft.type || x.type,
           materials: x.materials.length ? x.materials : t.materials, parentPrep: x.parentPrep.length ? x.parentPrep : t.parentPrep, childCan: x.childCan.length ? x.childCan : t.childCan,
           parentHelp: x.parentHelp.length ? x.parentHelp : t.parentHelp, childExplanation: x.childExplanation || t.childExplanation, source: "ai" };
         plan.checklist = [...plan.parentPrep, ...plan.materials.map((m) => "Get ready: " + m), ...(plan.steps.length ? plan.steps : ["Child works on it"]), "Pack it for school"].slice(0, 20).map((text) => ({ text, done: false }));
@@ -233,6 +235,7 @@
       S.ui.schoolBusy = false;
     } else {
       if (!draft.title) { S.ui.schoolError = "Give the activity a short name."; render(); return; }
+      draft.type = draft.type || "other";
       const t = E.assignmentTemplate(draft.type, draft.title);
       plan = { ...draft, ...t, schoolExpects: draft.note ? draft.note.slice(0, 600) : "", steps: [], ideas: [], source: "template" };
     }
@@ -316,6 +319,7 @@
     },
     "do-today": (el) => { const a = actById(el.dataset.id); if (a) { setToday(a); S.ui.sheet = null; go("today"); toast("Set as today's activity"); } },
     "another-idea": () => {
+      if (S.rec.fallback) { toast("There's one everyday idea for this age for now."); return; }
       const r = E.recommend(LS.ACTIVITIES, D().profile, D().journal, U.todayKey(), { exclude: [S.rec.activity.id, ...(S.ui.seen || [])], salt: U.uid() });
       S.ui.seen = [...(S.ui.seen || []), S.rec.activity.id].slice(-20);
       if (r.fallback) { S.ui.seen = []; toast("You've seen all the matches for today. Starting over."); }
@@ -355,7 +359,7 @@
       if (!h.logs[k].length) delete h.logs[k];
       store.save("habits"); render();
     },
-    "habit-delete": (el) => { const h = D().habits; h.list = h.list.filter((x) => x.id !== el.dataset.id); store.save("habits"); S.ui.habitManage = true; render(); },
+    "habit-delete": (el) => { const h = D().habits; h.list = h.list.filter((x) => x.id !== el.dataset.id); store.save("habits"); render(); },
 
     "plan-start": (el) => {
       const pl = D().plans;
@@ -399,7 +403,7 @@
       const name = form.name.value.trim().slice(0, 60); if (!name) return;
       const steps = form.steps.value.split(",").map((s) => s.trim()).filter(Boolean).slice(0, 8);
       D().habits.list.push({ id: "c-" + U.uid(), name, when: "", steps, on: true, custom: true });
-      store.save("habits"); S.ui.habitManage = true; render();
+      store.save("habits"); render();
     },
     "plan-review": (form) => { const t = form.text.value.trim().slice(0, 800); if (!t) return; D().plans.active.reviews[form.dataset.day] = t; store.save("plans"); render(); toast("Review saved"); },
     "note-add": (form) => { const t = form.text.value.trim().slice(0, 1000); if (!t) return; D().journal.notes.push({ id: U.uid(), date: U.todayKey(), text: t }); store.save("journal"); render(); },
@@ -431,7 +435,7 @@
     "explore-dur": (el) => { S.ui.explore.dur = el.value; render(); },
     "coach-share": (el) => { D().coach.shareProfile = el.checked; store.save("coach"); },
     "check-toggle": (el) => { const x = D().school.assignments.find((a) => a.id === el.dataset.id); if (x) { x.checklist[Number(el.dataset.i)].done = el.checked; store.save("school"); el.closest(".check").classList.toggle("done", el.checked); } },
-    "habit-onoff": (el) => { const x = D().habits.list.find((h) => h.id === el.dataset.id); if (x) { x.on = el.checked; store.save("habits"); S.ui.habitManage = true; render(); } },
+    "habit-onoff": (el) => { const x = D().habits.list.find((h) => h.id === el.dataset.id); if (x) { x.on = el.checked; store.save("habits"); render(); } },
   };
 
   let inputTimer;
@@ -463,6 +467,7 @@
       if (ev.key === "Enter" && !ev.shiftKey && ev.target.id === "coach-input") { ev.preventDefault(); ev.target.form.requestSubmit(); }
     });
     store.onChange(render);
+    window.addEventListener("hashchange", () => { const h = location.hash.slice(1); if (ROUTES.includes(h) && h !== S.route) go(h); });
   }
 
   async function initAI() {
