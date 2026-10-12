@@ -91,6 +91,17 @@ pre { margin: 0; background: var(--bg); border: 1px solid var(--rule); border-ra
 .paper a { color: var(--ink); font-weight: 700; text-decoration-color: var(--accent); text-underline-offset: 3px; }
 .up { font: 500 12px var(--mono); color: var(--muted); }
 .foot { font-size: 12.5px; color: var(--muted); }
+.grid { display: grid; gap: 6px; width: min(100%, 280px); }
+.cell { aspect-ratio: 1; border-radius: 8px; border: 1px solid var(--rule); background: var(--bg); cursor: pointer; padding: 0; }
+.cell[disabled] { cursor: default; }
+.cell.lit { background: var(--indigo); border-color: var(--indigo); }
+.cell.hit { background: var(--good); border-color: var(--good); }
+.cell.miss { background: var(--bad); border-color: var(--bad); }
+.wordlist { display: flex; flex-wrap: wrap; gap: 6px; justify-content: center; max-width: 100%; }
+.tool { font: 700 12px/1 var(--body); padding: 5px 9px; border-radius: 999px; background: var(--indigo-soft); color: var(--indigo); }
+.promptbox { display: grid; gap: 8px; }
+.prompt { white-space: pre-wrap; font: 13.5px/1.55 var(--mono); }
+ol.steps { margin: 0; padding-left: 22px; display: grid; gap: 4px; }
 .digest { display: grid; gap: 10px; background: var(--bg); border: 1px solid var(--rule); border-radius: 10px; padding: 14px; margin-top: 4px; }
 .tldr { margin: 0; font-weight: 700; font-size: 16px; }
 .digest .steps { margin: 4px 0 0; padding-left: 20px; display: grid; gap: 4px; }
@@ -114,7 +125,7 @@ pre { margin: 0; background: var(--bg); border: 1px solid var(--rule); border-ra
         <title id="ringLabel">Today's progress</title>
         <circle class="bg" cx="32" cy="32" r="27"></circle>
         <circle class="fg" id="ringFg" cx="32" cy="32" r="27" stroke-dasharray="169.6" stroke-dashoffset="169.6"></circle>
-        <text id="ringText" x="32" y="37" text-anchor="middle">0/5</text>
+        <text id="ringText" x="32" y="37" text-anchor="middle">0/6</text>
       </svg>
       <div class="streak"><b id="streak">0</b><span>day streak</span></div>
     </div>
@@ -146,6 +157,7 @@ pre { margin: 0; background: var(--bg); border: 1px solid var(--rule); border-ra
   <section class="card" id="tipCard"></section>
   <section class="card" id="brainCard"></section>
   <section class="card" id="learnCard"></section>
+  <section class="card" id="vibeCard"></section>
   <section class="card" id="newsCard"></section>
   <section class="card" id="reflectCard"></section>
 
@@ -173,7 +185,7 @@ const LEARN_TOPICS = ["English vocabulary", "Java", "Python", "GenAI", "System d
 const WORK_TOPICS = ["Communication", "Productivity", "Leadership", "Code review", "Career growth", "Time management",
   "Giving feedback", "Meetings", "Negotiation", "Focus & deep work", "Interview skills", "Public speaking"];
 const LEVELS = ["Beginner", "Intermediate", "Advanced"];
-const ITEMS = ["tip", "brain", "learn", "news", "reflect"];
+const ITEMS = ["tip", "brain", "learn", "vibe", "news", "reflect"];
 const MAX_LESSONS = 4;
 const isEnglish = (t) => /english|vocab/i.test(t);
 
@@ -184,10 +196,19 @@ function todayTopics(topics = profile.topics) {
   return Array.from({ length: MAX_LESSONS }, (_, i) => topics[(start + i) % topics.length]);
 }
 
+/* Vibe coding: one tool in the spotlight each day, in rotation. */
+const VIBE_TOOLS = ["Claude Code", "GitHub Copilot", "OpenAI Codex", "Cursor", "Claude (chat & Artifacts)", "Gemini CLI",
+  "Windsurf", "Lovable", "v0 by Vercel", "Replit Agent", "Aider", "JetBrains AI Assistant"];
+const vibeTool = () => VIBE_TOOLS[dayIndex % VIBE_TOOLS.length];
+
 /* ---------- Example day (shown until your own plan is made) ---------- */
 const EXAMPLE = {
   tip: { topic: "Communication", title: "Lead with the answer", body: "When you update your manager or team, put the conclusion in the first sentence, then the reasons. Busy people often read only the first line of a message.", action: "Rewrite one message you send today so the decision or ask comes first." },
   challenge: { title: "Wrong-hand morning", body: "Brush your teeth and drink your tea with your non-dominant hand. Doing a familiar task in an unfamiliar way makes your brain build new connections." },
+  vibe: { tool: "Claude Code", title: "Ask for a plan before any code", body: "Big one-shot requests produce big, hard-to-review diffs. Ask the agent to read the code and propose a plan first, agree on it, then let it implement one step at a time.",
+    steps: ["Describe the goal and the files that matter.", "Ask for a plan and the tests it will add, with no edits yet.", "Correct the plan, then approve one step at a time and review each diff."],
+    prompt: "Read the code in src/payments and propose a step-by-step plan to add idempotency keys to POST /payments. Don't change any files yet. List the files you'd touch and the tests you'd add.",
+    pitfall: "Accepting a 500-line change you haven't read. Keep steps small enough to review in two minutes." },
   lessons: [
     { topic: "English vocabulary", title: "Succinct", hindi: "संक्षिप्त (sankshipt)", body: "Said clearly in few words. Use it to praise brevity that keeps the meaning: 'short' only means small in length, 'succinct' means short and complete.", example: "Her succinct summary saved the meeting ten minutes.", code: "",
       quiz: { q: "Which sentence uses 'succinct' correctly?", options: ["The succinct report was 40 pages long.", "He gave a succinct reply: 'Yes, by Friday.'", "She felt succinct after lunch.", "The road was succinct and narrow."], answer: 1, why: "A succinct reply is brief and complete; the others misuse the word." } },
@@ -237,8 +258,9 @@ function banner(msg) { const b = $("banner"); b.hidden = false; b.textContent = 
 function planPrompt() {
   const lessonTopics = todayTopics();
   const work = profile.topics.filter((t) => !LEARN_TOPICS.includes(t));
-  const recent = history.slice(0, 10).map((d) => normalise(d.content)).filter(Boolean)
-    .flatMap((c) => [c.tip?.title, ...(c.lessons || []).map((l) => `${l.topic}: ${l.title}`)]).filter(Boolean);
+  const recent = history.slice(0, 14).map((d) => normalise(d.content)).filter(Boolean)
+    .flatMap((c) => [c.tip?.title, c.challenge?.title && `challenge: ${c.challenge.title}`, c.vibe?.title && `${c.vibe.tool}: ${c.vibe.title}`,
+      ...(c.lessons || []).map((l) => `${l.topic}: ${l.title}`)]).filter(Boolean);
   return `Create today's self-improvement plan for a working professional in India. Date: ${TODAY}. Level: ${profile.level}.
 Their topics: ${profile.topics.join(", ")}.
 Today's lesson topics, in this order: ${lessonTopics.join(", ")}.
@@ -248,14 +270,20 @@ Write plainly and practically. Each lesson teaches ONE specific, useful idea abo
 
 Reply with only a JSON object of this exact shape:
 {"tip": {"topic": ${work.length ? `one of: ${work.join(", ")}` : "one of their topics"}, "title": string (max 8 words), "body": 2-3 sentences, "action": one concrete thing to do today},
- "challenge": {"title": string, "body": 2 sentences describing a small real-world neuroplasticity challenge for today (e.g. non-dominant hand, new route, learning a song's lyrics), and why it helps},
+ "challenge": {"title": string, "body": 2 sentences describing a small real-world neuroplasticity challenge for today (e.g. non-dominant hand, new route, learning a song's lyrics), and why it helps. It must differ from every recent challenge listed above},
+ "vibe": VIBE,
  "lessons": [one object per lesson topic, same order: {"topic": the lesson topic exactly as written above,
    "title": string (for an English vocabulary topic: the word itself, an advanced but useful word for work),
    "hindi": for an English vocabulary topic its Hindi meaning in Devanagari with romanised form in brackets, otherwise "",
    "body": 2-3 sentences,
    "example": one real-world or workplace example sentence, or "",
    "code": for programming or technical topics up to 10 lines of correct code (modern Java 17+ for Java, Python 3 for Python), otherwise "",
-   "quiz": {"q": string, "options": [4 strings], "answer": index 0-3, "why": one sentence}}]}`;
+   "quiz": {"q": string, "options": [4 strings], "answer": index 0-3, "why": one sentence}}]}
+where VIBE is ${VIBE_SPEC()}`;
+}
+function VIBE_SPEC() {
+  return `a vibe coding tip for today's tool, ${vibeTool()}: one smart, practical step that helps a developer (level: ${profile.level}) get more out of AI-assisted coding with that tool, such as planning first, giving context, writing tests first, reviewing diffs, project instruction files, or safe use of agents. Only mention features, commands or shortcuts you are confident exist in ${vibeTool()}; if unsure, frame it as a prompting or workflow technique instead of naming menu items.
+{"tool": "${vibeTool()}", "title": string (max 8 words), "body": 2 sentences, "steps": [2-4 short steps], "prompt": one ready-to-paste example prompt for the tool, "pitfall": one sentence on a common mistake}`;
 }
 const s = (v, max = 800) => (typeof v === "string" ? v.slice(0, max) : "");
 function cleanQuiz(q) {
@@ -274,8 +302,14 @@ function cleanPlan(p) {
   return {
     tip: { topic: s(p.tip.topic, 60), title: s(p.tip.title, 120), body: s(p.tip.body), action: s(p.tip.action, 300) },
     challenge: { title: s(p.challenge?.title, 120), body: s(p.challenge?.body) },
+    vibe: cleanVibe(p.vibe),
     lessons,
   };
+}
+function cleanVibe(v) {
+  if (!v || !s(v.title)) return null;
+  return { tool: s(v.tool, 60) || vibeTool(), title: s(v.title, 120), body: s(v.body, 600),
+    steps: (Array.isArray(v.steps) ? v.steps : []).slice(0, 4).map((x) => s(x, 240)).filter(Boolean), prompt: s(v.prompt, 1200), pitfall: s(v.pitfall, 300) };
 }
 let generating = false;
 async function generate() {
@@ -315,11 +349,11 @@ function head(kicker, item, extra) {
 function renderAll() {
   $("today").textContent = new Date(TODAY + "T12:00:00").toLocaleDateString("en-IN", { weekday: "long", day: "numeric", month: "long" });
   const n = doneCount(day);
-  $("ringFg").setAttribute("stroke-dashoffset", String(169.6 * (1 - n / 5)));
-  $("ringText").textContent = `${n}/5`;
+  $("ringFg").setAttribute("stroke-dashoffset", String(169.6 * (1 - n / ITEMS.length)));
+  $("ringText").textContent = `${n}/${ITEMS.length}`;
   $("streak").textContent = String(streak());
   $("topicSummary").textContent = (hasProfile ? "" : "Pick your topics to personalise your plan. ") + `${profile.topics.join(", ")} · ${profile.level} level · today's lessons: ${todayTopics().join(", ")}`;
-  renderSetup(); renderTip(); renderBrain(); renderLearn(); renderNews(); renderReflect();
+  renderSetup(); renderTip(); renderBrain(); renderLearn(); renderVibe(); renderNews(); renderReflect();
 }
 
 function renderSetup() {
@@ -354,97 +388,276 @@ function renderTip() {
 /* ----- Brain games (deterministic, run in the page) ----- */
 const GAMES = [
   { key: "digits", name: "Digit span", what: "Working memory: remember a growing string of digits." },
-  { key: "stroop", name: "Colour clash", what: "Attention control: name the ink colour, not the word." },
+  { key: "stroop", name: "Colour clash", what: "Attention control: tap the ink colour, not the word." },
   { key: "math", name: "Mental maths sprint", what: "Processing speed: solve as many sums as you can in 60 seconds." },
+  { key: "pattern", name: "Pattern memory", what: "Visual memory: remember which squares lit up." },
+  { key: "nback", name: "N-back", what: "Working memory: tap Match when the letter equals the one N steps back." },
+  { key: "reverse", name: "Backwards spelling", what: "Mental manipulation: see a word, then type it backwards." },
+  { key: "words", name: "Word sprint", what: "Verbal fluency: type as many words in a category as you can in 60 seconds." },
 ];
 let gameIdx = dayIndex % GAMES.length;
 let gameState = null;
+const clamp = (x, lo, hi) => Math.max(lo, Math.min(hi, x));
+const pick = (xs) => xs[Math.floor(Math.random() * xs.length)];
+/* Your all-time best per game: games start harder as you improve. */
+function bestEver(key) {
+  let b = null;
+  for (const d of [...history, day]) { const v = d?.scores?.[key]; if (typeof v === "number" && (b == null || v > b)) b = v; }
+  return b;
+}
+function levelInfo(key) {
+  const b = bestEver(key);
+  switch (key) {
+    case "digits": { const start = clamp((b ?? 4) - 1, 4, 9); return { start, label: `starts at ${start} digits` }; }
+    case "stroop": { const fast = (b ?? 0) >= 18; return { fast, label: fast ? "1.5 seconds per word" : "no time limit" }; }
+    case "math": { const lv = (b ?? 0) >= 20 ? 2 : (b ?? 0) >= 12 ? 1 : 0; return { lv, label: ["easy sums", "medium sums", "hard sums"][lv] }; }
+    case "pattern": { const big = (b ?? 0) >= 7, start = clamp((b ?? 3) - 1, 3, 10); return { big, start, label: `${big ? "5×5" : "4×4"} grid, starts at ${start} squares` }; }
+    case "nback": { const n = (b ?? 0) >= 80 ? 3 : 2; return { n, label: `${n}-back` }; }
+    case "reverse": { const len = (b ?? 0) >= 7 ? 7 : (b ?? 0) >= 5 ? 6 : 5; return { len, label: `${len}-letter words` }; }
+    case "words": { const hard = (b ?? 0) >= 15; return { hard, label: hard ? "tricky categories" : "everyday categories" }; }
+  }
+  return { label: "" };
+}
 function renderBrain() {
-  const g = GAMES[gameIdx], c = content().challenge, best = day.scores?.[g.key];
-  const area = el("div", { class: "game", id: "gameArea" });
+  const g = GAMES[gameIdx], c = content().challenge, best = day.scores?.[g.key], ever = bestEver(g.key), lv = levelInfo(g.key);
+  // Keep a running game's board when other cards re-render.
+  const running = gameState && $("gameArea");
+  const area = running || el("div", { class: "game", id: "gameArea" });
   const start = el("button", { class: "btn accent", type: "button" }, gameState ? "Restart" : "Start");
   start.onclick = () => startGame(g.key);
   const other = el("button", { class: "btn ghost", type: "button" }, "Try another game");
   other.onclick = () => { stopGame(); gameIdx = (gameIdx + 1) % GAMES.length; renderBrain(); };
-  area.append(el("div", { class: "score" }, best != null ? `Today's best: ${best}` : g.what), el("div", { class: "row", style: "justify-content:center" }, start, other));
-  $("brainCard").replaceChildren(head("Brain exercise", "brain"), el("h3", {}, g.name), area,
+  if (!running) area.append(el("div", { class: "score" }, g.what),
+    el("div", { class: "score" }, `Level: ${lv.label}` + (best != null ? ` · today's best ${best}` : "") + (ever != null && ever !== best ? ` · all-time best ${ever}` : "")),
+    el("div", { class: "row", style: "justify-content:center" }, start, other));
+  $("brainCard").replaceChildren(head("Brain exercise", "brain", el("span", { class: "small muted" }, `· game ${gameIdx + 1} of ${GAMES.length}`)), el("h3", {}, g.name), area,
     c?.title ? el("div", { class: "try" }, el("b", {}, "Rewire challenge: " + c.title + ". "), c.body) : null);
-  if (gameState) gameState.mount?.();
 }
 function stopGame() { if (gameState) { gameState.stop?.(); gameState = null; } }
-function recordScore(key, score, higherIsBetter = true) {
+function recordScore(key, score) {
   const prev = day.scores?.[key];
-  if (prev == null || (higherIsBetter ? score > prev : score < prev)) day.scores = { ...day.scores, [key]: score };
+  if (prev == null || score > prev) day.scores = { ...day.scores, [key]: score };
   if (!day.done.brain) day.done = { ...day.done, brain: true };
   saveDay();
 }
+function finish(key, score, big, note) {
+  recordScore(key, score); gameState = null;
+  $("gameArea").replaceChildren(el("div", { class: "big" }, big), el("div", { class: "score" }, note), retry());
+  renderTopOnly();
+}
+function numInput(label, width = "8ch") {
+  return el("input", { type: "text", inputMode: "numeric", autocomplete: "off", "aria-label": label, style: `text-align:center;font:600 22px var(--mono);width:${width}` });
+}
+const WORDS = {
+  5: ["table", "cloud", "river", "plant", "mango", "spice", "train", "brick", "light", "smile", "chair", "dream", "frame", "glass", "honey", "pearl"],
+  6: ["garden", "silver", "pencil", "market", "bridge", "rocket", "window", "planet", "basket", "candle", "temple", "orange", "jacket", "forest", "letter"],
+  7: ["picture", "kitchen", "balance", "journey", "lantern", "harvest", "cabinet", "diamond", "freedom", "monsoon", "rainbow", "teacher", "village", "printer"],
+};
+const CATEGORIES = {
+  easy: ["Fruits", "Animals", "Indian cities", "Things in a kitchen", "Programming languages", "Colours", "Sports", "Vegetables"],
+  hard: ["Words ending in -tion", "Words starting with 'pr'", "Rivers of the world", "Cloud services or tools", "Five-letter words", "Words with double letters"],
+};
 function startGame(key) {
   stopGame();
   const area = () => $("gameArea");
+  const lv = levelInfo(key);
+  const timers = [];
+  const later = (fn, ms) => timers.push(setTimeout(fn, ms));
+  gameState = { stop: () => { timers.forEach(clearTimeout); gameState?.interval && clearInterval(gameState.interval); } };
+
   if (key === "digits") {
-    let len = 4, strikes = 0, timers = [];
-    const g = { stop: () => timers.forEach(clearTimeout) };
+    let len = lv.start, strikes = 0;
     const round = () => {
       const seq = Array.from({ length: len }, () => Math.floor(Math.random() * 10)).join("");
       const big = el("div", { class: "big", "aria-live": "polite" }, "");
       area().replaceChildren(el("div", { class: "score" }, `Length ${len} · ${2 - strikes} lives left`), big);
-      [...seq].forEach((d, i) => { timers.push(setTimeout(() => { big.textContent = d; }, i * 900), setTimeout(() => { big.textContent = ""; }, i * 900 + 650)); });
-      timers.push(setTimeout(() => {
-        const inp = el("input", { type: "text", inputMode: "numeric", autocomplete: "off", "aria-label": "Type the digits", style: "text-align:center;font:600 22px var(--mono);width:12ch" });
+      [...seq].forEach((d, i) => { later(() => { big.textContent = d; }, i * 900); later(() => { big.textContent = ""; }, i * 900 + 650); });
+      later(() => {
+        const inp = numInput("Type the digits", "12ch");
         const form = el("form", { class: "row", style: "justify-content:center" }, inp, el("button", { class: "btn", type: "submit" }, "Check"));
         form.onsubmit = (e) => {
           e.preventDefault();
           if (inp.value.replace(/\D/g, "") === seq) { len++; round(); }
-          else if (++strikes >= 2) { const score = len - 1; recordScore("digits", score); gameState = null;
-            area().replaceChildren(el("div", { class: "big" }, String(score)), el("div", { class: "score" }, `digits remembered (answer was ${seq}). Most adults manage 6–8.`), retry()); renderTopOnly(); }
-          else { area().firstChild.textContent = `Not quite: it was ${seq}. Same length again.`; timers.push(setTimeout(round, 1400)); }
+          else if (++strikes >= 2) finish("digits", len - 1, String(len - 1), `digits remembered (answer was ${seq}). Most adults manage 6–8.`);
+          else { area().firstChild.textContent = `Not quite: it was ${seq}. Same length again.`; later(round, 1400); }
         };
         area().replaceChildren(el("div", { class: "score" }, "Type what you saw"), form); inp.focus();
-      }, len * 900 + 200));
+      }, len * 900 + 200);
     };
-    gameState = g; round();
+    round();
   } else if (key === "stroop") {
     const COLORS = [["Red", "--c-red"], ["Blue", "--c-blue"], ["Green", "--c-green"], ["Yellow", "--c-amber"]];
-    let trial = 0, correct = 0, t0 = 0, total = 0; const N = 20;
+    let trial = 0, correct = 0, t0 = 0, total = 0, answered = false; const N = 20;
     const next = () => {
-      if (trial >= N) { const avg = Math.round(total / N); recordScore("stroop", correct); gameState = null;
-        area().replaceChildren(el("div", { class: "big" }, `${correct}/${N}`), el("div", { class: "score" }, `correct · ${avg} ms average`), retry()); renderTopOnly(); return; }
-      const word = COLORS[Math.floor(Math.random() * 4)];
-      let ink = COLORS[Math.floor(Math.random() * 4)];
-      if (Math.random() < 0.75) while (ink === word) ink = COLORS[Math.floor(Math.random() * 4)];
-      const big = el("div", { class: "big", style: `color:var(${ink[1]})` }, word[0].toUpperCase());
-      const btns = el("div", { class: "stroop-btns" }, COLORS.map((c) => {
-        const b = el("button", { class: "btn ghost", type: "button" }, c[0]);
-        b.onclick = () => { total += performance.now() - t0; if (c === ink) correct++; trial++; next(); };
-        return b;
-      }));
-      area().replaceChildren(el("div", { class: "score" }, `Tap the INK colour · ${trial + 1}/${N}`), big, btns);
+      if (trial >= N) { finish("stroop", correct, `${correct}/${N}`, `correct · ${Math.round(total / N)} ms average`); return; }
+      const word = pick(COLORS); let ink = pick(COLORS);
+      if (Math.random() < 0.75) while (ink === word) ink = pick(COLORS);
+      answered = false;
+      const answer = (c) => { if (answered) return; answered = true; total += performance.now() - t0; if (c === ink) correct++; trial++; next(); };
+      area().replaceChildren(el("div", { class: "score" }, `Tap the INK colour · ${trial + 1}/${N}`),
+        el("div", { class: "big", style: `color:var(${ink[1]})` }, word[0].toUpperCase()),
+        el("div", { class: "stroop-btns" }, COLORS.map((c) => { const b = el("button", { class: "btn ghost", type: "button" }, c[0]); b.onclick = () => answer(c); return b; })));
       t0 = performance.now();
+      if (lv.fast) { const mine = trial; later(() => { if (!answered && trial === mine) answer(null); }, 1500); }
     };
-    gameState = {}; next();
-  } else {
-    let score = 0, end = performance.now() + 60000, timer;
+    next();
+  } else if (key === "math") {
+    let score = 0; const end = performance.now() + 60000;
+    const make = () => {
+      const r = (a, b) => a + Math.floor(Math.random() * (b - a + 1));
+      if (lv.lv === 0) return pick([() => { const a = r(10, 99), b = r(10, 99); return [`${a} + ${b}`, a + b]; }, () => { const a = r(2, 12), b = r(2, 12); return [`${a} × ${b}`, a * b]; }])();
+      if (lv.lv === 1) return pick([() => { const a = r(100, 999), b = r(10, 99); return [`${a} − ${b}`, a - b]; }, () => { const a = r(12, 49), b = r(3, 9); return [`${a} × ${b}`, a * b]; }])();
+      return pick([() => { const a = r(12, 25), b = r(11, 25); return [`${a} × ${b}`, a * b]; }, () => { const a = r(100, 999), b = r(100, 999); return [`${a} + ${b}`, a + b]; }])();
+    };
     const q = () => {
-      const mul = Math.random() < 0.4, a = mul ? 2 + Math.floor(Math.random() * 11) : 10 + Math.floor(Math.random() * 90), b = mul ? 2 + Math.floor(Math.random() * 11) : 10 + Math.floor(Math.random() * 90);
-      const ans = mul ? a * b : a + b;
-      const inp = el("input", { type: "text", inputMode: "numeric", autocomplete: "off", "aria-label": "Your answer", style: "text-align:center;font:600 22px var(--mono);width:8ch" });
+      const [text, ans] = make(), inp = numInput("Your answer");
       const form = el("form", { class: "row", style: "justify-content:center" }, inp, el("button", { class: "btn", type: "submit" }, "Next"));
       form.onsubmit = (e) => { e.preventDefault(); if (Number(inp.value) === ans) score++; q(); };
-      area().replaceChildren(el("div", { class: "score", id: "clock" }, `${Math.ceil((end - performance.now()) / 1000)}s · ${score} solved`), el("div", { class: "big" }, `${a} ${mul ? "×" : "+"} ${b}`), form);
+      area().replaceChildren(el("div", { class: "score", id: "clock" }, `${Math.ceil((end - performance.now()) / 1000)}s · ${score} solved`), el("div", { class: "big" }, text), form);
       inp.focus();
     };
-    timer = setInterval(() => {
+    gameState.interval = setInterval(() => {
       const left = Math.ceil((end - performance.now()) / 1000);
-      if (left <= 0) { clearInterval(timer); recordScore("math", score); gameState = null;
-        area().replaceChildren(el("div", { class: "big" }, String(score)), el("div", { class: "score" }, "sums solved in 60 seconds"), retry()); renderTopOnly(); }
+      if (left <= 0) { clearInterval(gameState.interval); finish("math", score, String(score), "sums solved in 60 seconds"); }
       else { const c = $("clock"); if (c) c.textContent = `${left}s · ${score} solved`; }
     }, 250);
-    gameState = { stop: () => clearInterval(timer) }; q();
+    q();
+  } else if (key === "pattern") {
+    const size = lv.big ? 5 : 4; let count = lv.start, strikes = 0;
+    const round = () => {
+      const lit = new Set(); while (lit.size < count) lit.add(Math.floor(Math.random() * size * size));
+      const picked = new Set();
+      const cells = Array.from({ length: size * size }, (_, i) => el("button", { class: "cell" + (lit.has(i) ? " lit" : ""), type: "button", disabled: true, "aria-label": `Square ${i + 1}` }));
+      const grid = el("div", { class: "grid", style: `grid-template-columns:repeat(${size}, 1fr)` }, cells);
+      const status = el("div", { class: "score" }, `Remember ${count} squares · ${2 - strikes} lives left`);
+      area().replaceChildren(status, grid);
+      later(() => {
+        cells.forEach((c, i) => {
+          c.classList.remove("lit"); c.disabled = false;
+          c.onclick = () => {
+            if (picked.has(i)) return;
+            picked.add(i); c.classList.add(lit.has(i) ? "hit" : "miss");
+            if (!lit.has(i)) {
+              cells.forEach((x, j) => { x.disabled = true; if (lit.has(j) && !picked.has(j)) x.classList.add("lit"); });
+              if (++strikes >= 2) later(() => finish("pattern", count - 1, String(count - 1), "squares remembered. Keep going to beat it tomorrow."), 900);
+              else { status.textContent = "Missed one. Same size again."; later(round, 1200); }
+            } else if ([...lit].every((j) => picked.has(j))) { count++; later(round, 600); }
+          };
+        });
+        status.textContent = "Tap the squares that lit up";
+      }, 900 + count * 180);
+    };
+    round();
+  } else if (key === "nback") {
+    const n = lv.n, L = "BCDFGHKMPT", len = 20 + n, seq = [];
+    for (let i = 0; i < len; i++) seq.push(i >= n && Math.random() < 0.3 ? seq[i - n] : pick([...L]));
+    let i = 0, right = 0, judged = 0, tapped = false;
+    const big = el("div", { class: "big", "aria-live": "off" }, "");
+    const matchBtn = el("button", { class: "btn accent", type: "button" }, "Match");
+    const status = el("div", { class: "score" }, `Tap Match when the letter is the same as ${n} steps back`);
+    matchBtn.onclick = () => { if (i >= n) { tapped = true; matchBtn.disabled = true; } };
+    area().replaceChildren(status, big, matchBtn);
+    const step = () => {
+      if (i > 0 && i - 1 >= n) { judged++; const isMatch = seq[i - 1] === seq[i - 1 - n]; if (isMatch === tapped) right++; }
+      if (i >= len) { const pct = Math.round((right / judged) * 100); finish("nback", pct, pct + "%", `accuracy on ${n}-back. 80% or more unlocks the next level.`); return; }
+      tapped = false; matchBtn.disabled = i < n;
+      big.textContent = seq[i]; later(() => { big.textContent = ""; }, 1300);
+      status.textContent = `${i + 1}/${len} · tap Match when it equals the letter ${n} back`;
+      i++; later(step, 2000);
+    };
+    later(step, 600);
+  } else if (key === "reverse") {
+    const pool = [...WORDS[lv.len]].sort(() => Math.random() - 0.5).slice(0, 8);
+    let k = 0, correct = 0;
+    const round = () => {
+      if (k >= pool.length) { finish("reverse", correct, `${correct}/${pool.length}`, "words spelled backwards correctly"); return; }
+      const w = pool[k];
+      area().replaceChildren(el("div", { class: "score" }, `Word ${k + 1}/${pool.length} · memorise it`), el("div", { class: "big" }, w.toUpperCase()));
+      later(() => {
+        const inp = el("input", { type: "text", autocomplete: "off", autocapitalize: "off", spellcheck: false, "aria-label": "Type the word backwards", style: "text-align:center;font:600 22px var(--mono);width:12ch" });
+        const form = el("form", { class: "row", style: "justify-content:center" }, inp, el("button", { class: "btn", type: "submit" }, "Check"));
+        form.onsubmit = (e) => {
+          e.preventDefault();
+          const ok = inp.value.trim().toLowerCase() === [...w].reverse().join("");
+          if (ok) correct++;
+          area().replaceChildren(el("div", { class: "score" }, ok ? "Correct" : `It was ${[...w].reverse().join("").toUpperCase()}`));
+          k++; later(round, 900);
+        };
+        area().replaceChildren(el("div", { class: "score" }, "Type it backwards"), form); inp.focus();
+      }, 1800);
+    };
+    round();
+  } else if (key === "words") {
+    const cat = CATEGORIES[lv.hard ? "hard" : "easy"][dayIndex % CATEGORIES[lv.hard ? "hard" : "easy"].length];
+    const seen = new Set(); const end = performance.now() + 60000;
+    const list = el("div", { class: "wordlist" });
+    const inp = el("input", { type: "text", autocomplete: "off", autocapitalize: "off", spellcheck: false, "aria-label": "Type a word", style: "text-align:center;font:600 18px var(--body);width:16ch" });
+    const form = el("form", { class: "row", style: "justify-content:center" }, inp, el("button", { class: "btn", type: "submit" }, "Add"));
+    form.onsubmit = (e) => {
+      e.preventDefault();
+      const w = inp.value.trim().toLowerCase(); inp.value = "";
+      if (w.length >= 3 && /^[a-z][a-z\s'-]*$/.test(w) && !seen.has(w)) { seen.add(w); list.append(el("span", { class: "chip" }, w)); }
+      inp.focus();
+    };
+    area().replaceChildren(el("div", { class: "score", id: "clock" }, `60s · ${cat}`), el("div", { class: "big", style: "font-size:24px" }, cat), form, list);
+    inp.focus();
+    gameState.interval = setInterval(() => {
+      const left = Math.ceil((end - performance.now()) / 1000);
+      if (left <= 0) { clearInterval(gameState.interval); finish("words", seen.size, String(seen.size), `words for “${cat}” (honour system: only count real ones!)`); }
+      else { const c = $("clock"); if (c) c.textContent = `${left}s · ${seen.size} words`; }
+    }, 250);
   }
 }
 function retry() { const b = el("button", { class: "btn ghost", type: "button" }, "Play again"); b.onclick = () => startGame(GAMES[gameIdx].key); return b; }
-function renderTopOnly() { const n = doneCount(day); $("ringFg").setAttribute("stroke-dashoffset", String(169.6 * (1 - n / 5))); $("ringText").textContent = `${n}/5`; $("streak").textContent = String(streak());
-  const d = $("brainCard").querySelector(".done"); if (d) { d.setAttribute("aria-pressed", String(!!day.done.brain)); d.textContent = day.done.brain ? "✓ Done" : "Mark done"; } }
+function renderTopOnly() {
+  const n = doneCount(day);
+  $("ringFg").setAttribute("stroke-dashoffset", String(169.6 * (1 - n / ITEMS.length))); $("ringText").textContent = `${n}/${ITEMS.length}`; $("streak").textContent = String(streak());
+  const d = $("brainCard").querySelector(".done"); if (d) { d.setAttribute("aria-pressed", String(!!day.done.brain)); d.textContent = day.done.brain ? "✓ Done" : "Mark done"; }
+}
+
+/* ----- Vibe coding tip ----- */
+let vibeLoading = false;
+async function topUpVibe() {
+  // Plans made before this section existed have no vibe tip: fetch just that part once.
+  if (!sample || vibeLoading || !day.content || day.content.vibe) return;
+  vibeLoading = true; renderVibe();
+  try {
+    const v = cleanVibe(await sample.json(`Write ${VIBE_SPEC()}\nReply with only that JSON object.`, { cache: { gcTime: 864e5 } }));
+    if (v) { day.content = { ...day.content, vibe: v }; saveDay(); }
+  } catch { /* the card says it couldn't load */ }
+  finally { vibeLoading = false; renderVibe(); }
+}
+function copyText(text, btn) {
+  const done = () => { btn.textContent = "Copied"; setTimeout(() => { btn.textContent = "Copy prompt"; }, 1500); };
+  try {
+    navigator.clipboard.writeText(text).then(done, () => selectPrompt(btn));
+  } catch { selectPrompt(btn); }
+}
+function selectPrompt(btn) {
+  const pre = btn.closest(".card")?.querySelector(".prompt");
+  if (!pre) return;
+  const r = document.createRange(); r.selectNodeContents(pre);
+  const sel = getSelection(); sel.removeAllRanges(); sel.addRange(r);
+  btn.textContent = "Selected: press Ctrl+C";
+}
+function renderVibe() {
+  const v = content().vibe;
+  const card = $("vibeCard");
+  if (!v) {
+    card.replaceChildren(head("Vibe coding tip", "vibe", el("span", { class: "small muted" }, "· " + vibeTool())),
+      el("p", { class: "muted", style: "margin:0" }, vibeLoading ? `Writing today's ${vibeTool()} tip…` : "Today's tip couldn't be loaded. It will come with tomorrow's plan."));
+    return;
+  }
+  const copy = el("button", { class: "btn ghost", type: "button" }, "Copy prompt");
+  copy.onclick = () => copyText(v.prompt, copy);
+  card.replaceChildren(head("Vibe coding tip", "vibe", el("span", { class: "tool" }, v.tool)),
+    el("h3", {}, v.title), el("p", { style: "margin:0" }, v.body),
+    v.steps.length ? el("ol", { class: "steps" }, v.steps.map((x) => el("li", {}, x))) : null,
+    v.prompt ? el("div", { class: "promptbox" }, el("div", { class: "row", style: "justify-content:space-between" }, el("span", { class: "kicker" }, "Try this prompt"), copy),
+      el("pre", { class: "prompt" }, v.prompt)) : null,
+    v.pitfall ? el("div", { class: "try" }, el("b", {}, "Avoid: "), v.pitfall) : null,
+    el("p", { class: "small muted", style: "margin:0" }, `Tomorrow: ${VIBE_TOOLS[(dayIndex + 1) % VIBE_TOOLS.length]}`));
+}
 
 /* ----- Learn ----- */
 const quizKey = (l) => l.topic;
@@ -679,6 +892,7 @@ renderAll();
   renderAll();
   loadNews();
   if (hasProfile && !day.content && sample) generate();
+  else topUpVibe();
   if (!sample) banner("Claude isn't available in this view, so you're seeing an example plan.");
 })();
 </script>
