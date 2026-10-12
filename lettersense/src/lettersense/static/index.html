@@ -1,0 +1,147 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>LetterSense</title>
+<style>
+  :root { --bg:#f7f7f5; --card:#fff; --ink:#1d1d1f; --muted:#6b6b70; --line:#e4e4e0;
+          --accent:#2f5bea; --low:#1f8a4c; --medium:#b7791f; --high:#c53030; }
+  @media (prefers-color-scheme: dark) {
+    :root { --bg:#141416; --card:#1e1e21; --ink:#f2f2f2; --muted:#a0a0a8; --line:#2e2e33;
+            --accent:#7c9cff; --low:#4ade80; --medium:#fbbf24; --high:#f87171; }
+  }
+  * { box-sizing: border-box; }
+  body { margin:0; background:var(--bg); color:var(--ink);
+         font:16px/1.55 system-ui, -apple-system, "Segoe UI", sans-serif; }
+  main { max-width: 760px; margin: 0 auto; padding: 32px 16px 64px; }
+  h1 { margin:0 0 4px; font-size: 28px; }
+  .sub { color: var(--muted); margin: 0 0 24px; }
+  .card { background:var(--card); border:1px solid var(--line); border-radius:14px;
+          padding:20px; margin-bottom:16px; }
+  .drop { border:2px dashed var(--line); border-radius:12px; padding:28px; text-align:center;
+          cursor:pointer; }
+  .drop.over { border-color: var(--accent); }
+  button { background:var(--accent); color:#fff; border:0; border-radius:10px;
+           padding:10px 18px; font-size:15px; cursor:pointer; }
+  button[disabled] { opacity:.5; cursor:default; }
+  .row { display:flex; gap:8px; }
+  input[type=text] { flex:1; padding:10px 12px; border-radius:10px; border:1px solid var(--line);
+                     background:var(--bg); color:var(--ink); font-size:15px; }
+  h2 { font-size:18px; margin:0 0 8px; }
+  ul { margin:0; padding-left: 20px; }
+  .badge { display:inline-block; padding:2px 10px; border-radius:999px; font-size:13px;
+           font-weight:600; border:1px solid currentColor; }
+  .low { color:var(--low); } .medium { color:var(--medium); } .high { color:var(--high); }
+  .muted { color: var(--muted); }
+  .error { color: var(--high); }
+  .qa p { margin: 6px 0; }
+  .hidden { display:none; }
+</style>
+</head>
+<body>
+<main>
+  <h1>LetterSense</h1>
+  <p class="sub">Upload a confusing bill, notice or message. Get a plain-language explanation,
+    deadlines, next steps and a scam check. Nothing is stored.</p>
+
+  <div class="card">
+    <label class="drop" id="drop">
+      <input id="file" type="file" accept=".pdf,.png,.jpg,.jpeg,.webp,.gif,.txt,.md,.eml" hidden>
+      <strong>Choose a file</strong> or drop it here<br>
+      <span class="muted">PDF, photo, or text &middot; up to 20 MB</span>
+      <div id="fname" class="muted"></div>
+    </label>
+    <p><button id="go" disabled>Explain it</button> <span id="status" class="muted"></span></p>
+  </div>
+
+  <div id="result" class="hidden"></div>
+
+  <div id="qa" class="card qa hidden">
+    <h2>Ask a follow-up</h2>
+    <div id="answers"></div>
+    <form id="askform" class="row">
+      <input id="q" type="text" placeholder="e.g. Can I pay in instalments?" autocomplete="off">
+      <button>Ask</button>
+    </form>
+  </div>
+</main>
+<script>
+const $ = (id) => document.getElementById(id);
+let file = null, sessionId = null;
+
+function el(tag, attrs = {}, ...kids) {
+  const n = document.createElement(tag);
+  for (const [k, v] of Object.entries(attrs)) n[k] = v;
+  for (const k of kids) n.append(k);   // append() treats strings as text: no HTML injection
+  return n;
+}
+function badge(level) { return el("span", { className: `badge ${level}` }, level); }
+function section(title, items) {
+  return el("div", { className: "card" }, el("h2", {}, title),
+            el("ul", {}, ...items.map((i) => el("li", {}, ...[].concat(i)))));
+}
+
+function pick(f) { file = f; $("fname").textContent = f ? f.name : ""; $("go").disabled = !f; }
+$("file").onchange = (e) => pick(e.target.files[0]);
+const drop = $("drop");
+drop.ondragover = (e) => { e.preventDefault(); drop.classList.add("over"); };
+drop.ondragleave = () => drop.classList.remove("over");
+drop.ondrop = (e) => { e.preventDefault(); drop.classList.remove("over"); pick(e.dataTransfer.files[0]); };
+
+$("go").onclick = async () => {
+  $("go").disabled = true; $("status").textContent = "Reading your document…";
+  $("status").className = "muted";
+  const body = new FormData(); body.append("file", file);
+  try {
+    const r = await fetch("/api/analyze", { method: "POST", body });
+    const data = await r.json();
+    if (!r.ok) throw new Error(data.detail || "Something went wrong");
+    sessionId = data.session_id; show(data.analysis); $("status").textContent = "";
+  } catch (err) {
+    $("status").textContent = err.message; $("status").className = "error";
+  } finally { $("go").disabled = false; }
+};
+
+function show(a) {
+  const out = $("result"); out.replaceChildren(); out.classList.remove("hidden");
+  out.append(el("div", { className: "card" },
+    el("h2", {}, a.document_type + (a.sender ? ` from ${a.sender}` : "")),
+    el("p", {}, a.plain_summary),
+    el("p", {}, "Urgency: ", badge(a.urgency), "  Scam risk: ", badge(a.scam_risk.level))));
+  if (a.scam_risk.signals.length)
+    out.append(section("🛡️ Red flags", a.scam_risk.signals));
+  if (a.amounts.length)
+    out.append(section("💰 Money", a.amounts.map((m) =>
+      `${m.label}: ${m.amount.toLocaleString(undefined, { minimumFractionDigits: 2 })} ${m.currency}`)));
+  if (a.deadlines.length) {
+    const s = section("📅 Deadlines", a.deadlines.map((d) =>
+      `${d.date || "No exact date"} — ${d.description}${d.is_hard_deadline ? " (hard deadline)" : ""}`));
+    if (a.deadlines.some((d) => d.date))
+      s.append(el("p", {}, el("a", { href: `/api/calendar/${sessionId}` }, "Add to my calendar (.ics)")));
+    out.append(s);
+  }
+  if (a.action_items.length)
+    out.append(section("✅ What to do", a.action_items.map((s) => [badge(s.priority), " ", s.step])));
+  if (a.questions_to_ask.length)
+    out.append(section("❓ Questions you might ask them", a.questions_to_ask));
+  $("answers").replaceChildren(); $("qa").classList.remove("hidden");
+}
+
+$("askform").onsubmit = async (e) => {
+  e.preventDefault();
+  const question = $("q").value.trim(); if (!question) return;
+  $("q").value = "";
+  $("answers").append(el("p", {}, el("strong", {}, "You: "), question));
+  const pending = el("p", { className: "muted" }, "Thinking…"); $("answers").append(pending);
+  try {
+    const r = await fetch("/api/ask", { method: "POST", headers: { "Content-Type": "application/json" },
+                                        body: JSON.stringify({ session_id: sessionId, question }) });
+    const data = await r.json();
+    if (!r.ok) throw new Error(data.detail || "Something went wrong");
+    pending.replaceChildren(el("strong", {}, "LetterSense: "), data.answer); pending.className = "";
+  } catch (err) { pending.textContent = err.message; pending.className = "error"; }
+};
+</script>
+</body>
+</html>
