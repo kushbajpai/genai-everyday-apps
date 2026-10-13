@@ -302,7 +302,9 @@
       ${done.length ? `<details class="card" id="d-school-done"><summary>Finished (${done.length}) ${icon("more")}</summary><div class="stack">${done.map((x) => assignmentRow(x, tk)).join("")}</div></details>` : ""}
       <section class="card"><h3>Optional practice sheets</h3><p class="muted small">Simple printable pages. Short and playful works best; stop while it's still fun.</p>
         <div class="row">${[["count", "Count and write"], ["trace", "Trace lines"], ["pattern", "What comes next?"]].map(([k, l]) => `<button class="btn small" data-act="sheet-gen" data-kind="${k}">${esc(l)}</button>`).join("")}</div>
-        ${s.ui.practice ? `<div class="stack"><div class="sheet-preview">${s.ui.practice.svg}</div><div class="row"><button class="btn small" data-act="sheet-download">${icon("download")}Save as image</button><button class="btn ghost small" data-act="sheet-new">Make a new one</button></div></div>` : ""}
+        ${s.ui.practice ? `<div class="stack">${s.ui.practice.pngUrl
+          ? `<img class="sheet-preview" src="${esc(s.ui.practice.pngUrl)}" alt="Practice sheet picture"><p class="muted small">Press and hold the picture to save it to your phone, or right-click and choose “Save image” on a computer.</p>`
+          : `<div class="sheet-preview">${s.ui.practice.svg}</div>`}<div class="row"><button class="btn small" data-act="sheet-download">${icon("download")}Save as picture</button><button class="btn ghost small" data-act="sheet-new">Make a new one</button></div></div>` : ""}
       </section>`;
   }
 

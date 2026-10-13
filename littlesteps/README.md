@@ -88,7 +88,7 @@ littlesteps/
 2. **Today**: a greeting, the child's age and the day's theme, then one recommended activity with materials, steps, words to say, easier and challenge versions, safety notes and a reflection prompt. You can start it step by step, mark it done (interest, level, note), save it, get another idea, ask for a 5-minute one, or pick an area.
 3. **Explore**: search and filter 72 activities by area, age fit and duration.
 4. **Coach**: scenario chips or a free question → local triage (emergency, safeguarding, parent crisis, self-harm, developmental concern) → streamed answer from Claude using the coach rules and the profile the parent allows. If Claude is unavailable, a curated guide is shown instead.
-5. **School**: add an activity → "Read it and make a plan" (Claude extracts requirements from pasted text or a photo, treated as untrusted data) or a template plan → six-part view (expectations, prep, what the child does alone, where help fits, child explanation, checklist). Optional printable practice sheets.
+5. **School**: add an activity → "Read it and make a plan" (Claude extracts requirements from pasted text or a photo, treated as untrusted data) or a template plan → six-part view (expectations, prep, what the child does alone, where help fits, child explanation, checklist). Optional practice sheets (counting, tracing, patterns): each "Make a new one" draws a fresh layout, and "Save as picture" saves an A4 PNG (2480 × 3508 px, marked 300 dpi so it prints at 21 × 29.7 cm). Without a save dialog, the picture is shown on screen so a parent can press and hold to save it.
 6. **Habits & Yoga**: a weekly tick grid, routine cards, choose or add habits, and gentle yoga activities.
 7. **Learning Plans**: pick a goal → 7 or 30 days, ordered gently from easier to harder. Each "too easy / too hard" note re-levels the next day. Skip, swap, pause and resume, restart, and weekly reviews, all without losing history.
 8. **Growth Journey**: neutral counts, areas explored, favourite activity types, a calendar, recent reflections, weekly reflections, private notes and next steps, with a clear "this isn't a clinical measure" notice.
@@ -127,7 +127,7 @@ Locally there's no `window.claude`, so data saves to `localStorage` and the Coac
 ## Testing
 
 ```bash
-npm test                                # 28 unit tests: engine, content checks, safety triage, sanitising, storage
+npm test                                # 31 unit tests: engine, content checks, safety triage, sanitising, storage
 ```
 
 Browser tests (Playwright). `tests/e2e/harness.js` simulates the claude.ai viewer: private account storage, a streaming AI reply, AI reading of school notes and translation, and the save-file dialog. Every cloud path can then be tested locally:

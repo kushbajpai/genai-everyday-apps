@@ -176,6 +176,40 @@ test("AI-extracted assignments are sanitized to the known shape", () => {
   assert.equal(E.sanitizeAssignment(null).title, "School activity");
 });
 
+test("each new practice sheet is different, and the same seed redraws the same sheet", () => {
+  for (const k of ["count", "trace", "pattern"]) {
+    const sheets = new Set(["a", "b", "c", "d", "e"].map((seed) => E.practiceSheet(k, seed, "Chiku")));
+    assert.equal(sheets.size, 5, k);
+    assert.equal(E.practiceSheet(k, "a", "x"), E.practiceSheet(k, "a", "x"));
+  }
+});
+
+test("practice sheets keep A4 proportions and the picture is A4 at 300 dpi", () => {
+  const spec = E.practiceSpec("count", "s", "");
+  assert.ok(Math.abs(spec.h / spec.w - 297 / 210) < 0.002);
+  assert.deepEqual(E.A4_PRINT, { width: 2480, height: 3508, dpi: 300 });
+  assert.ok(Math.abs(E.A4_PRINT.width / 300 * 25.4 - 210) < 0.5 && Math.abs(E.A4_PRINT.height / 300 * 25.4 - 297) < 0.5);
+});
+
+test("print resolution is written into the PNG correctly", () => {
+  const zlib = require("node:zlib");
+  const chunk = (type, data) => {
+    const len = Buffer.alloc(4); len.writeUInt32BE(data.length);
+    const body = Buffer.concat([Buffer.from(type), data]);
+    const crc = Buffer.alloc(4); crc.writeUInt32BE(zlib.crc32(body));
+    return Buffer.concat([len, body, crc]);
+  };
+  const ihdr = Buffer.alloc(13); ihdr.writeUInt32BE(1, 0); ihdr.writeUInt32BE(1, 4); ihdr[8] = 8; ihdr[9] = 0;
+  const png = Buffer.concat([Buffer.from([137, 80, 78, 71, 13, 10, 26, 10]), chunk("IHDR", ihdr), chunk("IDAT", zlib.deflateSync(Buffer.from([0, 255]))), chunk("IEND", Buffer.alloc(0))]);
+  const out = Buffer.from(E.pngWithDpi(png, 300));
+  assert.equal(out.length, png.length + 21);
+  assert.equal(out.toString("latin1", 37, 41), "pHYs");
+  assert.equal(out.readUInt32BE(41), 11811); // 300 dpi in pixels per metre
+  assert.equal(out.readUInt32BE(50), zlib.crc32(out.subarray(37, 50))); // checksum over type + 9 data bytes
+  assert.equal(out.toString("latin1", 58, 62), "IDAT"); // original chunks follow untouched
+  assert.throws(() => E.pngWithDpi(Buffer.from("not a png at all, definitely not one"), 300));
+});
+
 test("practice sheets are valid SVG and escape the child's name", () => {
   for (const k of ["count", "trace", "pattern"]) {
     const svg = E.practiceSheet(k, "seed", "<Chiku>");

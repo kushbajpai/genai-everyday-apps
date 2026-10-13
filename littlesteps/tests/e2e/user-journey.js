@@ -339,16 +339,25 @@ const SHOTS = process.env.SHOTS || os.tmpdir();
     await p.evaluate(() => { window.__mock.jsonError = null; });
     await p.click("[data-act=school-cancel]");
   });
-  await step("school: practice sheets", async () => {
+  await step("school: practice sheets change and save as an A4 picture", async () => {
     for (const k of ["count", "trace", "pattern"]) {
       await p.click(`[data-kind=${k}]`);
       await p.waitForSelector(".sheet-preview svg");
+      const before = await p.innerHTML(".sheet-preview");
+      await p.click("[data-act=sheet-new]");
+      expect((await p.innerHTML(".sheet-preview")) !== before, `"Make a new one" didn't change the ${k} sheet`);
     }
-    await p.click("[data-act=sheet-new]");
     await p.click("[data-act=sheet-download]");
-    await p.waitForTimeout(200);
-    const saves = await p.evaluate(() => window.__mockLog.saves);
-    expect(saves.length === 1 && saves[0].filename === "practice-pattern.svg", "download not offered: " + JSON.stringify(saves));
+    await p.waitForFunction(() => window.__lastSaved, null, { timeout: 10000 });
+    const info = await p.evaluate(async () => {
+      const b = window.__lastSaved, bytes = new Uint8Array(await b.arrayBuffer()), img = await createImageBitmap(b);
+      const phys = String.fromCharCode(...bytes.subarray(37, 41)), ppm = new DataView(bytes.buffer).getUint32(41);
+      return { type: b.type, w: img.width, h: img.height, phys, ppm, name: window.__mockLog.saves.at(-1).filename };
+    });
+    expect(info.type === "image/png" && info.name === "littlesteps-patterns-sheet.png", "not a PNG: " + JSON.stringify(info));
+    expect(info.w === 2480 && info.h === 3508, `not A4 at 300 dpi: ${info.w}x${info.h}`);
+    expect(info.phys === "pHYs" && info.ppm === 11811, "print size not set: " + JSON.stringify(info));
+    await p.waitForSelector(".toast:has-text('Saved')");
   });
 
   // ---------- Habits ----------

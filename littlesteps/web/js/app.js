@@ -257,11 +257,34 @@
   }
 
   // ---------- Download helper ----------
+  // Offers a file through claude.ai's save dialog. Returns true when the parent saved it.
   async function offerFile(filename, data, fallback) {
     if (S.ai.downloads) {
-      try { await S.ai.downloads.save({ filename, data }); return; } catch (e) { if (e && e.code === "cancelled") return; }
+      try { const r = await S.ai.downloads.save({ filename, data }); return r && r.status === "saved"; }
+      catch (e) {
+        if (e && e.code === "declined") return false;
+        if (e && e.code === "rate_limited") { toast("A save is already open. Finish that one first."); return false; }
+      }
     }
     fallback && fallback();
+    return false;
+  }
+
+  // Draws the current practice sheet as an A4 PNG: 2480 x 3508 pixels, marked as 300 dpi.
+  async function practicePng(pr) {
+    const spec = E.practiceSpec(pr.kind, pr.seed, D().profile.child.nickname);
+    const { width, height, dpi } = E.A4_PRINT, c = document.createElement("canvas");
+    c.width = width; c.height = height;
+    E.drawPractice(c.getContext("2d"), spec, width / spec.w, height / spec.h);
+    const blob = await new Promise((resolve, reject) => c.toBlob((b) => (b ? resolve(b) : reject(new Error("no image"))), "image/png"));
+    try { return new Blob([E.pngWithDpi(await blob.arrayBuffer(), dpi)], { type: "image/png" }); }
+    catch (e) { return blob; } // still a full-resolution A4 picture, just without the print-size note
+  }
+  function newPractice(kind) {
+    if (S.ui.practice && S.ui.practice.pngUrl) URL.revokeObjectURL(S.ui.practice.pngUrl);
+    const seed = U.uid();
+    S.ui.practice = { kind, seed, svg: E.practiceSheet(kind, seed, D().profile.child.nickname), pngUrl: null };
+    render();
   }
 
   async function copyText(text, btn) {
@@ -348,9 +371,17 @@
     "school-back": () => { S.ui.schoolOpen = null; render(); },
     "school-done": (el) => { const x = D().school.assignments.find((a) => a.id === el.dataset.id); if (x) { x.done = !x.done; store.save("school"); toast(x.done ? "Marked finished. Well done, team!" : "Marked as not done"); } },
     "school-delete": (el) => { D().school.assignments = D().school.assignments.filter((a) => a.id !== el.dataset.id); store.save("school"); S.ui.schoolOpen = null; toast("Deleted"); },
-    "sheet-gen": (el) => { const seed = U.uid(); S.ui.practice = { kind: el.dataset.kind, seed, svg: E.practiceSheet(el.dataset.kind, seed, D().profile.child.nickname) }; render(); },
-    "sheet-new": () => { const k = S.ui.practice.kind, seed = U.uid(); S.ui.practice = { kind: k, seed, svg: E.practiceSheet(k, seed, D().profile.child.nickname) }; render(); },
-    "sheet-download": () => offerFile(`practice-${S.ui.practice.kind}.svg`, new Blob([S.ui.practice.svg], { type: "image/svg+xml" }), () => toast("Saving files isn't available here. Take a screenshot instead.")),
+    "sheet-gen": (el) => newPractice(el.dataset.kind),
+    "sheet-new": () => newPractice(S.ui.practice.kind),
+    "sheet-download": async () => {
+      const pr = S.ui.practice;
+      let blob;
+      try { blob = await practicePng(pr); } catch (e) { toast("Couldn't make the picture. Take a screenshot instead."); return; }
+      // Without a save dialog, show the picture itself: on phones, press and hold it to save.
+      const showPicture = () => { if (pr.pngUrl) URL.revokeObjectURL(pr.pngUrl); pr.pngUrl = URL.createObjectURL(blob); render(); };
+      const name = { count: "counting", trace: "tracing", pattern: "patterns" }[pr.kind] || "practice";
+      if (await offerFile(`littlesteps-${name}-sheet.png`, blob, showPicture)) toast("Saved. Open it from Photos or Downloads to print.");
+    },
 
     "habit-toggle": (el) => {
       const h = D().habits, k = el.dataset.date, id = el.dataset.id;

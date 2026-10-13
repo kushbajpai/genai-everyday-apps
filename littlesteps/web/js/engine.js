@@ -9,7 +9,13 @@
   const parseKey = (k) => { const [y, m, d] = String(k).split("-").map(Number); return new Date(y, (m || 1) - 1, d || 1); };
   const addDays = (k, n) => { const d = parseKey(k); d.setDate(d.getDate() + n); return todayKey(d); };
   const daysBetween = (a, b) => Math.round((parseKey(b) - parseKey(a)) / 86400000);
-  const hash = (s) => { let h = 2166136261; for (let i = 0; i < s.length; i++) { h ^= s.charCodeAt(i); h = Math.imul(h, 16777619); } return (h >>> 0) / 4294967295; };
+  // FNV-1a with a final mixing step, so inputs that differ only slightly still give unrelated values.
+  const hash = (s) => {
+    let h = 2166136261;
+    for (let i = 0; i < s.length; i++) { h ^= s.charCodeAt(i); h = Math.imul(h, 16777619); }
+    h ^= h >>> 16; h = Math.imul(h, 0x85ebca6b); h ^= h >>> 13; h = Math.imul(h, 0xc2b2ae35); h ^= h >>> 16;
+    return (h >>> 0) / 4294967295;
+  };
   const uid = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 8);
   const clamp = (v, lo, hi) => Math.max(lo, Math.min(hi, v));
 
@@ -415,44 +421,142 @@
     };
   }
 
-  // ---------- Practice sheets (SVG, printable) ----------
-  function practiceSheet(kind, seed = "x", childName = "") {
+  // ---------- Practice sheets ----------
+  // A sheet is described once as a list of simple drawing items, then drawn as SVG for the
+  // on-screen preview and onto a canvas for the PNG picture parents save and print.
+  function practiceSpec(kind, seed = "x", childName = "") {
     const W = 794, H = 1123; // A4 at 96dpi
-    const r = (i) => hash(seed + "|" + i);
-    const parts = [`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${W} ${H}" width="${W}" height="${H}" font-family="Arial, sans-serif">`, `<rect width="${W}" height="${H}" fill="#ffffff"/>`];
+    let n = 0;
+    const rnd = () => hash(`${seed}|${kind}|${n++}`);
+    const pick = (arr) => arr[Math.floor(rnd() * arr.length)];
+    const shuffle = (arr) => arr.map((v) => [rnd(), v]).sort((a, b) => a[0] - b[0]).map((x) => x[1]);
+    const INK = "#333333";
+    const items = [];
+    const text = (x, y, size, fill, str) => items.push({ t: "text", x, y, size, fill, text: str });
+    const shape = (k, x, y, s) => {
+      if (k === "circle") items.push({ t: "circle", x, y, r: s, stroke: INK, width: 3 });
+      else if (k === "dot") items.push({ t: "circle", x, y, r: s * 0.8, stroke: INK, width: 3, fill: INK });
+      else if (k === "square") items.push({ t: "rect", x: x - s, y: y - s, w: s * 2, h: s * 2, stroke: INK, width: 3 });
+      else if (k === "triangle") items.push({ t: "path", d: `M${x} ${y - s * 1.15} L${x + s * 1.15} ${y + s} L${x - s * 1.15} ${y + s} Z`, stroke: INK, width: 3 });
+      else if (k === "diamond") items.push({ t: "path", d: `M${x} ${y - s * 1.2} L${x + s} ${y} L${x} ${y + s * 1.2} L${x - s} ${y} Z`, stroke: INK, width: 3 });
+      else if (k === "star") {
+        const pts = Array.from({ length: 10 }, (_, i) => { const a = -Math.PI / 2 + (i * Math.PI) / 5, rr = i % 2 ? s * 0.45 : s * 1.1; return `${(x + rr * Math.cos(a)).toFixed(1)} ${(y + rr * Math.sin(a)).toFixed(1)}`; });
+        items.push({ t: "path", d: `M${pts.join(" L")} Z`, stroke: INK, width: 3 });
+      }
+    };
+    const SHAPES = ["circle", "square", "triangle", "diamond", "star", "dot"];
     const title = { count: "Count and write", trace: "Trace the lines", pattern: "What comes next?" }[kind] || "Practice";
-    parts.push(`<text x="60" y="80" font-size="34" fill="#222">${escapeHtml(title)}</text>`);
-    parts.push(`<text x="60" y="120" font-size="18" fill="#555">Name: ${escapeHtml(childName) || "________________"}</text>`);
+    text(60, 80, 34, "#222222", title);
+    text(60, 120, 18, "#555555", "Name: " + (String(childName || "").slice(0, 40) || "________________"));
+
     if (kind === "count") {
+      text(60, 160, 16, "#777777", "Count the shapes in each row. Write the number in the box.");
       for (let row = 0; row < 5; row++) {
-        const n = 1 + Math.floor(r(row) * (row < 2 ? 5 : 9));
-        const y = 200 + row * 180;
-        for (let i = 0; i < n; i++) parts.push(`<circle cx="${90 + (i % 5) * 70}" cy="${y + Math.floor(i / 5) * 70}" r="24" fill="none" stroke="#333" stroke-width="3"/>`);
-        parts.push(`<rect x="560" y="${y - 40}" width="120" height="110" rx="12" fill="none" stroke="#333" stroke-width="3"/>`);
+        const count = 1 + Math.floor(rnd() * (row < 2 ? 5 : 9));
+        const k = pick(SHAPES), y = 230 + row * 180;
+        for (let i = 0; i < count; i++) shape(k, 90 + (i % 5) * 80, y + Math.floor(i / 5) * 70, 24);
+        items.push({ t: "rect", x: 580, y: y - 40, w: 120, h: 110, rx: 12, stroke: INK, width: 3 });
       }
     } else if (kind === "trace") {
-      const shapes = [
-        (y) => `M60 ${y} ` + Array.from({ length: 12 }, (_, i) => `L${110 + i * 55} ${y + (i % 2 ? -50 : 0)}`).join(" "),
-        (y) => `M60 ${y} ` + Array.from({ length: 6 }, (_, i) => `Q${100 + i * 110} ${y - 80} ${150 + i * 110} ${y}`).join(" "),
-        (y) => `M60 ${y} ` + Array.from({ length: 6 }, (_, i) => `L${115 + i * 110} ${y} L${115 + i * 110} ${y - 60} L${170 + i * 110} ${y - 60} L${170 + i * 110} ${y}`).join(" "),
-        (y) => `M60 ${y - 30} L734 ${y - 30}`,
+      text(60, 160, 16, "#777777", "Start at the dot on the left. Go slowly along the dashes.");
+      const GENERATORS = [
+        (y, a) => `M60 ${y} ` + Array.from({ length: 12 }, (_, i) => `L${110 + i * 55} ${y - (i % 2 ? 0 : a)}`).join(" "),            // zigzag
+        (y, a) => `M60 ${y} ` + Array.from({ length: 6 }, (_, i) => `Q${115 + i * 110} ${y - a * 1.6} ${170 + i * 110} ${y}`).join(" "), // hills
+        (y, a) => `M60 ${y} ` + Array.from({ length: 6 }, (_, i) => `L${115 + i * 110} ${y} L${115 + i * 110} ${y - a} L${170 + i * 110} ${y - a} L${170 + i * 110} ${y}`).join(" "), // castle
+        (y) => `M60 ${y} L734 ${y}`,                                                                                                       // straight
+        (y, a) => `M60 ${y} ` + Array.from({ length: 12 }, (_, i) => `Q${88 + i * 56} ${y + (i % 2 ? a : -a) * 0.9} ${116 + i * 56} ${y}`).join(" "), // waves
+        (y, a) => Array.from({ length: 6 }, (_, i) => `M${95 + i * 112} ${y - a} L${95 + i * 112} ${y}`).join(" "),                       // standing lines
+        (y, a) => Array.from({ length: 6 }, (_, i) => `M${70 + i * 112} ${y - a} L${120 + i * 112} ${y}`).join(" "),                      // slopes
+        (y, a) => `M60 ${y} ` + Array.from({ length: 7 }, (_, i) => `L${108 + i * 96} ${y - a} L${156 + i * 96} ${y}`).join(" "),       // mountains
+        (y, a) => Array.from({ length: 6 }, (_, i) => { const cx = 110 + i * 112, rr = a / 2; return `M${cx - rr} ${y - rr} A${rr} ${rr} 0 1 0 ${cx + rr} ${y - rr} A${rr} ${rr} 0 1 0 ${cx - rr} ${y - rr}`; }).join(" "), // circles
       ];
-      shapes.forEach((f, i) => parts.push(`<path d="${f(260 + i * 220)}" fill="none" stroke="#777" stroke-width="5" stroke-dasharray="10 12" stroke-linecap="round"/>`));
+      shuffle(GENERATORS).slice(0, 4).forEach((g, i) => {
+        const y = 300 + i * 210, a = 40 + Math.round(rnd() * 30);
+        items.push({ t: "path", d: g(y, a), stroke: "#777777", width: 5, dash: [10, 12] });
+        // A green dot where every stroke starts.
+        for (const m of g(y, a).matchAll(/M(\d+(?:\.\d+)?) (\d+(?:\.\d+)?)/g)) items.push({ t: "circle", x: Number(m[1]), y: Number(m[2]), r: 7, stroke: "#2b8a5a", width: 2, fill: "#2b8a5a" });
+      });
     } else {
-      const shape = (k, x, y) => k === 0 ? `<circle cx="${x}" cy="${y}" r="28" fill="none" stroke="#333" stroke-width="3"/>` : k === 1 ? `<rect x="${x - 28}" y="${y - 28}" width="56" height="56" fill="none" stroke="#333" stroke-width="3"/>` : `<path d="M${x} ${y - 32} L${x + 32} ${y + 28} L${x - 32} ${y + 28} Z" fill="none" stroke="#333" stroke-width="3"/>`;
-      const patterns = [[0, 1], [0, 0, 1], [0, 1, 2], [1, 2], [2, 2, 0]];
-      patterns.forEach((p, row) => {
-        const y = 220 + row * 180;
-        for (let i = 0; i < 7; i++) parts.push(shape(p[i % p.length], 90 + i * 90, y));
-        parts.push(`<rect x="${90 + 7 * 90 - 40}" y="${y - 40}" width="80" height="80" rx="10" fill="none" stroke="#333" stroke-width="3" stroke-dasharray="8 6"/>`);
+      text(60, 160, 16, "#777777", "Look at each row. Draw the shape that comes next in the box.");
+      const PATTERNS = ["AB", "AAB", "ABB", "ABC", "AABB", "ABAC", "ABCC", "AABC", "ABBC"];
+      shuffle(PATTERNS).slice(0, 5).forEach((pat, row) => {
+        const set = shuffle(SHAPES).slice(0, 3), y = 240 + row * 180;
+        for (let i = 0; i < 7; i++) shape(set["ABC".indexOf(pat[i % pat.length])], 90 + i * 85, y, 26);
+        items.push({ t: "rect", x: 90 + 7 * 85 - 38, y: y - 40, w: 80, h: 80, rx: 10, stroke: INK, width: 3, dash: [8, 6] });
       });
     }
-    parts.push(`<text x="60" y="${H - 40}" font-size="14" fill="#888">Optional practice. Stop while it's still fun.</text></svg>`);
-    return parts.join("");
+    text(60, H - 40, 14, "#888888", "Optional practice. Stop while it's still fun.");
+    return { w: W, h: H, items };
+  }
+
+  function practiceSvg(spec) {
+    const out = [`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${spec.w} ${spec.h}" width="${spec.w}" height="${spec.h}" font-family="Arial, sans-serif">`, `<rect width="${spec.w}" height="${spec.h}" fill="#ffffff"/>`];
+    const st = (it) => `fill="${it.fill || "none"}" stroke="${it.stroke}" stroke-width="${it.width}"${it.dash ? ` stroke-dasharray="${it.dash.join(" ")}" stroke-linecap="round"` : ""}`;
+    for (const it of spec.items) {
+      if (it.t === "text") out.push(`<text x="${it.x}" y="${it.y}" font-size="${it.size}" fill="${it.fill}">${escapeHtml(it.text)}</text>`);
+      else if (it.t === "circle") out.push(`<circle cx="${it.x}" cy="${it.y}" r="${it.r}" ${st(it)}/>`);
+      else if (it.t === "rect") out.push(`<rect x="${it.x}" y="${it.y}" width="${it.w}" height="${it.h}"${it.rx ? ` rx="${it.rx}"` : ""} ${st(it)}/>`);
+      else if (it.t === "path") out.push(`<path d="${it.d}" ${st(it)}/>`);
+    }
+    out.push("</svg>");
+    return out.join("");
+  }
+
+  // Draws a sheet onto a 2D canvas context (used to make the PNG). Path2D understands SVG path data.
+  function drawPractice(ctx, spec, scaleX = 1, scaleY = scaleX) {
+    ctx.save();
+    ctx.scale(scaleX, scaleY);
+    ctx.fillStyle = "#ffffff";
+    ctx.fillRect(0, 0, spec.w, spec.h);
+    ctx.lineCap = "round"; ctx.lineJoin = "round";
+    for (const it of spec.items) {
+      if (it.t === "text") { ctx.fillStyle = it.fill; ctx.font = `${it.size}px Arial, sans-serif`; ctx.fillText(it.text, it.x, it.y); continue; }
+      ctx.setLineDash(it.dash || []);
+      ctx.lineWidth = it.width; ctx.strokeStyle = it.stroke;
+      let p;
+      if (it.t === "circle") { p = new Path2D(); p.arc(it.x, it.y, it.r, 0, Math.PI * 2); }
+      else if (it.t === "rect") { p = new Path2D(); if (it.rx && p.roundRect) p.roundRect(it.x, it.y, it.w, it.h, it.rx); else p.rect(it.x, it.y, it.w, it.h); }
+      else p = new Path2D(it.d);
+      if (it.fill) { ctx.fillStyle = it.fill; ctx.fill(p); }
+      ctx.stroke(p);
+    }
+    ctx.restore();
+  }
+
+  const practiceSheet = (kind, seed, childName) => practiceSvg(practiceSpec(kind, seed, childName));
+
+  // A4 at 300 dpi, the size printers and photo apps expect for a full page.
+  const A4_PRINT = { width: 2480, height: 3508, dpi: 300 };
+
+  // Adds a pHYs chunk to PNG bytes so the image declares its print resolution (and so prints at A4).
+  function pngWithDpi(bytes, dpi) {
+    const src = bytes instanceof Uint8Array ? bytes : new Uint8Array(bytes);
+    const sig = [137, 80, 78, 71, 13, 10, 26, 10];
+    if (src.length < 33 || sig.some((b, i) => src[i] !== b)) throw new Error("not a PNG");
+    const ppm = Math.round(dpi / 0.0254);
+    const chunk = new Uint8Array(21);
+    const dv = new DataView(chunk.buffer);
+    dv.setUint32(0, 9);
+    chunk.set([112, 72, 89, 115], 4); // "pHYs"
+    dv.setUint32(8, ppm); dv.setUint32(12, ppm); chunk[16] = 1; // pixels per metre, unit = metre
+    dv.setUint32(17, crc32(chunk.subarray(4, 17)));
+    const ihdrEnd = 8 + 25; // signature + IHDR (length, type, 13 data bytes, crc)
+    const out = new Uint8Array(src.length + chunk.length);
+    out.set(src.subarray(0, ihdrEnd), 0);
+    out.set(chunk, ihdrEnd);
+    out.set(src.subarray(ihdrEnd), ihdrEnd + chunk.length);
+    return out;
+  }
+  let CRC_TABLE = null;
+  function crc32(buf) {
+    if (!CRC_TABLE) CRC_TABLE = Array.from({ length: 256 }, (_, n) => { let c = n; for (let k = 0; k < 8; k++) c = c & 1 ? 0xedb88320 ^ (c >>> 1) : c >>> 1; return c >>> 0; });
+    let c = 0xffffffff;
+    for (const b of buf) c = CRC_TABLE[(c ^ b) & 0xff] ^ (c >>> 8);
+    return (c ^ 0xffffffff) >>> 0;
   }
 
   LS.util = { todayKey, parseKey, formatDate, addDays, daysBetween, hash, uid, clamp, escapeHtml, mdLite, weekKeys, trimLogs };
   LS.engine = { ageInMonths, ageLabel, ageShort, monthsBetween, recommend, themeForDate, adaptForAge, searchActivities, eligible, preferredDifficulty,
     buildPlan, currentPlanDay, adjustPlan, resumePlan, summarizeProgress, validateActivity, validateContent,
-    ASSIGNMENT_TYPES, assignmentTemplate, sanitizeAssignment, practiceSheet };
+    ASSIGNMENT_TYPES, assignmentTemplate, sanitizeAssignment, practiceSpec, practiceSvg, drawPractice, practiceSheet, A4_PRINT, pngWithDpi };
 })();

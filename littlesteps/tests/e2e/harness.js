@@ -45,7 +45,12 @@ function installMocks(opts) {
     if (/Translate/.test(input)) return ["हिंदी वाक्य एक", "हिंदी वाक्य दो", "हिंदी वाक्य तीन"];
     return opts.extraction || { title: "Leaf collage", subject: "Art", type: "craft", dueDate: "2099-01-05", schoolExpects: "Make a collage with dry leaves on A4 sheet.", materials: ["Dry leaves", "A4 sheet", "Glue"], parentPrep: ["Collect leaves on a walk"], childCan: ["Arrange leaves", "Stick them"], parentHelp: ["Pressing leaves flat"], childExplanation: "We will make a picture with leaves!", steps: ["Collect leaves", "Arrange", "Glue"], ideas: ["Make a leaf animal"] };
   };
-  const downloads = { save: async (r) => { window.__mockLog.saves.push({ filename: r.filename, size: typeof r.data === "string" ? r.data.length : r.data.size }); return { status: "saved" }; } };
+  const downloads = { save: async (r) => {
+    if (opts.saveError) throw { code: opts.saveError, message: opts.saveError };
+    window.__mockLog.saves.push({ filename: r.filename, size: typeof r.data === "string" ? r.data.length : r.data.size });
+    window.__lastSaved = r.data;
+    return { status: "saved" };
+  } };
   const caps = { db, user, sample: opts.noSample ? null : sample, downloads: opts.noDownloads ? null : downloads };
   window.claude = { use: async (name) => (name in caps ? caps[name] : null) };
 }

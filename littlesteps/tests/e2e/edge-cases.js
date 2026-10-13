@@ -55,6 +55,15 @@ const nav = async (p, label) => {
     expect(!(await p.$(".notice.warn:has-text('view-only')")), "view-only notice still shown");
   });
 
+  await scenario("parent says no to the save dialog", { mocks: { saveError: "declined" } }, async (p) => {
+    await sampleFamily(p);
+    await nav(p, "School");
+    await p.click("[data-kind=trace]");
+    await p.click("[data-act=sheet-download]");
+    await p.waitForTimeout(800);
+    expect(!(await p.$("img.sheet-preview")) && !(await p.$(".toast")), "declining should leave everything as it was");
+  });
+
   await scenario("AI declined", { mocks: { sampleError: "not_granted" } }, async (p) => {
     await sampleFamily(p);
     await nav(p, "Coach");
@@ -92,7 +101,11 @@ const nav = async (p, label) => {
     await nav(p, "School");
     await p.click("[data-kind=count]");
     await p.click("[data-act=sheet-download]");
-    await p.waitForSelector(".toast");
+    await p.waitForSelector("img.sheet-preview");   // no save dialog: show the picture to press and hold
+    const dims = await p.$eval("img.sheet-preview", (i) => [i.naturalWidth, i.naturalHeight]);
+    expect(dims[0] === 2480 && dims[1] === 3508, "picture not A4: " + dims);
+    await p.click("[data-act=sheet-new]");
+    expect(await p.$(".sheet-preview svg"), "new sheet didn't replace the picture");
   });
 
   await scenario("1-year-old by age, long names", { mocks: {} }, async (p) => {
