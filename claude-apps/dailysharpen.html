@@ -102,6 +102,11 @@ pre { margin: 0; background: var(--bg); border: 1px solid var(--rule); border-ra
 .promptbox { display: grid; gap: 8px; }
 .prompt { white-space: pre-wrap; font: 13.5px/1.55 var(--mono); }
 ol.steps { margin: 0; padding-left: 22px; display: grid; gap: 4px; }
+/* Grid and flex children default to min-width:auto, so one long code line can widen a whole card. */
+.card > *, .session > *, .lesson > *, .problem > *, .gradebox > *, .solution > *, .quiz > *, .digest > *, .syllabus > * { min-width: 0; max-width: 100%; }
+.card h3, .card p, .card li, .card dd { overflow-wrap: anywhere; }
+pre { max-width: 100%; }
+.problem > pre { white-space: pre-wrap; overflow-wrap: anywhere; }  /* examples are prose, not code */
 .rankrow { display: flex; justify-content: space-between; align-items: end; gap: 12px; flex-wrap: wrap; }
 .rank { font: 700 20px/1.1 var(--display); color: var(--indigo); }
 .meterbar { height: 8px; border-radius: 4px; background: var(--rule); overflow: hidden; }
@@ -114,7 +119,7 @@ ol.steps { margin: 0; padding-left: 22px; display: grid; gap: 4px; }
 .lesson ul, .gradebox ul, .solution ul { margin: 4px 0 0; padding-left: 20px; }
 .lesson dl.facts { display: grid; grid-template-columns: minmax(100px, max-content) minmax(0, 1fr); gap: 4px 12px; margin: 0; }
 .lesson dt { font-weight: 700; } .lesson dd { margin: 0; }
-.tablewrap { overflow-x: auto; }
+.tablewrap { overflow-x: auto; max-width: 100%; }
 table.trade { border-collapse: collapse; width: 100%; min-width: 420px; font-size: 14px; }
 table.trade th, table.trade td { text-align: left; padding: 6px 8px; border-bottom: 1px solid var(--rule); vertical-align: top; }
 .gradebox { display: grid; gap: 8px; border: 1px solid var(--rule); border-radius: 10px; padding: 14px; }
@@ -718,20 +723,30 @@ Reply with only a JSON object:
 {${mode === "learn" ? `"lesson": {"title": string, "idea": 3-4 sentences of intuition, "concepts": [3-5 {"term": string, "meaning": one sentence}], "tradeoffs": [2-3 {"option": string, "pros": string, "cons": string}], "numbers": [2-4 useful back-of-envelope numbers or rules of thumb], "flow": [3-6 steps describing a reference architecture or request flow]},` : `"lesson": null,`}
  ${recall}
  "problem": {"title": string, "difficulty": "${difficultyFor(topic)}", "statement": a realistic design prompt with scale numbers (Indian-scale examples welcome), "requirements": functional and non-functional requirements as short text, "hints": [3 progressively stronger hints], "solution": {"approach": a strong reference design in under 180 words, "components": [4-8 key components with one-line roles], "bottlenecks": the main bottlenecks and how to handle them}}}`;
-  return `You are an expert ${tr.kind === "dsa" ? "DSA" : tr.name} coach taking a ${profile.level} engineer from India towards expert level (top product-company interviews and competitive problem solving). Code language: ${mastery.lang}.
+  return `You are an expert ${tr.kind === "dsa" ? "DSA" : tr.name} coach taking a ${profile.level} engineer from India towards expert level (top product-company interviews and competitive problem solving). They code in Java and Python.
 ${common}
 Reply with only a JSON object:
-{${mode === "learn" ? `"lesson": {"title": string, "idea": 3-4 sentences of intuition, "recognise": [2-4 signals in a problem that suggest this technique], "template": a reusable code template in ${mastery.lang} (max 20 lines), "complexity": typical time and space complexity, "pitfalls": [2-3 common mistakes]},` : `"lesson": null,`}
+{${mode === "learn" ? `"lesson": {"title": string, "idea": 3-4 sentences of intuition, "recognise": [2-4 signals in a problem that suggest this technique], "template": {"Java": a reusable code template in Java 17+ (max 20 lines), "Python": the same template in Python 3}, "complexity": typical time and space complexity, "pitfalls": [2-3 common mistakes]},` : `"lesson": null,`}
  ${recall}
- "problem": {"title": string, "difficulty": "${difficultyFor(topic)}", "statement": a clear original problem statement, "examples": 1-2 input/output examples with a short explanation, "constraints": string, "hints": [3 progressively stronger hints], "solution": {"approach": 2-4 sentences, "code": a correct, clean solution in ${mastery.lang} (max 35 lines), "complexity": time and space}}}`;
+ "problem": {"title": string, "difficulty": "${difficultyFor(topic)}", "statement": a clear original problem statement, "examples": 1-2 input/output examples with a short explanation, "constraints": string, "hints": [3 progressively stronger hints], "solution": {"approach": 2-4 sentences, "code": {"Java": a correct, clean solution in Java 17+ (max 35 lines), "Python": the same solution in Python 3}, "complexity": time and space}}}
+Keep each code line under 80 characters where you can.`;
 }
+const LANGS = ["Java", "Python"];
+/* Code arrives as {Java, Python}; older sessions stored one string in a single language. */
+function codeMap(v, max) {
+  if (typeof v === "string") { const c = s(v, max); return c ? { [guessLang(c)]: c } : {}; }
+  const out = {};
+  for (const l of LANGS) { const c = s(v?.[l] ?? v?.[l.toLowerCase()], max); if (c) out[l] = c; }
+  return out;
+}
+const guessLang = (code) => (/^\s*def |\bself\b|:\s*$|\belif\b|print\(/m.test(code) && !/;\s*$/m.test(code) ? "Python" : "Java");
 const strs = (v, n, m) => (Array.isArray(v) ? v.slice(0, n).map((x) => s(x, m)).filter(Boolean) : []);
 function cleanSession(r, kind) {
   const p = r?.problem;
   if (!p || !s(p.statement)) throw { code: "invalid_json" };
   const L = r.lesson;
   const lesson = L && s(L.idea) ? {
-    title: s(L.title, 120), idea: s(L.idea, 1000), recognise: strs(L.recognise, 4, 240), template: s(L.template, 1600), complexity: s(L.complexity, 200),
+    title: s(L.title, 120), idea: s(L.idea, 1000), recognise: strs(L.recognise, 4, 240), template: codeMap(L.template, 1600), complexity: s(L.complexity, 200),
     pitfalls: strs(L.pitfalls, 3, 240), numbers: strs(L.numbers, 4, 200), flow: strs(L.flow, 6, 240),
     concepts: (Array.isArray(L.concepts) ? L.concepts : []).slice(0, 5).map((c) => ({ term: s(c?.term, 80), meaning: s(c?.meaning, 260) })).filter((c) => c.term),
     tradeoffs: (Array.isArray(L.tradeoffs) ? L.tradeoffs : []).slice(0, 3).map((t) => ({ option: s(t?.option, 80), pros: s(t?.pros, 240), cons: s(t?.cons, 240) })).filter((t) => t.option),
@@ -741,7 +756,7 @@ function cleanSession(r, kind) {
     lesson, recall: (Array.isArray(r.recall) ? r.recall : []).map(cleanQuiz).filter(Boolean).slice(0, 3),
     problem: { title: s(p.title, 160), difficulty: s(p.difficulty, 20), statement: s(p.statement, 2500), examples: s(p.examples, 1500), constraints: s(p.constraints, 600),
       requirements: s(p.requirements, 1200), hints: strs(p.hints, 3, 400),
-      solution: { approach: s(sol.approach, 1500), code: s(sol.code, 3000), complexity: s(sol.complexity, 200), components: strs(sol.components, 8, 240), bottlenecks: s(sol.bottlenecks, 800) } },
+      solution: { approach: s(sol.approach, 1500), code: codeMap(sol.code, 3000), complexity: s(sol.complexity, 200), components: strs(sol.components, 8, 240), bottlenecks: s(sol.bottlenecks, 800) } },
   };
 }
 async function startSession(tr) {
@@ -754,6 +769,44 @@ async function startSession(tr) {
   } catch (e) { banner(e?.code === "rate_limited" ? "You've hit a Claude usage limit. Try the session later." : "Couldn't prepare the session. Please try again."); }
   finally { delete masteryBusy[tr.id]; renderMastery(); }
 }
+/* Older sessions hold code in one language only: convert it the first time you switch. */
+const translating = {};
+function legacyMaps(sess) {
+  const c = sess.content;
+  if (c.lesson && typeof c.lesson.template === "string") c.lesson.template = codeMap(c.lesson.template, 1600);
+  if (typeof c.problem.solution.code === "string") c.problem.solution.code = codeMap(c.problem.solution.code, 3000);
+  return c;
+}
+async function ensureLang(tr) {
+  const sess = day.mastery?.[tr.id], lang = mastery.lang;
+  if (!sess?.content || !sample || translating[tr.id]) return;
+  const c = legacyMaps(sess), tpl = c.lesson?.template || {}, sol = c.problem.solution.code || {};
+  const needTpl = Object.keys(tpl).length && !tpl[lang], needSol = Object.keys(sol).length && !sol[lang];
+  if (!needTpl && !needSol) return;
+  const from = Object.keys(needTpl ? tpl : sol)[0];
+  translating[tr.id] = true; renderMastery();
+  try {
+    const r = await sample.json(`Translate these code snippets from ${from} into idiomatic ${lang === "Python" ? "Python 3" : "Java 17+"}. Keep the same algorithm, names in the target language's style, and comments. Keep lines under 80 characters.
+Reply with only a JSON object: {"template": translated template or "", "solution": translated solution or ""}
+
+Template:
+${needTpl ? tpl[from] : "(none)"}
+
+Solution:
+${needSol ? sol[from] : "(none)"}`, { modelTier: "quick", cache: { gcTime: 864e5 } });
+    if (needTpl && s(r?.template)) c.lesson.template = { ...tpl, [lang]: s(r.template, 1600) };
+    if (needSol && s(r?.solution)) c.problem.solution.code = { ...sol, [lang]: s(r.solution, 3000) };
+    setSession(tr.id, { content: c });
+  } catch { banner(`Couldn't convert the code to ${lang}. Showing the original.`); }
+  finally { delete translating[tr.id]; renderMastery(); }
+}
+function codeBlock(map, tr) {
+  const m = typeof map === "string" ? codeMap(map, 3000) : map || {};
+  const have = m[mastery.lang], other = LANGS.find((l) => m[l]);
+  if (have) return { lang: mastery.lang, node: el("pre", {}, el("code", {}, have)) };
+  if (!other) return null;
+  return { lang: other, node: el("div", {}, el("p", { class: "small muted", style: "margin:0 0 6px" }, translating[tr.id] ? `Converting to ${mastery.lang}…` : `Shown in ${other}.`), el("pre", {}, el("code", {}, m[other]))) };
+}
 async function gradePractice(tr, answer) {
   const sess = day.mastery?.[tr.id], topic = tr.topics.find((t) => t.id === sess?.topicId);
   if (!sess || !topic || !sample) return;
@@ -761,7 +814,7 @@ async function gradePractice(tr, answer) {
   const p = sess.content.problem;
   const rubric = tr.kind === "sd"
     ? "Judge requirements clarification, API and data model, high-level components, scaling strategy, bottlenecks and trade-offs, and reliability. 7 = would pass a senior interview."
-    : `Judge correctness (trace through the examples and edge cases), optimality of time and space complexity, code quality in ${mastery.lang}, and edge-case handling. 7 = would pass a strong product-company interview.`;
+    : `Judge correctness (trace through the examples and edge cases), optimality of time and space complexity, code quality (Java or Python, whichever they used), and edge-case handling. 7 = would pass a strong product-company interview.`;
   try {
     const r = await sample.json(`You are a demanding but encouraging ${tr.name} coach. Grade the learner's answer to this ${p.difficulty} problem on "${topic.name}". ${rubric}
 Score 0-10. Be specific; quote their mistakes. If the code has a bug, name the failing input.
@@ -832,7 +885,7 @@ function renderMastery() {
   const solid = tr.topics.filter((t) => t.level >= 3).length, pct = Math.round((avgLevel(tr) / 5) * 100);
   const lang = tr.kind === "sd" ? null : el("div", { class: "row small" }, "Code in:", ["Java", "Python"].map((l) => {
     const c = el("button", { class: "chip", type: "button", "aria-pressed": String(mastery.lang === l) }, l);
-    c.onclick = () => { mastery.lang = l; saveMastery(); renderMastery(); };
+    c.onclick = () => { mastery.lang = l; saveMastery(); renderMastery(); ensureLang(tr); };
     return c;
   }));
   const editBtn = el("button", { class: "btn ghost", type: "button" }, editingSyllabus ? "Done editing" : "Edit syllabus");
@@ -879,7 +932,8 @@ function renderSession(tr) {
       el("tbody", {}, L.tradeoffs.map((x) => el("tr", {}, el("td", {}, x.option), el("td", {}, x.pros), el("td", {}, x.cons)))))));
     if (L.flow.length) les.append(el("div", {}, el("b", {}, "How it fits together"), el("ol", { class: "steps" }, L.flow.map((x) => el("li", {}, x)))));
     if (L.numbers.length) les.append(el("div", { class: "small" }, el("b", {}, "Numbers to know: "), L.numbers.join(" · ")));
-    if (L.template) les.append(el("div", {}, el("b", {}, `Template (${mastery.lang})`), el("pre", {}, el("code", {}, L.template))));
+    const tpl = codeBlock(L.template, tr);
+    if (tpl) les.append(el("div", {}, el("b", {}, `Template (${tpl.lang})`), tpl.node));
     if (L.complexity) les.append(el("div", { class: "small" }, el("b", {}, "Complexity: "), L.complexity));
     if (L.pitfalls.length) les.append(el("div", { class: "try" }, el("b", {}, "Pitfalls: "), L.pitfalls.join(" · ")));
     box.append(les);
@@ -921,7 +975,7 @@ function renderSession(tr) {
       el("details", {}, el("summary", {}, "Your answer"), el("pre", {}, sess.answer))));
   } else {
     const ta = el("textarea", { id: "masteryAnswer-" + tr.id, "aria-label": "Your answer", style: "min-height:180px;font-family:var(--mono);font-size:13.5px",
-      placeholder: tr.kind === "sd" ? "Requirements → API → data model → high-level design → scaling & bottlenecks → trade-offs" : `Explain your approach in a line or two, then write your ${mastery.lang} code. Mention time and space complexity.` });
+      placeholder: tr.kind === "sd" ? "Requirements → API → data model → high-level design → scaling & bottlenecks → trade-offs" : `Explain your approach in a line or two, then write your ${mastery.lang} code (or pseudocode). Mention time and space complexity.` });
     ta.value = sess.answer || "";
     ta.oninput = () => { day.mastery[tr.id].answer = ta.value.slice(0, 8000); saveDay(); };
     const go = el("button", { class: "btn accent", type: "button", disabled: !!masteryBusy[tr.id] }, masteryBusy[tr.id] || "Submit to coach");
@@ -933,7 +987,7 @@ function renderSession(tr) {
     sol.approach ? el("p", { style: "white-space:pre-wrap" }, sol.approach) : null,
     sol.components.length ? el("ul", {}, sol.components.map((x) => el("li", {}, x))) : null,
     sol.bottlenecks ? el("p", { class: "small" }, el("b", {}, "Bottlenecks: "), sol.bottlenecks) : null,
-    sol.code ? el("pre", {}, el("code", {}, sol.code)) : null,
+    (() => { const b = codeBlock(sol.code, tr); return b ? el("div", {}, el("b", {}, `Solution (${b.lang})`), b.node) : null; })(),
     sol.complexity ? el("p", { class: "small" }, el("b", {}, "Complexity: "), sol.complexity) : null);
   det.ontoggle = () => { if (det.open && !sess.graded && !sess.peeked) setSession(tr.id, { peeked: true }); };
   box.append(det);
