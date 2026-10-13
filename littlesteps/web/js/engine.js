@@ -576,14 +576,33 @@
     return { overall: star(o.overall), parts, comment: String(o.comment || "").replace(/[\u0000-\u0008\u000b-\u001f]/g, " ").trim().slice(0, 1000), at: typeof o.at === "string" ? o.at.slice(0, 40) : "" };
   }
 
-  // Summary for the app owner: averages, how many rated each part, and comments newest first.
+  // Summary for the app owner: averages, how many rated each part, and every response newest first.
+  // `from` is the sender's account id (the feedback document's id), resolved to a name only when shown.
   function summarizeFeedback(entries) {
-    const list = (entries || []).map(sanitizeFeedback).filter((f) => f.overall);
+    const list = (entries || []).map((e) => ({ ...sanitizeFeedback(e), from: e && typeof e.id === "string" ? e.id : null })).filter((f) => f.overall);
     const avg = (xs) => (xs.length ? Math.round((xs.reduce((a, b) => a + b, 0) / xs.length) * 10) / 10 : null);
     const parts = FEEDBACK_PARTS.map((p) => { const xs = list.map((f) => f.parts[p.id]).filter(Boolean); return { ...p, avg: avg(xs), count: xs.length }; });
     const dist = [5, 4, 3, 2, 1].map((n) => ({ stars: n, count: list.filter((f) => f.overall === n).length }));
-    const comments = list.filter((f) => f.comment).sort((a, b) => b.at.localeCompare(a.at)).map((f) => ({ overall: f.overall, comment: f.comment, at: f.at }));
-    return { count: list.length, overall: avg(list.map((f) => f.overall)), dist, parts, comments };
+    const responses = list.slice().sort((a, b) => b.at.localeCompare(a.at));
+    const comments = responses.filter((f) => f.comment).map((f) => ({ overall: f.overall, comment: f.comment, at: f.at, from: f.from }));
+    return { count: list.length, overall: avg(list.map((f) => f.overall)), dist, parts, comments, responses };
+  }
+
+  // Spreadsheet (CSV) of every response for the owner. `people` maps sender id -> {name, email}.
+  // Starts with a byte-order mark so Excel reads Hindi and other scripts correctly, and guards
+  // cells that start with = + - @ so a comment can never run as a spreadsheet formula.
+  function feedbackCsv(entries, people = {}) {
+    const cell = (v) => {
+      let s = v == null ? "" : String(v);
+      if (/^[=+\-@\t\r]/.test(s)) s = "'" + s;
+      return /[",\r\n]/.test(s) ? `"${s.replace(/"/g, '""')}"` : s;
+    };
+    const head = ["Sent on", "Name", "Email", "Overall (1-5)", ...FEEDBACK_PARTS.map((p) => p.name), "Comment"];
+    const rows = summarizeFeedback(entries).responses.map((f) => {
+      const who = (f.from && people[f.from]) || {};
+      return [f.at ? f.at.slice(0, 10) : "", who.name || "Name not shared", who.email || "", f.overall, ...FEEDBACK_PARTS.map((p) => f.parts[p.id] || ""), f.comment];
+    });
+    return "\ufeff" + [head, ...rows].map((r) => r.map(cell).join(",")).join("\r\n") + "\r\n";
   }
 
   // Plain-text version a parent can paste into a message.
@@ -598,5 +617,5 @@
   LS.util = { todayKey, parseKey, formatDate, addDays, daysBetween, hash, uid, clamp, escapeHtml, mdLite, weekKeys, trimLogs };
   LS.engine = { ageInMonths, ageLabel, ageShort, monthsBetween, recommend, themeForDate, adaptForAge, searchActivities, eligible, preferredDifficulty,
     buildPlan, currentPlanDay, adjustPlan, resumePlan, summarizeProgress, validateActivity, validateContent,
-    ASSIGNMENT_TYPES, assignmentTemplate, sanitizeAssignment, practiceSpec, practiceSvg, drawPractice, practiceSheet, A4_PRINT, pngWithDpi, FEEDBACK_PARTS, sanitizeFeedback, summarizeFeedback, feedbackText };
+    ASSIGNMENT_TYPES, assignmentTemplate, sanitizeAssignment, practiceSpec, practiceSvg, drawPractice, practiceSheet, A4_PRINT, pngWithDpi, FEEDBACK_PARTS, sanitizeFeedback, summarizeFeedback, feedbackText, feedbackCsv };
 })();

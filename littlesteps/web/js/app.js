@@ -306,8 +306,11 @@
   function localStorageHas(key) { try { return !!localStorage.getItem("littlesteps:v1:" + key); } catch (e) { return false; } }
   async function loadAllFeedback() {
     const fb = S.ui.fb;
-    try { fb.all = await store.allFeedback(); fb.allError = ""; }
-    catch (e) { fb.all = null; fb.allError = "Couldn't load feedback right now. Try Refresh in a moment."; }
+    try {
+      const all = await store.allFeedback();
+      fb.people = await store.people([...new Set(all.map((f) => f.id).filter(Boolean))]);
+      fb.all = all; fb.allError = "";
+    } catch (e) { fb.all = null; fb.allError = "Couldn't load feedback right now. Try Refresh in a moment."; }
     if (S.route === "feedback") render();
   }
 
@@ -446,6 +449,13 @@
     "fb-edit": () => { const fb = S.ui.fb, m = E.sanitizeFeedback(fb.mine); fb.draft = { overall: m.overall || 0, parts: { ...m.parts }, comment: m.comment }; fb.editing = true; render(); window.scrollTo(0, 0); },
     "fb-cancel": () => { S.ui.fb.editing = false; S.ui.fb.error = ""; render(); },
     "fb-refresh": () => { S.ui.fb.all = null; render(); loadAllFeedback(); },
+    // Owner only. The access rules also mean nobody else could read the feedback to put in it.
+    "fb-csv": async () => {
+      const fb = S.ui.fb;
+      if (!(await store.isOwner()) || !fb.all) return;
+      const csv = E.feedbackCsv(fb.all, fb.people || {});
+      if (await offerFile(`littlesteps-feedback-${U.todayKey()}.csv`, csv, () => { fb.csvText = csv; render(); })) toast("Spreadsheet saved");
+    },
   };
 
   const FORMS = {

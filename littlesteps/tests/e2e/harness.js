@@ -30,7 +30,13 @@ function installMocks(opts) {
     },
   });
   const db = { doc, collection };
-  const user = { id: async () => "viewer-1", isOwner: async () => !opts.readOnly && !opts.notOwner, can: async () => (opts.readOnly ? opts.canWrite ?? null : true) };
+  const PEOPLE = { "viewer-1": { name: "Kush", email: "kush@example.com" }, "parent-a": { name: "Asha Rao", email: "asha@example.com" }, "parent-b": { name: "", email: null } };
+  const user = {
+    id: async () => "viewer-1",
+    isOwner: async () => !opts.readOnly && !opts.notOwner,
+    can: async () => (opts.readOnly ? opts.canWrite ?? null : true),
+    profiles: async (ids) => Object.fromEntries([].concat(ids).map((id) => [id, { id, name: (PEOPLE[id] || {}).name || "", email: (PEOPLE[id] || {}).email || null, avatarUrl: "", color: "#888", isMe: id === "viewer-1", guest: false }])),
+  };
   const wait = (ms) => new Promise((r) => setTimeout(r, ms));
   const sample = async (input, o = {}) => {
     window.__mockLog.samples.push(input);

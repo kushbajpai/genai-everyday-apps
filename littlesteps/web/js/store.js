@@ -181,9 +181,19 @@
       try { return !!(await this.user.isOwner()); } catch (e) { return false; }
     },
 
+    // Each entry carries `id`: the sender's account id (the document's id).
     async allFeedback() {
       const q = await this.db.collection("feedback").get();
-      return q.docs.map((d) => d.data());
+      return q.docs.map((d) => ({ ...d.data(), id: d.id }));
+    },
+
+    // Names and emails come from claude.ai at the moment they're shown and are never stored.
+    async people(ids) {
+      if (!this.user || !ids.length || typeof this.user.profiles !== "function") return {};
+      try {
+        const ps = await this.user.profiles(ids);
+        return Object.fromEntries(ids.map((id) => [id, { name: (ps[id] && ps[id].name) || "", email: (ps[id] && ps[id].email) || "" }]));
+      } catch (e) { return {}; }
     },
 
     async wipe() {

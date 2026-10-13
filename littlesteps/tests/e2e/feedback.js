@@ -52,6 +52,7 @@ const mockDb = (p) => p.evaluate(() => JSON.parse(localStorage.getItem("__mockdb
     await p.click('[data-act=fb-notused][data-part=school]');
     expect((await p.inputValue("#fb-comment")) === "Coach answers are really practical.", "comment lost while rating");
     await p.screenshot({ path: path.join(SHOTS, "fb-form.png"), fullPage: true });
+    expect(await p.$("text=will see your feedback with your name"), "parents aren't told their name is shown");
     await p.click('button[type=submit]:has-text("Send feedback")');
     await p.waitForSelector("h2:has-text('Thank you')");
     const saved = (await mockDb(p))["feedback/viewer-1"];
@@ -61,6 +62,20 @@ const mockDb = (p) => p.evaluate(() => JSON.parse(localStorage.getItem("__mockdb
     await p.waitForSelector(".tile:has-text('3') >> text=parents responded");
     expect((await p.textContent(".grid-tiles .tile b")).trim() === "4.0", "average should be (5+3+4)/3 = 4.0, got " + (await p.textContent(".grid-tiles .tile b")));
     for (const c of ["Love the daily ideas!", "School section confused me.", "Coach answers are really practical."]) expect(await p.$(`text=${c}`), "comment missing: " + c);
+    // Who sent each response (names come from claude.ai; parent-b's name isn't shared with the owner).
+    for (const who of ["Asha Rao", "asha@example.com", "Kush", "Name not shared"]) expect(await p.$(`.why >> text=${who}`), "sender missing: " + who);
+    expect(!JSON.stringify((await mockDb(p))["feedback/viewer-1"]).includes("Kush"), "the sender's name must not be stored with the feedback");
+    // Spreadsheet download.
+    await p.click("[data-act=fb-csv]");
+    await p.waitForFunction(() => window.__lastSaved);
+    const csv = await p.evaluate(() => window.__lastSaved);
+    const name = await p.evaluate(() => window.__mockLog.saves.at(-1).filename);
+    expect(/^littlesteps-feedback-\d{4}-\d{2}-\d{2}\.csv$/.test(name), "file name " + name);
+    const lines = csv.replace(/^\ufeff/, "").trim().split("\r\n");
+    expect(lines[0].startsWith("Sent on,Name,Email,Overall (1-5),Today's activity"), "header: " + lines[0]);
+    expect(lines.length === 4, "expected 3 responses, got " + (lines.length - 1));
+    expect(lines.some((l) => l.includes("Asha Rao,asha@example.com,5,5,,4")), "Asha's row: " + lines.join(" | "));
+    expect(lines.some((l) => l.startsWith("2026-10-11,Name not shared,,3")), "unnamed row: " + lines.join(" | "));
     await p.screenshot({ path: path.join(SHOTS, "fb-owner.png"), fullPage: true });
     await p.click("[data-act=fb-edit]");
     expect((await p.getAttribute('[data-act=fb-star][data-part=overall][data-value="4"]', "aria-pressed")) === "true", "edit didn't load previous ratings");
@@ -84,6 +99,10 @@ const mockDb = (p) => p.evaluate(() => JSON.parse(localStorage.getItem("__mockdb
     await p.waitForTimeout(500);
     expect(!(await p.$("h2:has-text('Feedback from parents')")), "summary shown to a parent who isn't the owner");
     expect(!(await p.$("text=School section confused me.")), "another parent's comment visible");
+    expect(!(await p.$("[data-act=fb-csv]")), "download offered to a parent who isn't the owner");
+    await p.evaluate(() => LS.app.H["fb-csv"]());   // even calling the action directly does nothing
+    await p.waitForTimeout(300);
+    expect(!(await p.evaluate(() => window.__lastSaved)), "a non-owner could download the spreadsheet");
   });
 
   await scenario("view-only parent copies feedback instead", { mocks: { readOnly: true, canWrite: false } }, async (p) => {

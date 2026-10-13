@@ -258,3 +258,18 @@ test("feedback text for copying lists ratings and the comment", () => {
   assert.match(t, /Child Coach: ★★★★★/);
   assert.match(t, /Thanks!$/);
 });
+
+test("feedback spreadsheet has one row per response, names from claude.ai, and no formulas", () => {
+  const csv = E.feedbackCsv([
+    { id: "u1", overall: 4, parts: { today: 5, coach: 3 }, comment: 'Loved it, "really"\nThanks', at: "2026-10-12T09:00:00Z" },
+    { id: "u2", overall: 2, parts: {}, comment: "=HYPERLINK(\"http://x\")", at: "2026-10-13T09:00:00Z" },
+    { id: "u3", overall: 0 },
+  ], { u1: { name: "Asha", email: "asha@example.com" } });
+  assert.ok(csv.startsWith("\ufeff"));
+  const lines = csv.slice(1).trim().split("\r\n");
+  assert.equal(lines[0], "Sent on,Name,Email,Overall (1-5),Today's activity,Explore library,Child Coach,School Companion,Habits & Yoga,Learning Plans,Growth Journey,Parent Resources,Comment");
+  assert.equal(lines.length, 1 + 2); // header + 2 rated responses (unrated u3 is skipped), newest first
+  assert.ok(lines[1].startsWith("2026-10-13,Name not shared,,2,"));
+  assert.ok(lines[1].endsWith(`"'=HYPERLINK(""http://x"")"`)); // formula neutralised
+  assert.equal(lines[2], '2026-10-12,Asha,asha@example.com,4,5,,3,,,,,,"Loved it, ""really""\nThanks"'); // line break kept inside the cell
+});

@@ -495,7 +495,7 @@
           <div class="fb-parts">${E2.map((p) => `<div class="fb-part"><div class="fb-label"><span class="fb-name">${esc(p.name)}</span>${d.parts[p.id] ? `<button type="button" class="linklike" data-act="fb-notused" data-part="${p.id}">Clear (haven't used)</button>` : `<span class="muted">Not rated</span>`}</div>${stars(p.id, d.parts[p.id])}</div>`).join("")}</div></section>
         <section class="card"><label class="field">Anything you'd like to tell us?<span class="hint">What helped? What was confusing? What should we add?</span><textarea id="fb-comment" name="comment" maxlength="1000" data-input="fb-comment">${esc(d.comment || "")}</textarea></label></section>
         ${fb.error ? notice("warn", "", fb.error) : ""}
-        <p class="muted small">Your feedback goes to the person who shared this app with you. It doesn't include your child's details or your notes.</p>
+        <p class="muted small">The person who shared this app will see your feedback with your name. It doesn't include your child's details or your notes.</p>
         <div class="row"><button class="btn primary" type="submit" ${fb.busy ? "disabled" : ""}>${icon("send")}${fb.mine ? "Update feedback" : "Send feedback"}</button>${fb.mine ? `<button type="button" class="btn ghost" data-act="fb-cancel">Cancel</button>` : ""}</div>
       </form>`;
     }
@@ -504,7 +504,8 @@
 
   // Only the app's owner sees this: everyone's feedback, without names.
   function feedbackSummary(fb) {
-    const head = `<div class="row spread"><h2>Feedback from parents</h2><button class="btn small" data-act="fb-refresh">${icon("refresh")}Refresh</button></div><p class="muted small">Only you can see this section, because you own the app. Feedback is anonymous.</p>`;
+    const head = `<div class="row spread"><h2>Feedback from parents</h2><div class="row">${fb.all && fb.all.length ? `<button class="btn small" data-act="fb-csv">${icon("download")}Download spreadsheet</button>` : ""}<button class="btn small" data-act="fb-refresh">${icon("refresh")}Refresh</button></div></div><p class="muted small">Only you can see this section and download the spreadsheet, because you own the app.</p>
+      ${fb.csvText ? `<label class="field">Spreadsheet (CSV): copy this into a file or a Google Sheet<textarea id="fb-csv-text" readonly style="min-height:120px;font-family:ui-monospace,monospace;font-size:.8rem">${esc(fb.csvText)}</textarea></label><button class="btn small" data-act="copy" data-text-from="fb-csv-text" style="align-self:flex-start">${icon("copy")}Copy</button>` : ""}`;
     if (fb.allError) return `<section class="card">${head}${notice("warn", "", fb.allError)}</section>`;
     if (!fb.all) return `<section class="card">${head}<p class="muted"><span class="thinking"><i></i><i></i><i></i></span></p></section>`;
     const sum = E.summarizeFeedback(fb.all);
@@ -515,7 +516,11 @@
       <h3>Overall ratings</h3><div class="bars">${sum.dist.map((x) => `<div class="bar"><span>${"★".repeat(x.stars)}</span><span class="track"><span class="fill" style="width:${(x.count / maxDist) * 100}%"></span></span><b>${x.count}</b></div>`).join("")}</div>
       <h3>By part of the app</h3><div class="bars">${sum.parts.map((p) => `<div class="bar"><span>${esc(p.name)}</span><span class="track"><span class="fill" style="width:${((p.avg || 0) / 5) * 100}%"></span></span><b title="${p.count} ratings">${p.avg == null ? "–" : p.avg.toFixed(1)}</b></div>`).join("")}</div>
       <p class="muted small">Average out of 5. Parts nobody has rated show “–”.</p>
-      <h3>Comments</h3>${sum.comments.length ? `<div class="stack">${sum.comments.map((c) => `<div class="why"><div class="row spread">${starText(c.overall)}<span class="muted small">${esc(U.formatDate(c.at.slice(0, 10)))}</span></div><p style="white-space:pre-wrap">${esc(c.comment)}</p></div>`).join("")}</div>` : `<p class="muted">No written comments yet.</p>`}
+      <h3>Responses</h3><div class="stack">${sum.responses.map((r) => { const who = (r.from && fb.people && fb.people[r.from]) || {}; const rated = E.FEEDBACK_PARTS.filter((p) => r.parts[p.id]); return `<div class="why stack" style="gap:4px">
+        <div class="row spread"><span><strong>${esc(who.name || "Name not shared")}</strong>${who.email ? ` <span class="muted small">${esc(who.email)}</span>` : ""}</span><span class="muted small">${esc(U.formatDate(r.at.slice(0, 10)))}</span></div>
+        <div class="row">${starText(r.overall)}</div>
+        ${rated.length ? `<p class="muted small">${rated.map((p) => `${esc(p.name)} ${r.parts[p.id]}/5`).join(" · ")}</p>` : ""}
+        ${r.comment ? `<p style="white-space:pre-wrap">${esc(r.comment)}</p>` : ""}</div>`; }).join("")}</div>
     </section>`;
   }
 

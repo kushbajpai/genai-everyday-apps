@@ -93,7 +93,7 @@ littlesteps/
 7. **Learning Plans**: pick a goal → 7 or 30 days, ordered gently from easier to harder. Each "too easy / too hard" note re-levels the next day. Skip, swap, pause and resume, restart, and weekly reviews, all without losing history.
 8. **Growth Journey**: neutral counts, areas explored, favourite activity types, a calendar, recent reflections, weekly reflections, private notes and next steps, with a clear "this isn't a clinical measure" notice.
 9. **Profile & Settings**: edit the profile and reminders, see where data lives, export it as JSON, or delete everything.
-10. **Feedback** (under More): parents rate each part of the app from 1 to 5 stars (or leave it unrated), give an overall rating and add a comment. They can change it later. Feedback is stored at `feedback/<their id>`, which only that parent and the app's owner can read. The owner sees a **Feedback from parents** summary on the same page: average rating, how the ratings are spread, an average for each part, and all comments, with no names. Parents whose access can't save feedback (view-only, or outside visitors on a public link) get a **Copy feedback** button to send it on WhatsApp instead.
+10. **Feedback** (under More): parents rate each part of the app from 1 to 5 stars (or leave it unrated), give an overall rating and add a comment. They can change it later. Feedback is stored at `feedback/<their id>`, which only that parent and the app's owner can read. The owner sees a **Feedback from parents** summary on the same page: average rating, how the ratings are spread, an average for each part, and every response with who sent it. Names and emails come from claude.ai when shown and are never stored; the form tells parents their name will be shown. A **Download spreadsheet** button (owner only) saves every response as a CSV for Excel or Google Sheets. Parents whose access can't save feedback (view-only, or outside visitors on a public link) get a **Copy feedback** button to send it on WhatsApp instead.
 
 ### Daily tip engine
 
@@ -153,7 +153,7 @@ The app is published with Claude Code's Artifact tool. The page is `web/index.ht
     { "path": "feedback", "read": "owner", "write": "owner" },
     { "path": "feedback/{self}", "read": "interact", "write": "interact" }
   ] },
-  "user": {}, "sample": { "images": true }, "downloads": true
+  "user": { "scopes": ["profile", "email"] }, "sample": { "images": true }, "downloads": true
 }
 ```
 
