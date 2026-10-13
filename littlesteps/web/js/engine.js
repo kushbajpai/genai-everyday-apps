@@ -597,11 +597,11 @@
       if (/^[=+\-@\t\r]/.test(s)) s = "'" + s;
       return /[",\r\n]/.test(s) ? `"${s.replace(/"/g, '""')}"` : s;
     };
-    const head = ["Sent on", "Name", "Email", "Overall (1-5)", ...FEEDBACK_PARTS.map((p) => p.name), "Comment"];
-    const rows = summarizeFeedback(entries).responses.map((f) => {
-      const who = (f.from && people[f.from]) || {};
-      return [f.at ? f.at.slice(0, 10) : "", who.name || "Name not shared", who.email || "", f.overall, ...FEEDBACK_PARTS.map((p) => f.parts[p.id] || ""), f.comment];
-    });
+    const responses = summarizeFeedback(entries).responses;
+    const who = (f) => (f.from && people[f.from]) || {};
+    const withEmail = responses.some((f) => who(f).email); // only when claude.ai shares emails
+    const head = ["Sent on", "Name", ...(withEmail ? ["Email"] : []), "Overall (1-5)", ...FEEDBACK_PARTS.map((p) => p.name), "Comment"];
+    const rows = responses.map((f) => [f.at ? f.at.slice(0, 10) : "", who(f).name || "Name not shared", ...(withEmail ? [who(f).email || ""] : []), f.overall, ...FEEDBACK_PARTS.map((p) => f.parts[p.id] || ""), f.comment]);
     return "\ufeff" + [head, ...rows].map((r) => r.map(cell).join(",")).join("\r\n") + "\r\n";
   }
 

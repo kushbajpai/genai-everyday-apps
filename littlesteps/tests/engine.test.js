@@ -272,4 +272,8 @@ test("feedback spreadsheet has one row per response, names from claude.ai, and n
   assert.ok(lines[1].startsWith("2026-10-13,Name not shared,,2,"));
   assert.ok(lines[1].endsWith(`"'=HYPERLINK(""http://x"")"`)); // formula neutralised
   assert.equal(lines[2], '2026-10-12,Asha,asha@example.com,4,5,,3,,,,,,"Loved it, ""really""\nThanks"'); // line break kept inside the cell
+  // Without any emails from claude.ai there's no empty Email column.
+  const noEmail = E.feedbackCsv([{ id: "u1", overall: 5, parts: {}, comment: "", at: "2026-10-12" }], { u1: { name: "Asha", email: "" } }).slice(1).split("\r\n");
+  assert.ok(noEmail[0].startsWith("Sent on,Name,Overall (1-5),"));
+  assert.equal(noEmail[1], "2026-10-12,Asha,5,,,,,,,,,");
 });

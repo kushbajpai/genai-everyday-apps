@@ -27,7 +27,7 @@ This describes how the MVP behaves. It isn't a legal privacy policy. Get a legal
 ## Feedback
 - Feedback holds star ratings, an optional comment and the date. It doesn't include the child's name, profile, notes or activity history.
 - It is saved at `feedback/<parent's id>`. The access rules let only that parent and the app's owner read it.
-- The owner sees who sent each response: the parent's claude.ai name, and email where their organisation allows it. These are looked up from claude.ai when shown and are not stored with the feedback. The feedback form tells parents their name will be shown.
+- The owner sees who sent each response: the parent's claude.ai name. Names are looked up from claude.ai when shown and are not stored with the feedback. The feedback form tells parents their name will be shown.
 - Only the owner can download the spreadsheet of responses. The owner is responsible for keeping that file private.
 - "Delete everything" deletes the parent's feedback too.
 
