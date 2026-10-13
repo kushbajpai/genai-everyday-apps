@@ -17,6 +17,7 @@
     { id: "growth", label: "Growth Journey", icon: "sprout", desc: "What you've explored, notes and reflections" },
     { id: "resources", label: "Parent Resources", icon: "book", desc: "Short guides and helplines" },
     { id: "profile", label: "Profile & Settings", icon: "user", desc: "Child profile, privacy, export and delete" },
+    { id: "feedback", label: "Feedback", icon: "star", desc: "Rate the app and tell us what to improve" },
   ];
 
   function layout(content) {
@@ -463,6 +464,61 @@
   }
 
   // ---------- Resources ----------
+  // ---------- Feedback ----------
+  function stars(group, value, size) {
+    return `<div class="stars ${size || ""}" role="group" aria-label="${esc(group === "overall" ? "Overall rating" : "Rating")}">${[1, 2, 3, 4, 5].map((n) => `<button type="button" class="starbtn" data-act="fb-star" data-part="${esc(group)}" data-value="${n}" aria-pressed="${n <= (value || 0)}" aria-label="${n} star${n > 1 ? "s" : ""}">${icon("star")}</button>`).join("")}</div>`;
+  }
+  const starText = (n) => `<span class="star-text" aria-label="${n} out of 5">${"★".repeat(n)}<span>${"★".repeat(5 - n)}</span></span>`;
+
+  function feedback() {
+    const fb = S().ui.fb;
+    if (!fb.loaded) return `<section class="stack"><h1>Feedback</h1><p class="muted"><span class="thinking"><i></i><i></i><i></i></span></p></section>`;
+    const d = fb.draft, E2 = E.FEEDBACK_PARTS;
+    let body;
+    if (fb.mine && !fb.editing) {
+      const m = E.sanitizeFeedback(fb.mine);
+      body = `<section class="card hero"><h2>Thank you!</h2>
+        <p class="muted">${fb.savedTo === "browser" ? "Your feedback is saved in this browser." : "Your feedback has been sent to the person who shared this app."}${m.at ? ` Sent ${esc(U.formatDate(m.at.slice(0, 10)))}.` : ""}</p>
+        <div class="row"><span class="eyebrow">Overall</span>${starText(m.overall || 0)}</div>
+        ${Object.keys(m.parts).length ? `<ul class="plain">${E2.filter((p) => m.parts[p.id]).map((p) => `<li class="row spread"><span>${esc(p.name)}</span>${starText(m.parts[p.id])}</li>`).join("")}</ul>` : ""}
+        ${m.comment ? `<div class="why"><p style="white-space:pre-wrap">${esc(m.comment)}</p></div>` : ""}
+        ${fb.savedTo === "browser" ? `${notice("warn", "Your access can't send feedback directly", "Copy it and send it to the person who shared LittleSteps with you, for example on WhatsApp.")}
+          <textarea id="fb-text" readonly style="min-height:120px">${esc(E.feedbackText(m))}</textarea>
+          <button class="btn primary" data-act="copy" data-text-from="fb-text" style="align-self:flex-start">${icon("copy")}Copy feedback</button>` : ""}
+        <button class="btn" data-act="fb-edit" style="align-self:flex-start">Change my feedback</button>
+      </section>`;
+    } else {
+      body = `<form class="stack" data-form="fb-submit">
+        <section class="card"><h3>How would you rate ${esc(LS.config.productName)} overall?</h3>${stars("overall", d.overall, "big")}
+          <p class="muted small">${["Tap a star", "Not helpful", "Slightly helpful", "Helpful", "Very helpful", "Love it"][d.overall || 0]}</p></section>
+        <section class="card"><h3>Which parts did you like?</h3><p class="muted small">Rate the parts you've tried. Leave the stars empty for anything you haven't used.</p>
+          <div class="fb-parts">${E2.map((p) => `<div class="fb-part"><div class="fb-label"><span class="fb-name">${esc(p.name)}</span>${d.parts[p.id] ? `<button type="button" class="linklike" data-act="fb-notused" data-part="${p.id}">Clear (haven't used)</button>` : `<span class="muted">Not rated</span>`}</div>${stars(p.id, d.parts[p.id])}</div>`).join("")}</div></section>
+        <section class="card"><label class="field">Anything you'd like to tell us?<span class="hint">What helped? What was confusing? What should we add?</span><textarea id="fb-comment" name="comment" maxlength="1000" data-input="fb-comment">${esc(d.comment || "")}</textarea></label></section>
+        ${fb.error ? notice("warn", "", fb.error) : ""}
+        <p class="muted small">Your feedback goes to the person who shared this app with you. It doesn't include your child's details or your notes.</p>
+        <div class="row"><button class="btn primary" type="submit" ${fb.busy ? "disabled" : ""}>${icon("send")}${fb.mine ? "Update feedback" : "Send feedback"}</button>${fb.mine ? `<button type="button" class="btn ghost" data-act="fb-cancel">Cancel</button>` : ""}</div>
+      </form>`;
+    }
+    return `<section class="stack" style="gap:6px"><h1>Feedback</h1><p class="muted">Tell us what's helping your family and what isn't. It takes about a minute.</p></section>${body}${fb.owner ? feedbackSummary(fb) : ""}`;
+  }
+
+  // Only the app's owner sees this: everyone's feedback, without names.
+  function feedbackSummary(fb) {
+    const head = `<div class="row spread"><h2>Feedback from parents</h2><button class="btn small" data-act="fb-refresh">${icon("refresh")}Refresh</button></div><p class="muted small">Only you can see this section, because you own the app. Feedback is anonymous.</p>`;
+    if (fb.allError) return `<section class="card">${head}${notice("warn", "", fb.allError)}</section>`;
+    if (!fb.all) return `<section class="card">${head}<p class="muted"><span class="thinking"><i></i><i></i><i></i></span></p></section>`;
+    const sum = E.summarizeFeedback(fb.all);
+    if (!sum.count) return `<section class="card">${head}<div class="empty">${icon("star")}<p>No feedback yet. It appears here as parents send it.</p></div></section>`;
+    const maxDist = Math.max(1, ...sum.dist.map((x) => x.count));
+    return `<section class="card">${head}
+      <div class="grid-tiles"><div class="tile"><b>${sum.overall.toFixed(1)}</b><span>average out of 5</span></div><div class="tile"><b>${sum.count}</b><span>${sum.count === 1 ? "parent" : "parents"} responded</span></div></div>
+      <h3>Overall ratings</h3><div class="bars">${sum.dist.map((x) => `<div class="bar"><span>${"★".repeat(x.stars)}</span><span class="track"><span class="fill" style="width:${(x.count / maxDist) * 100}%"></span></span><b>${x.count}</b></div>`).join("")}</div>
+      <h3>By part of the app</h3><div class="bars">${sum.parts.map((p) => `<div class="bar"><span>${esc(p.name)}</span><span class="track"><span class="fill" style="width:${((p.avg || 0) / 5) * 100}%"></span></span><b title="${p.count} ratings">${p.avg == null ? "–" : p.avg.toFixed(1)}</b></div>`).join("")}</div>
+      <p class="muted small">Average out of 5. Parts nobody has rated show “–”.</p>
+      <h3>Comments</h3>${sum.comments.length ? `<div class="stack">${sum.comments.map((c) => `<div class="why"><div class="row spread">${starText(c.overall)}<span class="muted small">${esc(U.formatDate(c.at.slice(0, 10)))}</span></div><p style="white-space:pre-wrap">${esc(c.comment)}</p></div>`).join("")}</div>` : `<p class="muted">No written comments yet.</p>`}
+    </section>`;
+  }
+
   function resources() {
     return `
       <section class="stack" style="gap:6px"><h1>Parent Resources</h1><p class="muted">Short, practical guides. General information, not medical advice.</p></section>
@@ -527,5 +583,5 @@
     return `<div class="loading"><div class="stack" style="align-items:center">${brandMark()}<p>Opening your family space…</p></div></div>`;
   }
 
-  LS.views = { layout, onboarding, today, explore, coach, school, habits, plans, growth, resources, profile, loading, msgHtml, NAV };
+  LS.views = { layout, onboarding, today, explore, coach, school, habits, plans, growth, resources, profile, feedback, loading, msgHtml, NAV };
 })();

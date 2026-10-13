@@ -93,6 +93,7 @@ littlesteps/
 7. **Learning Plans**: pick a goal → 7 or 30 days, ordered gently from easier to harder. Each "too easy / too hard" note re-levels the next day. Skip, swap, pause and resume, restart, and weekly reviews, all without losing history.
 8. **Growth Journey**: neutral counts, areas explored, favourite activity types, a calendar, recent reflections, weekly reflections, private notes and next steps, with a clear "this isn't a clinical measure" notice.
 9. **Profile & Settings**: edit the profile and reminders, see where data lives, export it as JSON, or delete everything.
+10. **Feedback** (under More): parents rate each part of the app from 1 to 5 stars (or leave it unrated), give an overall rating and add a comment. They can change it later. Feedback is stored at `feedback/<their id>`, which only that parent and the app's owner can read. The owner sees a **Feedback from parents** summary on the same page: average rating, how the ratings are spread, an average for each part, and all comments, with no names. Parents whose access can't save feedback (view-only, or outside visitors on a public link) get a **Copy feedback** button to send it on WhatsApp instead.
 
 ### Daily tip engine
 
@@ -127,7 +128,7 @@ Locally there's no `window.claude`, so data saves to `localStorage` and the Coac
 ## Testing
 
 ```bash
-npm test                                # 31 unit tests: engine, content checks, safety triage, sanitising, storage
+npm test                                # 33 unit tests: engine, content checks, safety triage, sanitising, storage
 ```
 
 Browser tests (Playwright). `tests/e2e/harness.js` simulates the claude.ai viewer: private account storage, a streaming AI reply, AI reading of school notes and translation, and the save-file dialog. Every cloud path can then be tested locally:
@@ -139,6 +140,7 @@ node tests/e2e/flow.js            # quick walk-through, offline mode
 node tests/e2e/user-journey.js    # ~60 checks across every screen and action, with AI and account storage
 node tests/e2e/edge-cases.js      # view-only access, AI declined or busy, signed out, under-2s, long names, 320px, desktop dark
 node tests/e2e/coach-stream.js    # a streamed coach answer stays on screen and is saved
+node tests/e2e/feedback.js        # ratings, comment, editing, owner summary, copy fallback
 ```
 
 ## Deploy / publish
@@ -146,7 +148,13 @@ node tests/e2e/coach-stream.js    # a streamed coach answer stays on screen and 
 The app is published with Claude Code's Artifact tool. The page is `web/index.html`, and every file under `web/css` and `web/js` is published alongside it under the same relative path. The declared capabilities are:
 
 ```json
-{ "db": {}, "user": {}, "sample": { "images": true }, "downloads": true }
+{
+  "db": { "rules": [
+    { "path": "feedback", "read": "owner", "write": "owner" },
+    { "path": "feedback/{self}", "read": "interact", "write": "interact" }
+  ] },
+  "user": {}, "sample": { "images": true }, "downloads": true
+}
 ```
 
 To update it, ask Claude Code to republish `littlesteps/web/index.html` to the existing artifact URL. Saved family data survives republishes.

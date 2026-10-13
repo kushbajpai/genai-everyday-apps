@@ -231,3 +231,30 @@ test("dates read naturally, with the year only when it differs", () => {
   assert.equal(U.formatDate("2099-01-05", now), "5 Jan 2099");
   assert.equal(U.formatDate("", now), "");
 });
+
+test("feedback is cleaned and summarised for the owner", () => {
+  const clean = E.sanitizeFeedback({ overall: 9, parts: { today: 5, coach: 0, nope: 4, school: 2.5 }, comment: "x".repeat(2000), extra: 1 });
+  assert.equal(clean.overall, null);
+  assert.deepEqual(clean.parts, { today: 5 });
+  assert.equal(clean.comment.length, 1000);
+  assert.ok(!("extra" in clean));
+  const sum = E.summarizeFeedback([
+    { overall: 5, parts: { today: 5 }, comment: "Great", at: "2026-10-01" },
+    { overall: 2, parts: { today: 3, coach: 4 }, comment: "", at: "2026-10-02" },
+    { overall: 0, parts: { today: 1 } }, // no overall rating: ignored
+  ]);
+  assert.equal(sum.count, 2);
+  assert.equal(sum.overall, 3.5);
+  assert.deepEqual(sum.parts.find((p) => p.id === "today"), { id: "today", name: "Today's activity", avg: 4, count: 2 });
+  assert.equal(sum.parts.find((p) => p.id === "school").avg, null);
+  assert.deepEqual(sum.comments.map((c) => c.comment), ["Great"]);
+  assert.equal(sum.dist.find((d) => d.stars === 2).count, 1);
+  assert.equal(E.summarizeFeedback([]).overall, null);
+});
+
+test("feedback text for copying lists ratings and the comment", () => {
+  const t = E.feedbackText({ overall: 4, parts: { coach: 5 }, comment: "Thanks!" });
+  assert.match(t, /Overall: ★★★★☆ \(4\/5\)/);
+  assert.match(t, /Child Coach: ★★★★★/);
+  assert.match(t, /Thanks!$/);
+});

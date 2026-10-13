@@ -53,6 +53,7 @@
       }
       let uid = null;
       if (db && user) { try { uid = await user.id(); } catch (e) { uid = null; } }
+      this.user = user;
       if (db && uid) {
         this.db = db; this.uid = uid;
         // A view-only invite can open the app but not save to an account: use this browser from the start.
@@ -97,10 +98,15 @@
     },
 
     save(key) {
+      // Browser storage is instant, so save straight away. Account saves are batched briefly.
+      if (this.mode !== "cloud") { this.data[key] = compact(key, this.data[key]); this.writeLocal(key, this.data[key]); return; }
       this.dirty.add(key);
       clearTimeout(this.timer);
       this.timer = setTimeout(() => this.flush(), 600);
     },
+
+    // Called when the page is hidden or closed, so a change made just before isn't lost.
+    flushNow() { if (this.dirty.size) { clearTimeout(this.timer); this.flush(); } },
 
     async flush() {
       if (this.flushing) { this.timer = setTimeout(() => this.flush(), 400); return; }
@@ -141,13 +147,51 @@
     },
 
     exportAll() {
-      return { app: LS.config.productName, exportedAt: new Date().toISOString(), storage: this.mode, data: JSON.parse(JSON.stringify(this.data)) };
+      return { app: LS.config.productName, exportedAt: new Date().toISOString(), storage: this.mode, data: JSON.parse(JSON.stringify(this.data)), feedback: this.feedbackCache || null };
+    },
+
+    // ---------- Feedback ----------
+    // Each parent's latest feedback is one document at feedback/<their id>. Access rules (declared at
+    // publish) let that parent and the app's owner read it; nobody else can.
+    feedbackCache: null,
+    feedbackPath() { return `feedback/${this.uid}`; },
+
+    async myFeedback() {
+      let f = null;
+      if (this.mode === "cloud") { try { const s = await this.db.doc(this.feedbackPath()).get(); f = s.exists ? s.data() : null; } catch (e) { f = null; } }
+      if (!f) { try { f = JSON.parse(localStorage.getItem(LOCAL_PREFIX + "feedback") || "null"); } catch (e) { f = null; } }
+      this.feedbackCache = f ? JSON.parse(JSON.stringify(f)) : null;
+      return this.feedbackCache;
+    },
+
+    // Returns "account" when saved where the owner can read it, otherwise "browser".
+    async submitFeedback(entry) {
+      const body = JSON.parse(JSON.stringify(entry));
+      this.feedbackCache = body;
+      if (this.mode === "cloud") {
+        try { await this.db.doc(this.feedbackPath()).set(body); try { localStorage.removeItem(LOCAL_PREFIX + "feedback"); } catch (e) { /* storage blocked */ } return "account"; }
+        catch (e) { /* view-only or outside visitor: keep it in this browser so it can be copied */ }
+      }
+      try { localStorage.setItem(LOCAL_PREFIX + "feedback", JSON.stringify(body)); } catch (e) { /* storage blocked */ }
+      return "browser";
+    },
+
+    async isOwner() {
+      if (this.mode !== "cloud" || !this.user) return false;
+      try { return !!(await this.user.isOwner()); } catch (e) { return false; }
+    },
+
+    async allFeedback() {
+      const q = await this.db.collection("feedback").get();
+      return q.docs.map((d) => d.data());
     },
 
     async wipe() {
       clearTimeout(this.timer);
       this.dirty.clear();
-      if (this.mode === "cloud") await Promise.all(KEYS.map((k) => this.db.doc(this.path(k)).delete().catch(() => {})));
+      if (this.mode === "cloud") await Promise.all([...KEYS.map((k) => this.db.doc(this.path(k)).delete().catch(() => {})), this.db.doc(this.feedbackPath()).delete().catch(() => {})]);
+      try { localStorage.removeItem(LOCAL_PREFIX + "feedback"); } catch (e) { /* storage blocked */ }
+      this.feedbackCache = null;
       try { for (const k of KEYS) localStorage.removeItem(LOCAL_PREFIX + k); } catch (e) { /* storage blocked */ }
       this.data = defaults();
     },

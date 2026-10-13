@@ -16,6 +16,7 @@
   --warn: #fff1d6;   --warn-ink: #7a4b00;
   --danger: #fde2e2; --danger-ink: #9b1c1c;
   --shadow: 0 1px 2px rgba(60, 40, 20, .06), 0 6px 20px rgba(60, 40, 20, .06);
+  --star: #d99a00;
   --radius: 18px;
   --radius-sm: 12px;
   --font-display: "Baloo 2", "Trebuchet MS", system-ui, sans-serif;
@@ -29,6 +30,7 @@
     --blue: #1f2f45; --blue-ink: #a9cbf2; --mint: #1b3a2e; --mint-ink: #9fdcbf; --peach: #43291d; --peach-ink: #ffc2a1;
     --lavender: #2d2645; --lavender-ink: #cbbcf6; --warn: #3b2e14; --warn-ink: #f6d28f; --danger: #4a1f22; --danger-ink: #ffb4b4;
     --shadow: 0 1px 2px rgba(0, 0, 0, .3), 0 6px 20px rgba(0, 0, 0, .25);
+    --star: #f2c14e;
     color-scheme: dark;
   }
 }
@@ -38,6 +40,7 @@
   --blue: #1f2f45; --blue-ink: #a9cbf2; --mint: #1b3a2e; --mint-ink: #9fdcbf; --peach: #43291d; --peach-ink: #ffc2a1;
   --lavender: #2d2645; --lavender-ink: #cbbcf6; --warn: #3b2e14; --warn-ink: #f6d28f; --danger: #4a1f22; --danger-ink: #ffb4b4;
   --shadow: 0 1px 2px rgba(0, 0, 0, .3), 0 6px 20px rgba(0, 0, 0, .25);
+  --star: #f2c14e;
   color-scheme: dark;
 }
 
@@ -178,9 +181,9 @@ ul.plain { margin: 0; padding-left: 20px; display: flex; flex-direction: column;
 .tile b { font-family: var(--font-display); font-size: 1.7rem; font-variant-numeric: tabular-nums; line-height: 1.1; }
 .tile span { color: var(--ink-2); font-size: .85rem; }
 .bars { display: flex; flex-direction: column; gap: 8px; }
-.bar { display: grid; grid-template-columns: 110px 1fr 28px; gap: 10px; align-items: center; font-size: .9rem; }
+.bar { display: grid; grid-template-columns: minmax(0, 9rem) 1fr 2.2rem; gap: 10px; align-items: center; font-size: .9rem; }
 .bar .track { height: 10px; background: var(--surface-2); border-radius: 999px; overflow: hidden; }
-.bar .fill { height: 100%; border-radius: 999px; background: var(--primary); opacity: .75; }
+.bar .fill { display: block; height: 100%; border-radius: 999px; background: var(--primary); opacity: .75; }
 .bar b { font-variant-numeric: tabular-nums; text-align: right; font-weight: 600; }
 
 .habit-grid { overflow-x: auto; }
@@ -263,3 +266,22 @@ details.card summary::-webkit-details-marker { display: none; }
 .cal .c.done { background: var(--mint); color: var(--mint-ink); font-weight: 700; }
 .cal .c.today { outline: 2px solid var(--primary); }
 .cal .c.blank { background: transparent; }
+
+/* ---------- Feedback ---------- */
+.stars { display: flex; gap: 2px; }
+.starbtn { width: 40px; height: 40px; border: 0; background: none; padding: 4px; cursor: pointer; color: var(--line); border-radius: 10px; }
+.starbtn svg { width: 100%; height: 100%; fill: currentColor; stroke: currentColor; }
+.starbtn[aria-pressed="true"] { color: var(--star); }
+.stars.big .starbtn { width: 52px; height: 52px; }
+.fb-parts { display: flex; flex-direction: column; gap: 4px; }
+.fb-part { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 2px 8px; padding-block: 6px; border-bottom: 1px solid var(--line); }
+.fb-part .stars .starbtn { width: 31px; height: 31px; padding: 3px; }
+.fb-part .stars { gap: 1px; }
+.fb-label { display: flex; flex-direction: column; align-items: flex-start; min-width: 0; flex: 1 1 6.5rem; }
+.linklike { border: 0; background: none; padding: 2px 0; color: var(--primary); font-size: .82rem; cursor: pointer; text-decoration: underline; }
+.fb-label .muted { font-size: .82rem; }
+.fb-part:last-child { border-bottom: 0; }
+.fb-name { font-weight: 600; }
+.small-chip { min-height: 34px; padding: 4px 12px; font-size: .85rem; }
+.star-text { color: var(--star); letter-spacing: 2px; font-size: 1.05rem; }
+.star-text span { color: var(--line); }

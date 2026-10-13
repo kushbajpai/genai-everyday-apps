@@ -555,8 +555,48 @@
     return (c ^ 0xffffffff) >>> 0;
   }
 
+  // ---------- Feedback ----------
+  const FEEDBACK_PARTS = [
+    { id: "today", name: "Today's activity" },
+    { id: "explore", name: "Explore library" },
+    { id: "coach", name: "Child Coach" },
+    { id: "school", name: "School Companion" },
+    { id: "habits", name: "Habits & Yoga" },
+    { id: "plans", name: "Learning Plans" },
+    { id: "growth", name: "Growth Journey" },
+    { id: "resources", name: "Parent Resources" },
+  ];
+
+  // Cleans a feedback entry to the known shape: ratings 1 to 5, parts from the list, short comment.
+  function sanitizeFeedback(f) {
+    const o = f && typeof f === "object" ? f : {};
+    const star = (v) => (Number.isInteger(v) && v >= 1 && v <= 5 ? v : null);
+    const parts = {};
+    for (const p of FEEDBACK_PARTS) { const v = star(o.parts && o.parts[p.id]); if (v) parts[p.id] = v; }
+    return { overall: star(o.overall), parts, comment: String(o.comment || "").replace(/[\u0000-\u0008\u000b-\u001f]/g, " ").trim().slice(0, 1000), at: typeof o.at === "string" ? o.at.slice(0, 40) : "" };
+  }
+
+  // Summary for the app owner: averages, how many rated each part, and comments newest first.
+  function summarizeFeedback(entries) {
+    const list = (entries || []).map(sanitizeFeedback).filter((f) => f.overall);
+    const avg = (xs) => (xs.length ? Math.round((xs.reduce((a, b) => a + b, 0) / xs.length) * 10) / 10 : null);
+    const parts = FEEDBACK_PARTS.map((p) => { const xs = list.map((f) => f.parts[p.id]).filter(Boolean); return { ...p, avg: avg(xs), count: xs.length }; });
+    const dist = [5, 4, 3, 2, 1].map((n) => ({ stars: n, count: list.filter((f) => f.overall === n).length }));
+    const comments = list.filter((f) => f.comment).sort((a, b) => b.at.localeCompare(a.at)).map((f) => ({ overall: f.overall, comment: f.comment, at: f.at }));
+    return { count: list.length, overall: avg(list.map((f) => f.overall)), dist, parts, comments };
+  }
+
+  // Plain-text version a parent can paste into a message.
+  function feedbackText(f) {
+    const x = sanitizeFeedback(f), stars = (n) => "★".repeat(n) + "☆".repeat(5 - n);
+    const lines = [`${LS.config ? LS.config.productName : "LittleSteps"} feedback`, `Overall: ${x.overall ? stars(x.overall) + ` (${x.overall}/5)` : "not rated"}`];
+    for (const p of FEEDBACK_PARTS) if (x.parts[p.id]) lines.push(`${p.name}: ${stars(x.parts[p.id])}`);
+    if (x.comment) lines.push("", x.comment);
+    return lines.join("\n");
+  }
+
   LS.util = { todayKey, parseKey, formatDate, addDays, daysBetween, hash, uid, clamp, escapeHtml, mdLite, weekKeys, trimLogs };
   LS.engine = { ageInMonths, ageLabel, ageShort, monthsBetween, recommend, themeForDate, adaptForAge, searchActivities, eligible, preferredDifficulty,
     buildPlan, currentPlanDay, adjustPlan, resumePlan, summarizeProgress, validateActivity, validateContent,
-    ASSIGNMENT_TYPES, assignmentTemplate, sanitizeAssignment, practiceSpec, practiceSvg, drawPractice, practiceSheet, A4_PRINT, pngWithDpi };
+    ASSIGNMENT_TYPES, assignmentTemplate, sanitizeAssignment, practiceSpec, practiceSvg, drawPractice, practiceSheet, A4_PRINT, pngWithDpi, FEEDBACK_PARTS, sanitizeFeedback, summarizeFeedback, feedbackText };
 })();

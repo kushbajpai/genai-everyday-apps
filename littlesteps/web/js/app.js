@@ -4,7 +4,7 @@
   const U = LS.util, E = LS.engine, V = LS.views;
   const store = LS.store;
   const D = () => store.data;
-  const ROUTES = ["today", "explore", "coach", "school", "habits", "plans", "growth", "resources", "profile"];
+  const ROUTES = ["today", "explore", "coach", "school", "habits", "plans", "growth", "resources", "profile", "feedback"];
 
   const S = {
     route: "today",
@@ -15,6 +15,7 @@
       explore: { q: "", cat: "", ageFit: true, dur: "" },
       coachBusy: false, schoolNew: false, schoolOpen: null, schoolBusy: false, schoolError: "", schoolDraft: null, practice: null, exportText: "",
       picks: {},
+      fb: { loaded: false, draft: { parts: {}, overall: 0, comment: "" }, mine: null, savedTo: null, editing: false, error: "", busy: false, owner: false, all: null, allError: "" },
     },
     ai: { sample: null, images: null, downloads: null, reason: "" },
     abort: null,
@@ -60,6 +61,7 @@
     S.route = ROUTES.includes(route) ? route : "today";
     S.ui.sheet = null; S.ui.completing = null; S.ui.versionTab = null;
     if (route !== "school") S.ui.schoolOpen = null;
+    if (S.route === "feedback") loadFeedback();
     try { history.replaceState(null, "", "#" + S.route); } catch (e) { /* sandboxed */ }
     render();
     window.scrollTo(0, 0);
@@ -287,9 +289,26 @@
     render();
   }
 
-  async function copyText(text, btn) {
+  async function copyText(text, fromId) {
     try { await navigator.clipboard.writeText(text); toast("Copied"); }
-    catch (e) { const t = document.getElementById("export-text"); if (t) { t.focus(); t.select(); } toast("Select the text and copy it"); }
+    catch (e) { const t = document.getElementById(fromId || "export-text"); if (t) { t.focus(); t.select(); } toast("Select the text and copy it"); }
+  }
+
+  // ---------- Feedback ----------
+  async function loadFeedback() {
+    const fb = S.ui.fb;
+    const [mine, owner] = await Promise.all([store.myFeedback(), store.isOwner()]);
+    fb.mine = mine; fb.loaded = true; fb.owner = owner;
+    if (mine && !fb.savedTo) fb.savedTo = store.mode === "cloud" && !localStorageHas("feedback") ? "account" : "browser";
+    render();
+    if (owner) loadAllFeedback();
+  }
+  function localStorageHas(key) { try { return !!localStorage.getItem("littlesteps:v1:" + key); } catch (e) { return false; } }
+  async function loadAllFeedback() {
+    const fb = S.ui.fb;
+    try { fb.all = await store.allFeedback(); fb.allError = ""; }
+    catch (e) { fb.all = null; fb.allError = "Couldn't load feedback right now. Try Refresh in a moment."; }
+    if (S.route === "feedback") render();
   }
 
   // ---------- Event handling ----------
@@ -414,7 +433,19 @@
     },
     "delete-ask": () => { S.ui.sheet = { type: "confirm-delete" }; render(); },
     "delete-confirm": async () => { await store.wipe(); S.ui = Object.assign(S.ui, { sheet: null, obStep: 0, draft: {}, schoolOpen: null, exportText: "" }); S.rec = null; S.route = "today"; render(); },
-    copy: (el) => { const from = el.dataset.textFrom; copyText(from ? document.getElementById(from).value : el.dataset.text, el); },
+    copy: (el) => { const from = el.dataset.textFrom; copyText(from ? document.getElementById(from).value : el.dataset.text, from); },
+
+    "fb-star": (el) => {
+      const d = S.ui.fb.draft, part = el.dataset.part, v = Number(el.dataset.value);
+      if (part === "overall") d.overall = v;
+      else if (d.parts[part] === v) delete d.parts[part]; // tapping the same star again clears it
+      else d.parts[part] = v;
+      S.ui.fb.error = ""; render();
+    },
+    "fb-notused": (el) => { delete S.ui.fb.draft.parts[el.dataset.part]; render(); },
+    "fb-edit": () => { const fb = S.ui.fb, m = E.sanitizeFeedback(fb.mine); fb.draft = { overall: m.overall || 0, parts: { ...m.parts }, comment: m.comment }; fb.editing = true; render(); window.scrollTo(0, 0); },
+    "fb-cancel": () => { S.ui.fb.editing = false; S.ui.fb.error = ""; render(); },
+    "fb-refresh": () => { S.ui.fb.all = null; render(); loadAllFeedback(); },
   };
 
   const FORMS = {
@@ -435,6 +466,18 @@
       const steps = form.steps.value.split(",").map((s) => s.trim()).filter(Boolean).slice(0, 8);
       D().habits.list.push({ id: "c-" + U.uid(), name, when: "", steps, on: true, custom: true });
       store.save("habits"); render();
+    },
+    "fb-submit": async (form) => {
+      const fb = S.ui.fb, d = fb.draft;
+      d.comment = form.comment.value;
+      if (!d.overall) { fb.error = "Please choose an overall rating (1 to 5 stars) before sending."; render(); return; }
+      const entry = { ...E.sanitizeFeedback({ ...d, at: new Date().toISOString() }), app: LS.config.productName, version: 1 };
+      fb.busy = true; render();
+      fb.savedTo = await store.submitFeedback(entry);
+      Object.assign(fb, { busy: false, mine: entry, editing: false, error: "", draft: { parts: {}, overall: 0, comment: "" } });
+      render(); window.scrollTo(0, 0);
+      toast(fb.savedTo === "account" ? "Thank you! Your feedback was sent." : "Saved. Copy it to send it.");
+      if (fb.owner) loadAllFeedback();
     },
     "plan-review": (form) => { const t = form.text.value.trim().slice(0, 800); if (!t) return; D().plans.active.reviews[form.dataset.day] = t; store.save("plans"); render(); toast("Review saved"); },
     "note-add": (form) => { const t = form.text.value.trim().slice(0, 1000); if (!t) return; D().journal.notes.push({ id: U.uid(), date: U.todayKey(), text: t }); store.save("journal"); render(); },
@@ -487,6 +530,7 @@
     document.addEventListener("change", (ev) => { const el = ev.target.closest("[data-change]"); if (el && CHANGES[el.dataset.change]) CHANGES[el.dataset.change](el); });
     document.addEventListener("input", (ev) => {
       const el = ev.target;
+      if (el.dataset.input === "fb-comment") S.ui.fb.draft.comment = el.value;
       if (el.dataset.input === "explore-q") {
         S.ui.explore.q = el.value;
         clearTimeout(inputTimer);
@@ -498,6 +542,8 @@
       if (ev.key === "Enter" && !ev.shiftKey && ev.target.id === "coach-input") { ev.preventDefault(); ev.target.form.requestSubmit(); }
     });
     store.onChange(render);
+    addEventListener("pagehide", () => store.flushNow());
+    document.addEventListener("visibilitychange", () => { if (document.visibilityState === "hidden") store.flushNow(); });
     window.addEventListener("hashchange", () => { const h = location.hash.slice(1); if (ROUTES.includes(h) && h !== S.route) go(h); });
   }
 
@@ -520,6 +566,7 @@
     await store.init();
     S.ready = true;
     render();
+    if (S.route === "feedback") loadFeedback();
   }
 
   LS.app = { S, actById, months, todayRec, translateLang, render, go, H, FORMS };

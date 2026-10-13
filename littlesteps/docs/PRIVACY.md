@@ -24,6 +24,11 @@ This describes how the MVP behaves. It isn't a legal privacy policy. Get a legal
 - All rendered text is HTML-escaped. AI replies go through a minimal Markdown renderer that allows no links, images or raw HTML.
 - There are no public profiles, leaderboards, messaging, comparisons between children, IQ estimates or behavioural advertising.
 
+## Feedback
+- Feedback holds star ratings, an optional comment and the date. It doesn't include the child's name, profile, notes or activity history.
+- It is saved at `feedback/<parent's id>`. The access rules let only that parent and the app's owner read it. The owner's summary shows no names.
+- "Delete everything" deletes the parent's feedback too.
+
 ## Parent controls
 - **Export:** Profile → Export my data (JSON).
 - **Delete:** Profile → Delete everything. This removes all six documents from the store, and local storage too. It can't be undone.

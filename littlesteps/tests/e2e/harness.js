@@ -20,8 +20,17 @@ function installMocks(opts) {
     async set(body) { if (opts.readOnly) throw err("invalid_argument"); const d = load(); d[path] = JSON.parse(JSON.stringify(body)); persist(d); window.__mockLog.writes++; },
     async delete() { if (opts.readOnly) throw err("invalid_argument"); const d = load(); delete d[path]; persist(d); },
   });
-  const db = { doc };
-  const user = { id: async () => "viewer-1", isOwner: async () => !opts.readOnly, can: async () => (opts.readOnly ? opts.canWrite ?? null : true) };
+  // Mirrors the published access rules: everyone's feedback is readable only by the owner.
+  const collection = (cpath) => ({
+    async get() {
+      if (cpath === "feedback" && opts.notOwner) return { docs: [], size: 0, empty: true };
+      const d = load(), depth = cpath.split("/").length + 1;
+      const docs = Object.keys(d).filter((k) => k.startsWith(cpath + "/") && k.split("/").length === depth).map((k) => ({ id: k.split("/").pop(), exists: true, data: () => d[k] }));
+      return { docs, size: docs.length, empty: !docs.length };
+    },
+  });
+  const db = { doc, collection };
+  const user = { id: async () => "viewer-1", isOwner: async () => !opts.readOnly && !opts.notOwner, can: async () => (opts.readOnly ? opts.canWrite ?? null : true) };
   const wait = (ms) => new Promise((r) => setTimeout(r, ms));
   const sample = async (input, o = {}) => {
     window.__mockLog.samples.push(input);
