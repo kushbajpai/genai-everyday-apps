@@ -274,7 +274,7 @@
 
   // Draws the current practice sheet as an A4 PNG: 2480 x 3508 pixels, marked as 300 dpi.
   async function practicePng(pr) {
-    const spec = E.practiceSpec(pr.kind, pr.seed, D().profile.child.nickname);
+    const spec = E.practiceSpec(pr.kind, pr.seed, D().profile.child.nickname, practiceOpts(pr));
     const { width, height, dpi } = E.A4_PRINT, c = document.createElement("canvas");
     c.width = width; c.height = height;
     E.drawPractice(c.getContext("2d"), spec, width / spec.w, height / spec.h);
@@ -282,10 +282,13 @@
     try { return new Blob([E.pngWithDpi(await blob.arrayBuffer(), dpi)], { type: "image/png" }); }
     catch (e) { return blob; } // still a full-resolution A4 picture, just without the print-size note
   }
-  function newPractice(kind) {
+  // Sheets follow the child's age and interests; the parent can pick a different level.
+  const practiceOpts = (pr) => ({ months: LS.app.months(), interests: D().profile.child.interests || [], level: pr && pr.level });
+  function newPractice(kind, level) {
     if (S.ui.practice && S.ui.practice.pngUrl) URL.revokeObjectURL(S.ui.practice.pngUrl);
-    const seed = U.uid();
-    S.ui.practice = { kind, seed, svg: E.practiceSheet(kind, seed, D().profile.child.nickname), pngUrl: null };
+    const seed = U.uid(), pr = { kind, seed, level: level || null, pngUrl: null };
+    const spec = E.practiceSpec(kind, seed, D().profile.child.nickname, practiceOpts(pr));
+    S.ui.practice = { ...pr, svg: E.practiceSvg(spec), shownLevel: spec.level, theme: spec.theme };
     render();
   }
 
@@ -346,7 +349,13 @@
     "open-activity": (el) => { S.ui.sheet = { type: "activity", id: el.dataset.id }; S.ui.completing = null; S.ui.versionTab = null; render(); },
     "version-tab": (el) => { S.ui.versionTab = el.dataset.tab; render(); },
     "start-activity": (el) => { S.ui.sheet = { type: "focus", id: el.dataset.id, step: 0 }; render(); },
-    "focus-step": (el) => { const sh = S.ui.sheet, a = actById(sh.id); sh.step = U.clamp(sh.step + Number(el.dataset.dir), 0, a.steps.length - 1); render(); },
+    "focus-step": (el) => {
+      const sh = S.ui.sheet, a = actById(sh.id);
+      sh.step = U.clamp(sh.step + Number(el.dataset.dir), 0, a.steps.length + 2); sh.help = null; render();
+      document.querySelector(".sheet")?.scrollTo({ top: 0 });
+    },
+    "focus-help": (el) => { const sh = S.ui.sheet; sh.help = sh.help === el.dataset.help ? null : el.dataset.help; render(); },
+    "focus-got": (el) => { const sh = S.ui.sheet, k = Number(el.dataset.k), got = sh.got || []; sh.got = got.includes(k) ? got.filter((x) => x !== k) : [...got, k]; render(); },
     "focus-finish": (el) => {
       const id = el.dataset.id; S.ui.sheet = null; S.ui.completing = id; S.ui.picks = {};
       const onToday = S.route === "today" && S.rec && S.rec.activity.id === id;
@@ -393,8 +402,9 @@
     "school-back": () => { S.ui.schoolOpen = null; render(); },
     "school-done": (el) => { const x = D().school.assignments.find((a) => a.id === el.dataset.id); if (x) { x.done = !x.done; store.save("school"); toast(x.done ? "Marked finished. Well done, team!" : "Marked as not done"); } },
     "school-delete": (el) => { D().school.assignments = D().school.assignments.filter((a) => a.id !== el.dataset.id); store.save("school"); S.ui.schoolOpen = null; toast("Deleted"); },
-    "sheet-gen": (el) => newPractice(el.dataset.kind),
-    "sheet-new": () => newPractice(S.ui.practice.kind),
+    "sheet-gen": (el) => newPractice(el.dataset.kind, S.ui.sheetLevel),
+    "sheet-new": () => newPractice(S.ui.practice.kind, S.ui.practice.level),
+    "sheet-level": (el) => { S.ui.sheetLevel = Number(el.dataset.level) || null; if (S.ui.practice) newPractice(S.ui.practice.kind, S.ui.sheetLevel); else render(); },
     "sheet-download": async () => {
       const pr = S.ui.practice;
       let blob;

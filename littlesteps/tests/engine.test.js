@@ -3,7 +3,7 @@ const test = require("node:test");
 const assert = require("node:assert/strict");
 const path = require("node:path");
 
-for (const f of ["config.js", "content/activities.js", "content/library.js", "engine.js", "safety.js"]) require(path.join(__dirname, "../web/js", f));
+for (const f of ["config.js", "content/activities.js", "content/library.js", "content/guides.js", "engine.js", "safety.js"]) require(path.join(__dirname, "../web/js", f));
 const LS = globalThis.LS;
 const E = LS.engine, U = LS.util;
 
@@ -276,4 +276,53 @@ test("feedback spreadsheet has one row per response, names from claude.ai, and n
   const noEmail = E.feedbackCsv([{ id: "u1", overall: 5, parts: {}, comment: "", at: "2026-10-12" }], { u1: { name: "Asha", email: "" } }).slice(1).split("\r\n");
   assert.ok(noEmail[0].startsWith("Sent on,Name,Overall (1-5),"));
   assert.equal(noEmail[1], "2026-10-12,Asha,5,,,,,,,,,");
+});
+
+test("every activity has a written play guide that matches its steps and content rules", () => {
+  const BANNED = /\b(spank|slap|smack|starve|smart|clever|naughty|bad (boy|girl))\b/i;
+  for (const a of [...LS.ACTIVITIES, LS.FALLBACK_ACTIVITY]) {
+    const g = LS.GUIDES[a.id];
+    assert.ok(g, `guide missing for ${a.id}`);
+    assert.equal(g.steps.length, a.steps.length, `${a.id}: one guide step per activity step`);
+    for (const k of ["setup", "invite", "stuck", "wrap"]) assert.ok(g[k] && g[k].length <= 240, `${a.id}.${k}`);
+    for (const s of g.steps) for (const k of ["do", "say", "tip"]) assert.ok(s[k] && s[k].length <= 260, `${a.id} step ${k}`);
+    const text = [g.setup, g.invite, g.stuck, g.wrap, ...g.steps.flatMap((s) => [s.do, s.say, s.tip])].join(" ");
+    assert.ok(!BANNED.test(text), `${a.id}: wording`);
+    assert.ok(!/[\u2014<>]/.test(text), `${a.id}: no em dashes or markup`);
+    assert.ok(!/\{(?!name\})/.test(text), `${a.id}: only {name} placeholders`);
+  }
+  assert.equal(Object.keys(LS.GUIDES).length, LS.ACTIVITIES.length + 1, "no guides for unknown activities");
+});
+
+test("play guide fills in the child's name and falls back when no guide is written", () => {
+  const a = LS.ACTIVITIES[0];
+  const g = E.playGuide(a, "Chiku");
+  assert.ok(g.written && g.invite.includes("Chiku") && !JSON.stringify(g).includes("{name}"));
+  const noName = E.playGuide(a, "");
+  assert.ok(!JSON.stringify(noName).includes("{name}") && /^[A-Z]/.test(noName.invite));
+  const plain = E.playGuide({ ...a, id: "no-guide" }, "Chiku");
+  assert.equal(plain.written, false);
+  assert.equal(plain.steps.length, a.steps.length);
+  assert.equal(plain.steps[0].do, a.steps[0]);
+});
+
+test("practice sheets adapt to age and interests", () => {
+  assert.equal(E.practiceLevelFor(36), 1); assert.equal(E.practiceLevelFor(54), 2); assert.equal(E.practiceLevelFor(72), 3);
+  const boxes = (spec) => spec.items.filter((i) => i.t === "rect" && i.w === 120).length;
+  const young = E.practiceSpec("count", "s", "Chiku", { months: 36 }), older = E.practiceSpec("count", "s", "Chiku", { months: 72 });
+  assert.equal(young.level, 1); assert.equal(boxes(young), 4); assert.equal(boxes(older), 5);
+  // A younger child's counting rows never go above 5; the parent's choice overrides age.
+  for (const seed of ["a", "b", "c", "d"]) {
+    const s = E.practiceSpec("count", seed, "", { months: 36, interests: [] });
+    const rows = {}; for (const i of s.items) if (i.t === "circle" && i.r === 30) rows[i.y] = (rows[i.y] || 0) + 1;
+    assert.ok(Object.values(rows).every((n) => n <= 5));
+  }
+  assert.equal(E.practiceSpec("count", "s", "", { months: 36, level: 3 }).level, 3);
+  assert.equal(E.practiceSpec("pattern", "s", "", { interests: ["animals"] }).theme, "animals");
+  assert.equal(E.practiceSpec("pattern", "s", "", { interests: [] }).theme, null);
+  // Name tracing from the "Growing" level, not for starters.
+  const traced = (spec) => spec.items.some((i) => i.t === "text" && i.dash);
+  assert.ok(traced(E.practiceSpec("trace", "s", "Chiku", { months: 54 })));
+  assert.ok(!traced(E.practiceSpec("trace", "s", "Chiku", { months: 36 })));
+  assert.ok(E.practiceSheet("trace", "s", "<b>", { months: 60 }).includes("&lt;b&gt;"));
 });

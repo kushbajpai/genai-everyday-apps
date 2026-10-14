@@ -51,6 +51,7 @@ flowchart LR
 |---|---|
 | `web/js/config.js` | Brand name, tagline, helplines, languages, school stages. Rebrand here. |
 | `web/js/content/activities.js` | 72 curated activities in 9 development areas, using the full content model. |
+| `web/js/content/guides.js` | A play guide for every activity: what to set up, the exact words to start with, what to do and say at each step, what to try if the child loses interest, and how to finish. |
 | `web/js/content/library.js` | Daily themes, default habits, plan goals, coach scenarios, offline coach answers, parent resources. |
 | `web/js/engine.js` | Pure logic: age, daily tip engine, adaptive plans, progress summary, content validation, assignment templates, practice sheets, safe Markdown. |
 | `web/js/safety.js` | Local crisis triage, which runs before any AI call. Also the coach's standing rules, child-context builder (respects the sharing toggle) and prompt-injection-resistant framing for school documents. |

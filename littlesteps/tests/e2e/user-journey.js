@@ -113,12 +113,26 @@ const SHOTS = process.env.SHOTS || os.tmpdir();
   await step("step-by-step mode and completion", async () => {
     await p.click("text=Start activity");
     await p.waitForSelector(".sheet");
+    expect((await text(".sheet .eyebrow")) === "Get ready", "doesn't open on Get ready");
+    expect((await p.$$(".guide-item")).length > 0, "materials checklist missing");
+    await p.click(".guide-item");
+    expect((await p.getAttribute(".guide-item", "aria-pressed")) === "true", "material didn't tick");
+    await p.click('[data-act=focus-step][data-dir="1"]');
+    expect((await text(".sheet .eyebrow")) === "Start like this", "no opening words screen");
+    const nick = await p.evaluate(() => LS.store.data.profile.child.nickname);
+    expect((await text(".guide-say q")).includes(nick), "opening words don't use the child's name");
+    await p.click('[data-act=focus-step][data-dir="1"]');
     expect((await text(".sheet .eyebrow")).startsWith("Step 1"), "not on step 1");
+    expect((await p.$$(".guide-say q")).length === 1 && (await p.$$(".guide-tip")).length === 1, "step has no say line or tip");
+    await p.click('[data-act=focus-help][data-help=stuck]');
+    await p.waitForSelector(".guide .why");
     await p.click('[data-act=focus-step][data-dir="1"]');
     expect((await text(".sheet .eyebrow")).startsWith("Step 2"), "next didn't advance");
+    expect(!(await p.$(".guide .why")), "help stayed open on the next step");
     await p.click('[data-act=focus-step][data-dir="-1"]');
     expect((await text(".sheet .eyebrow")).startsWith("Step 1"), "back didn't go back");
     while (await p.$('[data-act=focus-step][data-dir="1"]')) await p.click('[data-act=focus-step][data-dir="1"]');
+    expect((await text(".sheet .eyebrow")) === "Finish", "doesn't end on Finish");
     await p.click("text=We did it");
     await p.waitForSelector('[data-form=complete]');
     await p.click('[data-group=engagement][data-value=loved]');
@@ -347,6 +361,13 @@ const SHOTS = process.env.SHOTS || os.tmpdir();
       await p.click("[data-act=sheet-new]");
       expect((await p.innerHTML(".sheet-preview")) !== before, `"Make a new one" didn't change the ${k} sheet`);
     }
+    // Level picker: starts at the level for the child's age; choosing another redraws the sheet.
+    const auto = await p.evaluate(() => LS.engine.practiceLevelFor(LS.app.months()));
+    expect((await p.getAttribute(`[data-act=sheet-level][data-level="${auto}"]`, "aria-pressed")) === "true", "age level not preselected");
+    const other = auto === 1 ? 3 : 1, beforeLevel = await p.innerHTML(".sheet-preview");
+    await p.click(`[data-act=sheet-level][data-level="${other}"]`);
+    expect((await p.innerHTML(".sheet-preview")) !== beforeLevel, "changing level didn't redraw the sheet");
+    expect((await p.innerHTML(".sheet-preview")).includes(["", "Starter", "Growing", "Ready for more"][other]), "sheet doesn't show the chosen level");
     await p.click("[data-act=sheet-download]");
     await p.waitForFunction(() => window.__lastSaved, null, { timeout: 10000 });
     const info = await p.evaluate(async () => {

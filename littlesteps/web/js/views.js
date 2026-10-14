@@ -67,17 +67,44 @@
           <button class="btn" data-act="do-today" data-id="${esc(a.id)}">${icon("sun")}Make it today's tip</button>
           <button class="btn ghost" data-act="save-activity" data-id="${esc(a.id)}">${icon("bookmark")}${saved ? "Saved" : "Save"}</button></div>`}`;
     } else if (sh.type === "focus") {
+      // Play guide: Get ready -> Start like this -> each step -> Finish. Screens are 0..n+2.
       const a = A(sh.id);
       if (!a) return "";
-      const i = sh.step, last = i >= a.steps.length - 1;
-      head = `<div class="stack" style="gap:2px"><span class="eyebrow">Step ${i + 1} of ${a.steps.length}</span><h2>${esc(a.title)}</h2></div>`;
-      body = `<div class="progress-dots">${a.steps.map((_, k) => `<i class="${k <= i ? "on" : ""}"></i>`).join("")}</div>
-        <p style="font-size:1.3rem;line-height:1.45">${esc(a.steps[i])}</p>
-        <div class="say">${a.say.slice(0, 2).map((s) => `<q>${esc(s)}</q>`).join("")}</div>
-        ${a.safety && i === 0 ? notice("warn", "Safety", a.safety, "shield") : ""}
+      const g = E.playGuide(a, D().profile.child.nickname), n = g.steps.length, total = n + 3, i = U.clamp(sh.step, 0, total - 1);
+      const sayBox = (text, label) => text ? `<div class="guide-say"><span class="eyebrow">${esc(label || "Say")}</span><q>${esc(text)}</q></div>` : "";
+      const help = sh.help ? `<div class="why">${esc(sh.help === "easier" ? a.easier : sh.help === "harder" ? a.harder : g.stuck)}</div>` : "";
+      const helpBtns = `<div class="chips guide-help">${[["easier", "Too hard?"], ["harder", "Too easy?"], ["stuck", "Losing interest?"]].map(([k, l]) => `<button class="chip" data-act="focus-help" data-help="${k}" aria-pressed="${sh.help === k}">${esc(l)}</button>`).join("")}</div>${help}`;
+      let label, content;
+      if (i === 0) {
+        const adapt = E.adaptForAge(a, LS.app.months());
+        const got = sh.got || [];
+        label = "Get ready";
+        content = `<p class="guide-tip">${icon("clock")}<span>About ${a.duration} minutes</span></p>
+          ${a.materials.length && !/^none$/i.test(a.materials[0]) ? `<div class="stack" style="gap:6px"><span class="eyebrow">You'll need</span>${a.materials.map((m, k) => `<button class="guide-item" data-act="focus-got" data-k="${k}" aria-pressed="${got.includes(k)}">${icon("check")}<span>${esc(m)}</span></button>`).join("")}</div>` : ""}
+          <div class="stack" style="gap:6px"><span class="eyebrow">Set up</span><p class="guide-do">${esc(g.setup)}</p></div>
+          ${adapt.note ? notice("calm", "", adapt.note, "info") : ""}
+          ${a.safety ? notice("warn", "Safety", a.safety, "shield") : ""}`;
+      } else if (i === 1) {
+        label = "Start like this";
+        content = `<p class="guide-do">Get down to your child's eye level, smile and say:</p>${sayBox(g.invite, "Say")}
+          <p class="muted small">If they say no, that's okay. Try again later, or start playing yourself. Children often join in when they see you having fun.</p>`;
+      } else if (i <= n + 1) {
+        const st = g.steps[i - 2];
+        label = `Step ${i - 1} of ${n}`;
+        content = `<p class="guide-do">${esc(st.do)}</p>${sayBox(st.say)}
+          ${st.tip ? `<p class="guide-tip">${icon("info")}<span>${esc(st.tip)}</span></p>` : ""}${helpBtns}`;
+      } else {
+        label = "Finish";
+        content = `<p class="guide-do">End while it's still fun. Look at your child and say:</p>${sayBox(g.wrap)}
+          <div class="stack" style="gap:6px"><span class="eyebrow">Ask them</span><p>${esc(a.reflection)}</p></div>
+          ${a.followUp ? `<p class="muted small">Next time: ${esc(a.followUp)}</p>` : ""}`;
+      }
+      head = `<div class="stack" style="gap:2px"><span class="eyebrow">${esc(label)}</span><h2>${esc(a.title)}</h2></div>`;
+      body = `<div class="progress-dots" aria-label="${esc(label)}">${Array.from({ length: total }, (_, k) => `<i class="${k <= i ? "on" : ""}"></i>`).join("")}</div>
+        <div class="stack guide" data-testid="guide-screen">${content}</div>
         <div class="row spread">
           <button class="btn" data-act="focus-step" data-dir="-1" ${i === 0 ? "disabled" : ""}>${icon("arrowL")}Back</button>
-          ${last ? `<button class="btn primary" data-act="focus-finish" data-id="${esc(a.id)}">${icon("check")}We did it</button>` : `<button class="btn primary" data-act="focus-step" data-dir="1">Next${icon("arrowR")}</button>`}
+          ${i === total - 1 ? `<button class="btn primary" data-act="focus-finish" data-id="${esc(a.id)}">${icon("check")}We did it</button>` : `<button class="btn primary" data-act="focus-step" data-dir="1">${i === 0 ? "I'm ready" : i === 1 ? "Let's play" : "Next"}${icon("arrowR")}</button>`}
         </div>`;
     } else if (sh.type === "confirm-delete") {
       head = "<h2>Delete everything?</h2>";
@@ -302,6 +329,13 @@
       </section>
       ${done.length ? `<details class="card" id="d-school-done"><summary>Finished (${done.length}) ${icon("more")}</summary><div class="stack">${done.map((x) => assignmentRow(x, tk)).join("")}</div></details>` : ""}
       <section class="card"><h3>Optional practice sheets</h3><p class="muted small">Simple printable pages. Short and playful works best; stop while it's still fun.</p>
+        ${(() => {
+          const c = D().profile.child, auto = E.practiceLevelFor(LS.app.months()), cur = s.ui.sheetLevel || auto;
+          const ints = (c.interests || []).filter((x) => ["animals", "vehicles", "nature", "cooking", "music", "sports", "stories", "pretend", "art", "science", "building"].includes(x));
+          return `<p class="small">Made for ${esc(c.nickname)}: ${esc(E.ageLabel(LS.app.months()))}.${ints.length ? ` Pictures follow what ${esc(c.nickname)} likes: ${esc(ints.join(", "))}.` : " Add interests in Profile to get themed pictures."}</p>
+          <div class="stack" style="gap:6px"><span class="eyebrow">Level</span><div class="chips">${E.PRACTICE_LEVELS.map((l) => `<button class="chip" data-act="sheet-level" data-level="${l.id}" aria-pressed="${cur === l.id}">${esc(l.name)}${l.id === auto ? " (for age)" : ""}</button>`).join("")}</div>
+          <p class="muted small">${esc(E.PRACTICE_LEVELS[cur - 1].hint)}</p></div>`;
+        })()}
         <div class="row">${[["count", "Count and write"], ["trace", "Trace lines"], ["pattern", "What comes next?"]].map(([k, l]) => `<button class="btn small" data-act="sheet-gen" data-kind="${k}">${esc(l)}</button>`).join("")}</div>
         ${s.ui.practice ? `<div class="stack">${s.ui.practice.pngUrl
           ? `<img class="sheet-preview" src="${esc(s.ui.practice.pngUrl)}" alt="Practice sheet picture"><p class="muted small">Press and hold the picture to save it to your phone, or right-click and choose “Save image” on a computer.</p>`
