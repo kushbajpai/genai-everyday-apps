@@ -286,9 +286,16 @@
   const practiceOpts = (pr) => ({ months: LS.app.months(), interests: D().profile.child.interests || [], level: pr && pr.level });
   function newPractice(kind, level) {
     if (S.ui.practice && S.ui.practice.pngUrl) URL.revokeObjectURL(S.ui.practice.pngUrl);
-    const seed = U.uid(), pr = { kind, seed, level: level || null, pngUrl: null };
-    const spec = E.practiceSpec(kind, seed, D().profile.child.nickname, practiceOpts(pr));
-    S.ui.practice = { ...pr, svg: E.practiceSvg(spec), shownLevel: spec.level, theme: spec.theme };
+    const prev = S.ui.practice && S.ui.practice.svg;
+    let pr, spec, svg;
+    // Retry a few seeds so "Make a new one" never shows the same sheet again.
+    for (let i = 0; i < 8; i++) {
+      pr = { kind, seed: U.uid(), level: level || null, pngUrl: null };
+      spec = E.practiceSpec(kind, pr.seed, D().profile.child.nickname, practiceOpts(pr));
+      svg = E.practiceSvg(spec);
+      if (svg !== prev) break;
+    }
+    S.ui.practice = { ...pr, svg, shownLevel: spec.level, theme: spec.theme };
     render();
   }
 
@@ -411,7 +418,7 @@
       try { blob = await practicePng(pr); } catch (e) { toast("Couldn't make the picture. Take a screenshot instead."); return; }
       // Without a save dialog, show the picture itself: on phones, press and hold it to save.
       const showPicture = () => { if (pr.pngUrl) URL.revokeObjectURL(pr.pngUrl); pr.pngUrl = URL.createObjectURL(blob); render(); };
-      const name = { count: "counting", trace: "tracing", pattern: "patterns" }[pr.kind] || "practice";
+      const name = { count: "counting", trace: "tracing", pattern: "patterns", colour: "colouring" }[pr.kind] || "practice";
       if (await offerFile(`littlesteps-${name}-sheet.png`, blob, showPicture)) toast("Saved. Open it from Photos or Downloads to print.");
     },
 

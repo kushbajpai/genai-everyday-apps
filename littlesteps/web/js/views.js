@@ -336,7 +336,7 @@
           <div class="stack" style="gap:6px"><span class="eyebrow">Level</span><div class="chips">${E.PRACTICE_LEVELS.map((l) => `<button class="chip" data-act="sheet-level" data-level="${l.id}" aria-pressed="${cur === l.id}">${esc(l.name)}${l.id === auto ? " (for age)" : ""}</button>`).join("")}</div>
           <p class="muted small">${esc(E.PRACTICE_LEVELS[cur - 1].hint)}</p></div>`;
         })()}
-        <div class="row">${[["count", "Count and write"], ["trace", "Trace lines"], ["pattern", "What comes next?"]].map(([k, l]) => `<button class="btn small" data-act="sheet-gen" data-kind="${k}">${esc(l)}</button>`).join("")}</div>
+        <div class="row">${[["count", "Count and write"], ["trace", "Trace lines"], ["pattern", "What comes next?"], ["colour", "Colouring"]].map(([k, l]) => `<button class="btn small" data-act="sheet-gen" data-kind="${k}">${esc(l)}</button>`).join("")}</div>
         ${s.ui.practice ? `<div class="stack">${s.ui.practice.pngUrl
           ? `<img class="sheet-preview" src="${esc(s.ui.practice.pngUrl)}" alt="Practice sheet picture"><p class="muted small">Press and hold the picture to save it to your phone, or right-click and choose “Save image” on a computer.</p>`
           : `<div class="sheet-preview">${s.ui.practice.svg}</div>`}<div class="row"><button class="btn small" data-act="sheet-download">${icon("download")}Save as picture</button><button class="btn ghost small" data-act="sheet-new">Make a new one</button></div></div>` : ""}

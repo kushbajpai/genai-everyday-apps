@@ -466,8 +466,8 @@
     stories: ["house", "crown", "heart"], pretend: ["crown", "house", "heart"], art: ["heart", "flower", "star"],
     science: ["rocket", "sun", "star"], building: ["house", "square", "triangle"], numbers: ["circle", "square", "triangle"],
   };
-  const PIC_NAMES = { fish: "fish", ladybug: "ladybugs", butterfly: "butterflies", car: "cars", boat: "boats", rocket: "rockets", flower: "flowers", leaf: "leaves", sun: "suns", apple: "apples", carrot: "carrots", cup: "cups", note: "music notes", drum: "drums", bell: "bells", ball: "balls", cone: "cones", flag: "flags", house: "houses", crown: "crowns", heart: "hearts", star: "stars", circle: "circles", square: "squares", triangle: "triangles", diamond: "diamonds", dot: "dots" };
   const SHAPES = ["circle", "square", "triangle", "diamond", "star", "dot"];
+  const PIC_NAME = { note: "music note" };
 
   function practiceSpec(kind, seed = "x", childName = "", opts = {}) {
     const W = 794, H = 1123; // A4 at 96dpi
@@ -477,17 +477,18 @@
     const pick = (arr) => arr[Math.floor(rnd() * arr.length)];
     const shuffle = (arr) => arr.map((v) => [rnd(), v]).sort((a, b) => a[0] - b[0]).map((x) => x[1]);
     const INK = "#333333", WHITE = "#ffffff";
+    let lw = 3; // line width for pictures; colouring pages use thicker lines
     const items = [];
     const text = (x, y, size, fill, str, extra) => items.push({ t: "text", x, y, size, fill, text: str, ...extra });
-    const P = (d, fill) => items.push({ t: "path", d, stroke: INK, width: 3, ...(fill ? { fill } : {}) });
-    const C = (x, y, r, fill) => items.push({ t: "circle", x, y, r, stroke: INK, width: 3, ...(fill ? { fill } : {}) });
+    const P = (d, fill) => items.push({ t: "path", d, stroke: INK, width: lw, ...(fill ? { fill } : {}) });
+    const C = (x, y, r, fill) => items.push({ t: "circle", x, y, r, stroke: INK, width: lw, ...(fill ? { fill } : {}) });
     const f = (v) => Number(v.toFixed(1));
     const pic = (k, x, y, s) => {
       const X = (m) => f(x + s * m), Y = (m) => f(y + s * m);
       switch (k) {
         case "circle": return C(x, y, s);
         case "dot": return C(x, y, f(s * 0.8), INK);
-        case "square": return items.push({ t: "rect", x: X(-1), y: Y(-1), w: f(s * 2), h: f(s * 2), stroke: INK, width: 3 });
+        case "square": return items.push({ t: "rect", x: X(-1), y: Y(-1), w: f(s * 2), h: f(s * 2), stroke: INK, width: lw });
         case "triangle": return P(`M${x} ${Y(-1.15)} L${X(1.15)} ${Y(1)} L${X(-1.15)} ${Y(1)} Z`);
         case "diamond": return P(`M${x} ${Y(-1.2)} L${X(1)} ${y} L${x} ${Y(1.2)} L${X(-1)} ${y} Z`);
         case "star": {
@@ -512,7 +513,7 @@
         case "ball": C(x, y, s); return P(`M${X(-1)} ${y} Q${x} ${Y(0.5)} ${X(1)} ${y} M${x} ${Y(-1)} Q${X(-0.5)} ${y} ${x} ${Y(1)}`);
         case "cone": P(`M${x} ${Y(-1.1)} L${X(0.6)} ${Y(0.8)} L${X(-0.6)} ${Y(0.8)} Z`); P(`M${X(-0.95)} ${Y(0.8)} L${X(0.95)} ${Y(0.8)}`); return P(`M${X(-0.3)} ${Y(-0.15)} L${X(0.3)} ${Y(-0.15)}`);
         case "flag": P(`M${X(-0.6)} ${Y(1.1)} L${X(-0.6)} ${Y(-1.1)}`); return P(`M${X(-0.6)} ${Y(-1.1)} L${X(0.9)} ${Y(-0.6)} L${X(-0.6)} ${Y(-0.1)} Z`);
-        case "house": items.push({ t: "rect", x: X(-0.8), y: Y(-0.1), w: f(s * 1.6), h: f(s * 1.1), stroke: INK, width: 3 }); P(`M${X(-1.05)} ${Y(-0.1)} L${x} ${Y(-1.1)} L${X(1.05)} ${Y(-0.1)} Z`); return items.push({ t: "rect", x: X(-0.22), y: Y(0.4), w: f(s * 0.44), h: f(s * 0.6), stroke: INK, width: 3 });
+        case "house": items.push({ t: "rect", x: X(-0.8), y: Y(-0.1), w: f(s * 1.6), h: f(s * 1.1), stroke: INK, width: lw }); P(`M${X(-1.05)} ${Y(-0.1)} L${x} ${Y(-1.1)} L${X(1.05)} ${Y(-0.1)} Z`); return items.push({ t: "rect", x: X(-0.22), y: Y(0.4), w: f(s * 0.44), h: f(s * 0.6), stroke: INK, width: lw });
         case "crown": return P(`M${X(-1)} ${Y(0.6)} L${X(-1)} ${Y(-0.5)} L${X(-0.5)} ${y} L${x} ${Y(-0.8)} L${X(0.5)} ${y} L${X(1)} ${Y(-0.5)} L${X(1)} ${Y(0.6)} Z`);
         case "heart": return P(`M${x} ${Y(0.95)} C${X(-1.4)} ${Y(-0.1)} ${X(-0.7)} ${Y(-1.2)} ${x} ${Y(-0.45)} C${X(0.7)} ${Y(-1.2)} ${X(1.4)} ${Y(-0.1)} ${x} ${Y(0.95)} Z`);
         default: return C(x, y, s);
@@ -526,7 +527,7 @@
     // Top up a short theme with friendly pictures rather than plain shapes.
     for (const extra of shuffle(["star", "heart", "sun", "ball", "flower", "house"])) if (pool.length < 5 && !pool.includes(extra)) pool.push(extra);
 
-    const title = { count: "Count and write", trace: "Trace the lines", pattern: "What comes next?" }[kind] || "Practice";
+    const title = { count: "Count and write", trace: "Trace the lines", pattern: "What comes next?", colour: "Colour it in" }[kind] || "Practice";
     text(60, 80, 34, "#222222", title);
     text(60, 120, 18, "#555555", "Name: " + (String(childName || "").slice(0, 40) || "________________"));
 
@@ -540,7 +541,7 @@
         used.push(count);
         const k = pool[row % pool.length], y = 240 + row * rowH;
         for (let i = 0; i < count; i++) pic(k, 90 + (i % 5) * gap, y + Math.floor(i / 5) * 75, size);
-        items.push({ t: "rect", x: 580, y: y - 40, w: 120, h: 110, rx: 12, stroke: INK, width: 3 });
+        items.push({ t: "rect", x: 580, y: y - 40, w: 120, h: 110, rx: 12, stroke: INK, width: lw });
       }
     } else if (kind === "trace") {
       text(60, 160, 16, "#777777", "Start at the green dot. Go slowly along the dashes.");
@@ -571,6 +572,30 @@
         text(60, 300 + 3 * 210 - 120, 16, "#777777", "Trace your name.");
         text(60, 300 + 3 * 210 + 20, size, "none", name, { stroke: "#777777", width: 3, dash: [8, 8], bold: true });
       }
+    } else if (kind === "colour") {
+      // Colouring keeps to friendly pictures even when no interests are set.
+      const pics = theme ? pool : shuffle(["sun", "flower", "house", "heart", "star", "ball", "fish", "apple"]);
+      if (level === 1) {
+        const k = pick(pics.slice(0, 3));
+        text(60, 160, 16, "#777777", `Colour the ${PIC_NAME[k] || k}. Any colours you like!`);
+        lw = 7; pic(k, W / 2, 620, 230);
+      } else if (level === 2) {
+        text(60, 160, 16, "#777777", "Colour each picture. Say its name as you colour.");
+        lw = 5;
+        pics.slice(0, 4).forEach((k, i) => {
+          const cx = 220 + (i % 2) * 354, cy = 370 + Math.floor(i / 2) * 400;
+          pic(k, cx, cy, 105);
+          text(cx - (PIC_NAME[k] || k).length * 9, cy + 175, 32, "#555555", PIC_NAME[k] || k);
+        });
+      } else {
+        const kinds = pics.slice(0, 3), colours = shuffle(["red", "yellow", "blue", "green", "orange", "pink"]).slice(0, 3);
+        text(60, 160, 16, "#777777", "Read the colour key. Colour every picture the right colour.");
+        lw = 3;
+        kinds.forEach((k, i) => { const y = 225 + i * 62; pic(k, 95, y, 22); text(140, y + 9, 26, "#333333", `= ${colours[i]}`); });
+        lw = 4;
+        const grid = shuffle([...kinds, ...kinds, ...kinds, ...kinds]);
+        grid.forEach((k, i) => pic(k, 130 + (i % 4) * 180, 520 + Math.floor(i / 4) * 170, 52));
+      }
     } else {
       text(60, 160, 16, "#777777", "Look at each row. Draw the picture that comes next in the box.");
       const PATTERNS = [["AB", "AAB", "ABB", "AB"], ["AB", "AAB", "ABB", "ABC", "AABB"], ["ABC", "AABB", "ABAC", "ABCC", "AABC", "ABBC"]][level - 1];
@@ -578,7 +603,7 @@
       shuffle(PATTERNS).concat(shuffle(PATTERNS)).slice(0, rows).forEach((pat, row) => {
         const set = shuffle(pool).slice(0, 3), y = 250 + row * rowH;
         for (let i = 0; i < perRow; i++) pic(set["ABC".indexOf(pat[i % pat.length])], 90 + i * gap, y, size);
-        items.push({ t: "rect", x: 90 + perRow * gap - 42, y: y - 44, w: 88, h: 88, rx: 10, stroke: INK, width: 3, dash: [8, 6] });
+        items.push({ t: "rect", x: 90 + perRow * gap - 42, y: y - 44, w: 88, h: 88, rx: 10, stroke: INK, width: lw, dash: [8, 6] });
       });
     }
     const made = [String(childName || "").trim().slice(0, 30) && `Made for ${String(childName).trim().slice(0, 30)}`, `Level: ${PRACTICE_LEVELS[level - 1].name}`, theme && `Pictures: ${theme}`].filter(Boolean).join("  ·  ");

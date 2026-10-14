@@ -354,7 +354,7 @@ const SHOTS = process.env.SHOTS || os.tmpdir();
     await p.click("[data-act=school-cancel]");
   });
   await step("school: practice sheets change and save as an A4 picture", async () => {
-    for (const k of ["count", "trace", "pattern"]) {
+    for (const k of ["count", "trace", "pattern", "colour"]) {
       await p.click(`[data-kind=${k}]`);
       await p.waitForSelector(".sheet-preview svg");
       const before = await p.innerHTML(".sheet-preview");
@@ -375,7 +375,7 @@ const SHOTS = process.env.SHOTS || os.tmpdir();
       const phys = String.fromCharCode(...bytes.subarray(37, 41)), ppm = new DataView(bytes.buffer).getUint32(41);
       return { type: b.type, w: img.width, h: img.height, phys, ppm, name: window.__mockLog.saves.at(-1).filename };
     });
-    expect(info.type === "image/png" && info.name === "littlesteps-patterns-sheet.png", "not a PNG: " + JSON.stringify(info));
+    expect(info.type === "image/png" && info.name === "littlesteps-colouring-sheet.png", "not a PNG: " + JSON.stringify(info));
     expect(info.w === 2480 && info.h === 3508, `not A4 at 300 dpi: ${info.w}x${info.h}`);
     expect(info.phys === "pHYs" && info.ppm === 11811, "print size not set: " + JSON.stringify(info));
     await p.waitForSelector(".toast:has-text('Saved')");

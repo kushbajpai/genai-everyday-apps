@@ -177,9 +177,10 @@ test("AI-extracted assignments are sanitized to the known shape", () => {
 });
 
 test("each new practice sheet is different, and the same seed redraws the same sheet", () => {
-  for (const k of ["count", "trace", "pattern"]) {
-    const sheets = new Set(["a", "b", "c", "d", "e"].map((seed) => E.practiceSheet(k, seed, "Chiku")));
-    assert.equal(sheets.size, 5, k);
+  for (const k of ["count", "trace", "pattern", "colour"]) {
+    // Sheets vary from seed to seed (the app also retries so "Make a new one" always changes).
+    const sheets = new Set("abcdefghij".split("").map((seed) => E.practiceSheet(k, seed, "Chiku")));
+    assert.ok(sheets.size >= 9, k);
     assert.equal(E.practiceSheet(k, "a", "x"), E.practiceSheet(k, "a", "x"));
   }
 });
@@ -211,7 +212,7 @@ test("print resolution is written into the PNG correctly", () => {
 });
 
 test("practice sheets are valid SVG and escape the child's name", () => {
-  for (const k of ["count", "trace", "pattern"]) {
+  for (const k of ["count", "trace", "pattern", "colour"]) {
     const svg = E.practiceSheet(k, "seed", "<Chiku>");
     assert.ok(svg.startsWith("<svg") && svg.endsWith("</svg>"));
     assert.ok(svg.includes("&lt;Chiku&gt;") && !svg.includes("<Chiku>"));
@@ -325,4 +326,16 @@ test("practice sheets adapt to age and interests", () => {
   assert.ok(traced(E.practiceSpec("trace", "s", "Chiku", { months: 54 })));
   assert.ok(!traced(E.practiceSpec("trace", "s", "Chiku", { months: 36 })));
   assert.ok(E.practiceSheet("trace", "s", "<b>", { months: 60 }).includes("&lt;b&gt;"));
+});
+
+test("colouring pages follow the level: one big picture, four named pictures, or a colour key", () => {
+  const pics = (spec) => spec.items.filter((i) => i.t !== "text").length;
+  const starter = E.practiceSpec("colour", "s", "Chiku", { level: 1, interests: ["animals"] });
+  assert.ok(starter.items.some((i) => i.width === 7), "thick lines for starters");
+  const growing = E.practiceSpec("colour", "s", "Chiku", { level: 2, interests: ["vehicles"] });
+  for (const w of ["car", "boat", "rocket"]) assert.ok(growing.items.some((i) => i.t === "text" && i.text === w), "named " + w);
+  const ready = E.practiceSpec("colour", "s", "Chiku", { level: 3, interests: [] });
+  assert.equal(ready.items.filter((i) => i.t === "text" && /^= (red|yellow|blue|green|orange|pink)$/.test(i.text)).length, 3, "three-colour key");
+  assert.ok(pics(ready) > pics(growing) && pics(growing) > pics(starter));
+  assert.ok(E.practiceSheet("colour", "s", "", { level: 1 }).includes("Colour the "));
 });
