@@ -1,0 +1,3 @@
+{"id": "m99", "number": 99, "slug": "m99_demo", "title": "Demo Module", "tier": 1, "tier_name": "Foundations",
+ "summary": "Fixture module for app tests.", "learning_objectives": ["Understand RRF"], "prerequisites": [], "estimated_hours": 1,
+ "run_tests": ""}

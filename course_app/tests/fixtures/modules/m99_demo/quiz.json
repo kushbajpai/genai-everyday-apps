@@ -1,0 +1,9 @@
+{"module": "m99", "questions": [
+ {"id": "m99-q1", "lesson": "01_theory", "topic": "Reciprocal Rank Fusion", "type": "mcq",
+  "question": "What does k do in RRF?", "options": ["Nothing", "Dampens top ranks", "Sets top-k", "Normalises vectors"],
+  "answer": 1, "explanation": "k flattens the 1/(k+rank) curve."},
+ {"id": "m99-q2", "lesson": "01_theory", "topic": "Cosine Similarity", "type": "open",
+  "question": "Why normalise vectors at index time?", "reference_answer": "So cosine becomes a dot product and is cheap.",
+  "rubric": ["cosine equals dot product after normalisation", "normalise once at index time saves compute"]},
+ {"id": "m99-bad", "lesson": "01_theory", "topic": "X", "type": "mcq", "question": "?", "options": ["a"], "answer": 5, "explanation": ""}
+]}

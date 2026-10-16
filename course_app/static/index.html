@@ -1,0 +1,64 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>GenAI Agent Systems Course</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;600&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.9.0/styles/github-dark.min.css">
+  <link rel="stylesheet" href="/static/styles.css">
+</head>
+<body>
+  <header class="topbar">
+    <button class="icon-btn only-mobile" id="nav-toggle" aria-label="Toggle course navigation">☰</button>
+    <a href="#/" class="brand">
+      <span class="brand-mark">◆</span>
+      <span class="brand-text">Full-Stack GenAI &amp; Autonomous Agents</span>
+    </a>
+    <div class="topbar-right">
+      <div class="progress-pill" title="Topics marked as understood">
+        <div class="progress-track"><div class="progress-fill" id="progress-fill"></div></div>
+        <span id="progress-label">0%</span>
+      </div>
+      <span class="badge" id="tutor-badge">tutor…</span>
+    </div>
+  </header>
+
+  <div class="layout">
+    <nav class="sidebar" id="sidebar" aria-label="Course outline"></nav>
+    <main class="content" id="content" tabindex="-1"></main>
+    <aside class="panel" id="panel" aria-label="Tutor and quiz" hidden>
+      <div class="panel-head">
+        <div class="panel-tabs" role="tablist">
+          <button role="tab" data-tab="ask" class="tab active">💬 Ask the tutor</button>
+          <button role="tab" data-tab="quiz" class="tab">🧠 Reinforce</button>
+        </div>
+        <button class="icon-btn" id="panel-close" aria-label="Close panel">✕</button>
+      </div>
+      <div class="panel-context" id="panel-context"></div>
+
+      <section class="panel-body" id="tab-ask">
+        <div class="chat" id="chat"></div>
+        <div class="suggestions" id="suggestions"></div>
+        <form class="composer" id="ask-form">
+          <textarea id="ask-input" rows="3" placeholder="Ask a doubt about this topic… (Enter to send, Shift+Enter for newline)" required></textarea>
+          <div class="composer-row">
+            <button type="button" class="ghost" id="chat-clear">Clear chat</button>
+            <button type="submit" class="primary" id="ask-send">Ask</button>
+          </div>
+        </form>
+      </section>
+
+      <section class="panel-body" id="tab-quiz" hidden>
+        <div id="quiz"></div>
+      </section>
+    </aside>
+  </div>
+
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/marked/12.0.2/marked.min.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/dompurify/3.1.6/purify.min.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.9.0/highlight.min.js"></script>
+  <script src="/static/app.js"></script>
+</body>
+</html>
