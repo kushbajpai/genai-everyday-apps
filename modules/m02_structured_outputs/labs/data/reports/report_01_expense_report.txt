@@ -1,0 +1,21 @@
+EXPENSE REPORT  EXP-2025-Q1-0042
+Employee: Jordan Lee (Sales, EMEA)          Currency: USD
+Reporting period: 2025-01-01 to 2025-03-31  Prepared: 2025-04-03
+
+TRAVEL
+  2025-01-14  Flight SFO-LHR (economy plus)          1,240.60
+  2025-01-15  Hotel, London, 3 nights                   687.00
+  2025-01-17  Taxi to client site                        54.25
+  Travel total                                        1,981.85
+
+MEALS
+  2025-01-16  Client dinner (4 attendees)               212.40
+  2025-02-20  Team lunch                                 86.75
+  Meals total                                           299.15
+
+SOFTWARE
+  2025-03-01  Notion seat                                10.00
+  2025-03-02  Figma seat refund                         -15.00
+  Software total                                         -5.00
+
+TOTAL CLAIMED                                         2,276.00

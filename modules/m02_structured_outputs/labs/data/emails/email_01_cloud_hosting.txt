@@ -1,0 +1,24 @@
+From: billing@acmecloudhosting.com
+To: ap@northwindtraders.com
+Subject: Your Acme Cloud Hosting invoice INV-2025-0413 is ready
+Date: Wed, 2 Apr 2025 09:14:03 -0500
+
+Hi Northwind Traders team,
+
+Thanks for hosting with us! Your invoice for April is attached and summarized below.
+
+Invoice #: INV-2025-0413
+Invoice date: April 2, 2025
+Terms: Net 30
+
+  Dedicated server (m5.xlarge), monthly      2 x $349.00     $698.00
+  Managed backup - 500 GB                    1 x  $79.99      $79.99
+  One-time setup fee (non-taxable)           1 x $150.00     $150.00
+
+  Subtotal                                                   $927.99
+  Sales tax (8.25% on taxable items)                          $64.18
+  TOTAL DUE                                                  $992.17
+
+Pay online at the billing portal. Questions? Just reply to this email.
+
+-- Acme Cloud Hosting, Austin TX

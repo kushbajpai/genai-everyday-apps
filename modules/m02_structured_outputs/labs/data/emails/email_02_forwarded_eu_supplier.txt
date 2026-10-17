@@ -1,0 +1,32 @@
+From: Lars Becker <l.becker@northwind-eu.example>
+To: ap@northwindtraders.com
+Subject: Fwd: Rechnung RE-88231 // CNC parts
+Date: Fri, 7 Mar 2025 16:40:11 +0100
+
+Can someone in AP book this? Goods arrived Tuesday, all fine. Thx, Lars
+
+---------- Forwarded message ---------
+From: Buchhaltung <rechnung@mueller-praezision.example>
+Date: Mon, 3 Mar 2025 at 11:02
+Subject: Rechnung RE-88231
+
+Sehr geehrte Damen und Herren,
+
+anbei unsere Rechnung / please find our invoice below.
+
+Rechnungsnummer: RE-88231
+Rechnungsdatum: 03.03.2025
+Kunde: Northwind Traders Europe B.V.
+Zahlungsziel: 14 Tage netto (due 14 days from invoice date)
+
+Pos  Bezeichnung                    Menge   Einzelpreis   Gesamt
+1    CNC-Frästeile Typ A            120     8,45 €        1.014,00 €
+2    Eloxierung (anodising)         120     1,20 €          144,00 €
+3    Expressversand (shipping)        1    45,00 €           45,00 €
+
+Nettobetrag                                              1.203,00 €
+zzgl. 19 % MwSt.                                           228,57 €
+Rechnungsbetrag                                          1.431,57 €
+
+Mit freundlichen Grüßen
+Müller Präzisionstechnik GmbH

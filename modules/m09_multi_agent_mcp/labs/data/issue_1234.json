@@ -1,0 +1,11 @@
+{
+  "source": "github",
+  "number": 1234,
+  "title": "Dashboard 500s for regions with no orders this week",
+  "labels": [
+    "bug",
+    "dashboard",
+    "p1"
+  ],
+  "body": "Opening the regional dashboard for LATAM (no orders since Monday) returns HTTP 500.\n\nSentry event:\n\n```\nTraceback (most recent call last):\n  File \"/srv/app/.venv/lib/python3.13/site-packages/flask/app.py\", line 1511, in wsgi_app\n    response = self.full_dispatch_request()\n  File \"/srv/app/dashboard/views.py\", line 42, in region_tile\n    return jsonify(region_summary(region, orders))\n  File \"/srv/app/inventory/reports.py\", line 19, in region_summary\n    \"aov\": average_order_value(orders),\n  File \"/srv/app/inventory/pricing.py\", line 30, in average_order_value\n    return round(sum(totals) / len(totals), 2)\nZeroDivisionError: division by zero\n```\n\nExpected: the tile renders with 0 orders and an AOV of 0.0."
+}

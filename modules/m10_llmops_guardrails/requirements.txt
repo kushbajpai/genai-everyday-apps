@@ -1,0 +1,7 @@
+anthropic>=1.0
+pydantic>=2.7
+opentelemetry-api>=1.27
+opentelemetry-sdk>=1.27
+pytest>=8
+# Optional, only for exporting traces to Langfuse / any OTLP backend:
+# opentelemetry-exporter-otlp-proto-http>=1.27

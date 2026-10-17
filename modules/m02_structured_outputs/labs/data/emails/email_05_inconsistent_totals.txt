@@ -1,0 +1,17 @@
+From: invoices@harborfreightlogistics.example
+To: ap@northwindtraders.com
+Subject: HFL-7781 drayage invoice
+Date: Thu, 10 Apr 2025 12:30:00 -0700
+
+Invoice HFL-7781 / Harbor Freight Logistics LLC / Invoice date 2025-04-10 / Payment due 2025-05-10
+Customer: Northwind Traders
+
+Container drayage, Port of Oakland -> Fremont DC    2 @ $650.00    $1,300.00
+Chassis rental (3 days)                             3 @ $45.00       $135.00
+Fuel surcharge                                      1 @ $87.30        $87.30
+
+Subtotal: $1,522.30
+Tax: $0.00 (transportation services exempt)
+TOTAL: $1,552.30
+
+Remit to: Harbor Freight Logistics LLC, PO Box 4410, Oakland CA

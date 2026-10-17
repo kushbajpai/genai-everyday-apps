@@ -1,0 +1,14 @@
+reimbursement claim -- Sam Ortiz -- claim no. RC-3391 -- Feb 2025
+(typed from a photographed paper form; some fields hard to read)
+
+conference: DevCon Berlin
+ reg fee  02/10   EUR?? no, billed in USD 899.00
+ train    02/11   112.40
+ hotel    02/11-02/13  2 nights 398.00
+ subtotal conference ~ 1409.40
+
+misc
+ adapter cable 02/12   24.99
+ subtotal misc 24.99
+
+total requested: 1434.39 USD   prepared 2/28/2025   period: February 2025

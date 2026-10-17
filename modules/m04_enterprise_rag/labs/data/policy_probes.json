@@ -1,0 +1,102 @@
+{
+  "document": "aldermoor_travel_expense_policy.md",
+  "description": "Retrieval probes. A probe is a HIT at k if at least one of the top-k chunks contains every 'must_contain' string (case- and whitespace-insensitive). The strings are chosen so that a chunk only satisfies the probe if it carries the answer AND the context needed to interpret it (table header, footnote qualification).",
+  "probes": [
+    {
+      "id": "table-lodging-g7",
+      "category": "table",
+      "question": "What is the nightly lodging cap for a G7-G9 employee in a Tier 1 city such as London?",
+      "must_contain": ["Lodging cap G7-G9", "| Tier 1 | New York, London", "$325"]
+    },
+    {
+      "id": "table-mi-tier3",
+      "category": "table",
+      "question": "How much is the daily meals and incidentals allowance in a Tier 3 city like Osaka?",
+      "must_contain": ["Meals & incidentals", "| Tier 3 | Austin, Lyon, Osaka", "$70"]
+    },
+    {
+      "id": "table-lodging-g10-tier2",
+      "category": "table",
+      "question": "What lodging cap applies to Grade 10+ staff staying in Singapore?",
+      "must_contain": ["Lodging cap G10+", "Singapore", "$340"]
+    },
+    {
+      "id": "html-mileage-electric",
+      "category": "table",
+      "question": "What is the mileage rate per km for an electric car?",
+      "must_contain": ["Rate per km", "Electric car", "$0.42"]
+    },
+    {
+      "id": "html-mileage-bicycle",
+      "category": "table",
+      "question": "What is the maximum per trip I can claim for cycling to a client site on an e-bike?",
+      "must_contain": ["Maximum per trip", "Bicycle or e-bike", "$60"]
+    },
+    {
+      "id": "table-approval-lodging",
+      "category": "table",
+      "question": "Who must approve a single lodging booking above $5,000?",
+      "must_contain": ["Approver", "Lodging (single booking) | Above $5,000 | Regional Finance Business Partner"]
+    },
+    {
+      "id": "table-approval-conference",
+      "category": "table",
+      "question": "What approval is needed for conference registration above $2,500?",
+      "must_contain": ["Approver", "Conference registration | Above $2,500 | Department head and Learning & Development"]
+    },
+    {
+      "id": "fn-medical-business",
+      "category": "footnote",
+      "question": "Can I fly business class on a 4 hour flight if I have a documented medical need?",
+      "must_contain": ["scheduled duration under 6 hours", "documented medical need"]
+    },
+    {
+      "id": "fn-alcohol-mi",
+      "category": "footnote",
+      "question": "Does the $95 Tier 1 meals and incidentals allowance cover alcoholic beverages?",
+      "must_contain": ["$95", "excludes alcoholic beverages"]
+    },
+    {
+      "id": "fn-first-day",
+      "category": "footnote",
+      "question": "Is the meals and incidentals allowance paid in full on the first day of travel?",
+      "must_contain": ["Meals & incidentals", "first and last day of travel"]
+    },
+    {
+      "id": "fn-extended-tier1",
+      "category": "footnote",
+      "question": "Does the 15 percent extended stay lodging reduction apply in Tier 1 cities?",
+      "must_contain": ["over 14 consecutive nights", "does not apply to Tier 1 cities"]
+    },
+    {
+      "id": "fn-einvoice",
+      "category": "footnote",
+      "question": "Do I need an itemised receipt for a $40 taxi in a country where electronic invoicing is mandatory?",
+      "must_contain": ["every expense above $25", "e-invoice reference number"]
+    },
+    {
+      "id": "fn-entertainment-alcohol",
+      "category": "footnote",
+      "question": "How much of a client entertainment bill can be alcohol?",
+      "must_contain": ["$150 per person", "30 percent of the total bill"]
+    },
+    {
+      "id": "prose-submission",
+      "category": "prose",
+      "question": "How many days after a trip do I have to submit my expense report in ExpenseHub?",
+      "must_contain": ["within 30 days of the end of the trip"]
+    },
+    {
+      "id": "prose-missing-receipt",
+      "category": "prose",
+      "question": "How many missing-receipt declarations can I file per calendar year?",
+      "must_contain": ["no more than twice per calendar year"]
+    },
+    {
+      "id": "prose-cash",
+      "category": "prose",
+      "question": "What is the cash withdrawal limit on the corporate card per trip?",
+      "must_contain": ["Cash withdrawals are limited to $300 per trip"]
+    }
+  ]
+}

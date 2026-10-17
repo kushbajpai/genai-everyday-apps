@@ -1,0 +1,17 @@
+Northwind Traders -- Facilities Dept.
+Q2 2025 cost statement (April 1 - June 30, 2025), all figures USD
+prepared July 5th, 2025 by R. Okafor   ref: FAC-Q2-2025
+
+Utilities
+ Electricity, April ........ posted Apr 30th ..... 3,412.18
+ Electricity, May .......... posted May 31st ..... 3,198.44
+ Water, Q2 ................. posted Jun 30th ....... 842.10
+ = Utilities 7,452.72
+
+Maintenance
+ HVAC service contract ..... posted May 12th ..... 1,850.00
+ Elevator inspection ....... posted Jun 3rd ........ 600.00
+ Warranty credit (vendor) .. posted Jun 15th ...... (250.00)
+ = Maintenance 2,200.00
+
+QUARTER TOTAL 9,652.72
