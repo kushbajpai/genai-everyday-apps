@@ -1,0 +1,731 @@
+<title>Applied Agentic AI</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@100..125,500..800&family=Source+Serif+4:ital,opsz,wght@0,8..60,400..600;1,8..60,400&family=JetBrains+Mono:wght@400;600&display=swap" rel="stylesheet">
+<style>
+/* Layout: lab-notebook reader. Course rail | lesson column (~68ch) | tutor & drill drawer. */
+:root {
+  --paper: #eef1ef;
+  --sheet: #fbfcfb;
+  --sunk: #e3e8e5;
+  --ink: #15201e;
+  --ink-soft: #55635f;
+  --rule: #cfd7d3;
+  --signal: #0b6e6c;
+  --signal-soft: #d5ebe8;
+  --amber: #a15c07;
+  --amber-soft: #f6ead6;
+  --good: #1d7a3e;
+  --good-soft: #dff1e4;
+  --bad: #b3261e;
+  --bad-soft: #f8e1df;
+  --code: #111a19;
+  --code-ink: #dbe6e3;
+  --tok-k: #7fd1c8;
+  --tok-s: #e7c48a;
+  --tok-c: #7c8f8a;
+  --tok-n: #f0a27a;
+  --tok-f: #a7c7f2;
+  --display: "Archivo", "Helvetica Neue", Arial, sans-serif;
+  --body: "Source Serif 4", Georgia, "Times New Roman", serif;
+  --mono: "JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  --radius: 6px;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --paper: #0f1514; --sheet: #151d1c; --sunk: #1c2624; --ink: #e4ebe8; --ink-soft: #9aaaa5;
+    --rule: #2a3633; --signal: #5cc8bf; --signal-soft: #173431; --amber: #e8a64c; --amber-soft: #33270f;
+    --good: #6fd08f; --good-soft: #15301f; --bad: #f08a83; --bad-soft: #361a18; --code: #0a0f0e; --code-ink: #d6e2de;
+    color-scheme: dark;
+  }
+}
+:root[data-theme="dark"] {
+  --paper: #0f1514; --sheet: #151d1c; --sunk: #1c2624; --ink: #e4ebe8; --ink-soft: #9aaaa5;
+  --rule: #2a3633; --signal: #5cc8bf; --signal-soft: #173431; --amber: #e8a64c; --amber-soft: #33270f;
+  --good: #6fd08f; --good-soft: #15301f; --bad: #f08a83; --bad-soft: #361a18; --code: #0a0f0e; --code-ink: #d6e2de;
+  color-scheme: dark;
+}
+
+* { box-sizing: border-box; }
+html, body { height: 100%; }
+body { background: var(--paper); color: var(--ink); font: 17px/1.62 var(--body); }
+button, input, textarea { font: inherit; color: inherit; }
+button { cursor: pointer; }
+:focus-visible { outline: 2px solid var(--signal); outline-offset: 2px; }
+a { color: var(--signal); }
+
+.app { display: grid; grid-template-columns: 290px minmax(0, 1fr) auto; height: 100%; }
+
+/* ---------- rail ---------- */
+.rail {
+  overflow-y: auto; background: var(--sheet); border-right: 1px solid var(--rule);
+  padding-block: 20px 48px; padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: 14px;
+  font-family: var(--display);
+}
+.brand { display: grid; gap: 2px; text-decoration: none; color: var(--ink); margin-bottom: 18px; }
+.brand b { font-size: 21px; font-weight: 800; font-stretch: 112%; letter-spacing: -0.01em; line-height: 1.1; }
+.brand span { font: 12px/1.4 var(--mono); color: var(--ink-soft); }
+.meter { display: grid; gap: 6px; padding: 12px; background: var(--sunk); border-radius: var(--radius); margin-bottom: 18px; }
+.meter-row { display: flex; justify-content: space-between; font-size: 12.5px; color: var(--ink-soft); font-variant-numeric: tabular-nums; }
+.meter-track { height: 5px; background: var(--rule); border-radius: 9px; overflow: hidden; }
+.meter-fill { height: 100%; width: 0; background: var(--signal); transition: width .3s; }
+.tier { font: 600 11px/1.3 var(--mono); letter-spacing: .08em; text-transform: uppercase; color: var(--ink-soft); margin: 18px 0 6px; }
+.mod { display: block; width: 100%; text-align: left; background: none; border: 0; padding: 7px 8px; border-radius: var(--radius); display: grid; grid-template-columns: 30px 1fr; gap: 6px; color: var(--ink); }
+.mod:hover { background: var(--sunk); }
+.mod.on { background: var(--signal-soft); }
+.mod .n { font: 600 12px/1.6 var(--mono); color: var(--signal); }
+.mod .t { font-size: 14px; font-weight: 600; line-height: 1.32; }
+.mod .p { grid-column: 2; height: 3px; background: var(--rule); border-radius: 3px; overflow: hidden; margin-top: 4px; }
+.mod .p i { display: block; height: 100%; background: var(--good); }
+.lessons { list-style: none; margin: 2px 0 8px 38px; padding: 0; display: grid; gap: 1px; }
+.lessons a { display: flex; justify-content: space-between; gap: 6px; font-size: 13.5px; color: var(--ink-soft); text-decoration: none; padding: 3px 8px; border-radius: 4px; }
+.lessons a:hover { color: var(--ink); background: var(--sunk); }
+.lessons a.on { color: var(--signal); font-weight: 700; }
+.lessons .ok { color: var(--good); }
+
+/* ---------- reader ---------- */
+.reader { overflow-y: auto; min-width: 0; }
+.reader-inner { max-width: 820px; margin: 0 auto; padding-block: 28px 140px; padding-left: max(20px, env(safe-area-inset-left, 0px)); padding-right: max(20px, env(safe-area-inset-right, 0px)); }
+.topbar-mobile { display: none; }
+.eyebrow { font: 600 12px/1.4 var(--mono); letter-spacing: .06em; text-transform: uppercase; color: var(--signal); }
+h1.title { font-family: var(--display); font-weight: 800; font-stretch: 108%; font-size: clamp(28px, 4vw, 40px); line-height: 1.08; letter-spacing: -0.015em; margin: 8px 0 18px; text-wrap: balance; }
+.tabs { display: flex; flex-wrap: wrap; gap: 4px; border-bottom: 1px solid var(--rule); margin-bottom: 26px; font-family: var(--display); }
+.tabs a { padding: 8px 12px; font-size: 14px; font-weight: 600; text-decoration: none; color: var(--ink-soft); border-bottom: 2px solid transparent; margin-bottom: -1px; }
+.tabs a.on { color: var(--ink); border-bottom-color: var(--signal); }
+.tabs .num { font: 600 11px var(--mono); color: var(--signal); margin-right: 6px; }
+.objectives { border: 1px solid var(--rule); border-radius: var(--radius); padding: 14px 18px; margin-bottom: 26px; background: var(--sheet); }
+.objectives h2 { font: 600 11.5px/1.4 var(--mono); letter-spacing: .08em; text-transform: uppercase; color: var(--ink-soft); margin: 0 0 6px; }
+.objectives ul { margin: 0; padding-left: 20px; font-size: 15.5px; }
+
+.topic { border-top: 1px solid var(--rule); padding-top: 22px; margin-top: 30px; }
+.topic-head { display: flex; flex-wrap: wrap; align-items: flex-start; gap: 10px 16px; }
+.topic-head h2 { flex: 1 1 320px; margin: 0; font-family: var(--display); font-weight: 750; font-stretch: 104%; font-size: 23px; line-height: 1.22; text-wrap: balance; }
+.topic.done .topic-head h2::before { content: "✓ "; color: var(--good); }
+.actions { display: flex; gap: 6px; flex-wrap: wrap; align-items: center; }
+.chip { font: 600 12.5px/1 var(--display); padding: 8px 11px; border-radius: 99px; border: 1px solid var(--rule); background: var(--sheet); color: var(--ink); display: inline-flex; gap: 6px; align-items: center; }
+.chip:hover { border-color: var(--signal); }
+.chip.ask { background: var(--signal); border-color: var(--signal); color: var(--sheet); }
+.chip.chip-drill { border-color: var(--amber); color: var(--amber); }
+.chip.on { background: var(--good-soft); color: var(--good); border-color: transparent; }
+.chip .ct { font: 600 11px var(--mono); opacity: .75; }
+
+.md { overflow-wrap: anywhere; }
+.md h3 { font-family: var(--display); font-weight: 700; font-size: 18px; margin: 26px 0 8px; }
+.md h4 { font-family: var(--display); font-weight: 700; font-size: 16px; margin: 20px 0 6px; }
+.md p, .md li { max-width: 68ch; }
+.md code { font-family: var(--mono); font-size: .84em; }
+.md :not(pre) > code { background: var(--sunk); padding: 1px 5px; border-radius: 4px; }
+.md pre { position: relative; background: var(--code); color: var(--code-ink); border-radius: var(--radius); padding: 14px 16px; overflow-x: auto; font: 13px/1.55 var(--mono); }
+.md pre code { font-size: inherit; }
+.md table { display: block; overflow-x: auto; border-collapse: collapse; font-size: 14.5px; margin: 14px 0; }
+.md th, .md td { border: 1px solid var(--rule); padding: 6px 10px; text-align: left; vertical-align: top; }
+.md th { background: var(--sunk); font-family: var(--display); font-size: 13.5px; }
+.md blockquote { margin: 14px 0; padding: 6px 16px; border-left: 3px solid var(--amber); background: var(--amber-soft); border-radius: 0 var(--radius) var(--radius) 0; }
+.copy { position: absolute; top: 8px; right: 8px; font: 11px var(--mono); padding: 3px 8px; border-radius: 4px; border: 1px solid #2e3b39; background: #1a2422; color: #b6c4c0; opacity: 0; transition: opacity .15s; }
+.md pre:hover .copy, .copy:focus-visible { opacity: 1; }
+.hljs-keyword, .hljs-built_in, .hljs-literal, .hljs-type { color: var(--tok-k); }
+.hljs-string, .hljs-regexp, .hljs-attr { color: var(--tok-s); }
+.hljs-comment, .hljs-quote, .hljs-meta { color: var(--tok-c); font-style: italic; }
+.hljs-number, .hljs-symbol { color: var(--tok-n); }
+.hljs-title, .hljs-function, .hljs-title.function_, .hljs-title.class_, .hljs-params { color: var(--tok-f); }
+
+.pager { display: flex; justify-content: space-between; gap: 12px; margin-top: 48px; flex-wrap: wrap; }
+.pager a { font: 600 14px var(--display); text-decoration: none; color: var(--ink); border: 1px solid var(--rule); border-radius: var(--radius); padding: 10px 14px; background: var(--sheet); }
+.pager a:hover { border-color: var(--signal); }
+
+/* ---------- home ---------- */
+.hero { padding-block: 10px 6px; }
+.hero h1 { font-family: var(--display); font-weight: 800; font-stretch: 118%; font-size: clamp(32px, 5.4vw, 56px); line-height: 1.02; letter-spacing: -0.02em; margin: 6px 0 14px; text-wrap: balance; }
+.hero p { max-width: 64ch; color: var(--ink-soft); margin: 0; }
+.how { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 12px; margin: 26px 0 8px; }
+.how div { background: var(--sheet); border: 1px solid var(--rule); border-radius: var(--radius); padding: 12px 14px; font-size: 15px; }
+.how b { display: block; font: 700 14px var(--display); margin-bottom: 2px; }
+.path { margin-top: 30px; display: grid; gap: 26px; }
+.path h2 { font: 600 12px/1.4 var(--mono); letter-spacing: .08em; text-transform: uppercase; color: var(--ink-soft); margin: 0 0 10px; }
+.cards { display: grid; grid-template-columns: repeat(auto-fill, minmax(240px, 1fr)); gap: 12px; }
+.card { text-align: left; border: 1px solid var(--rule); background: var(--sheet); border-radius: var(--radius); padding: 14px 16px; display: grid; gap: 6px; align-content: start; color: var(--ink); }
+.card:hover { border-color: var(--signal); }
+.card .n { font: 600 12px var(--mono); color: var(--signal); }
+.card h3 { margin: 0; font: 700 16px/1.3 var(--display); }
+.card p { margin: 0; font-size: 14px; line-height: 1.5; color: var(--ink-soft); }
+.card .stat { display: flex; gap: 12px; font: 12px var(--mono); color: var(--ink-soft); font-variant-numeric: tabular-nums; margin-top: 4px; }
+.card .bar { height: 3px; background: var(--rule); border-radius: 3px; overflow: hidden; }
+.card .bar i { display: block; height: 100%; background: var(--good); }
+
+/* ---------- drawer ---------- */
+.drawer { width: 460px; background: var(--sheet); border-left: 1px solid var(--rule); display: flex; flex-direction: column; min-height: 0; font-size: 15.5px; }
+.drawer[hidden] { display: none !important; }
+.drawer-head { display: flex; align-items: center; gap: 4px; padding: 8px 10px 0 12px; border-bottom: 1px solid var(--rule); font-family: var(--display); }
+.dtab { background: none; border: 0; padding: 10px 12px; font-size: 14px; font-weight: 700; color: var(--ink-soft); border-bottom: 2px solid transparent; margin-bottom: -1px; }
+.dtab.on { color: var(--ink); border-bottom-color: var(--signal); }
+.dtab[data-tab="drill"].on { border-bottom-color: var(--amber); }
+.close { margin-left: auto; background: none; border: 0; font-size: 20px; color: var(--ink-soft); padding: 4px 10px; border-radius: 4px; }
+.close:hover { background: var(--sunk); color: var(--ink); }
+.context { padding: 10px 16px; background: var(--sunk); font: 12.5px/1.45 var(--mono); color: var(--ink-soft); }
+.context b { color: var(--ink); font-weight: 600; }
+.pane { flex: 1; min-height: 0; display: flex; flex-direction: column; }
+.pane[hidden] { display: none !important; }
+.chat { flex: 1; overflow-y: auto; padding: 14px 16px; display: flex; flex-direction: column; gap: 12px; }
+.msg { border-radius: 10px; padding: 10px 14px; }
+.msg.me { align-self: flex-end; max-width: 88%; background: var(--signal-soft); white-space: pre-wrap; }
+.msg.ai { background: var(--paper); border: 1px solid var(--rule); }
+.msg.ai .md p:first-child { margin-top: 0; }
+.msg.ai .md p:last-child { margin-bottom: 0; }
+.msg.err { background: var(--bad-soft); color: var(--bad); font-size: 14px; }
+.thinking { color: var(--ink-soft); font-style: italic; }
+.hint { color: var(--ink-soft); font-size: 14.5px; }
+.starters { display: flex; flex-wrap: wrap; gap: 6px; padding: 0 16px 10px; }
+.composer { border-top: 1px solid var(--rule); padding: 10px 12px 12px; padding-bottom: max(12px, env(safe-area-inset-bottom, 0px)); display: grid; gap: 8px; }
+textarea { width: 100%; resize: vertical; min-height: 74px; border: 1px solid var(--rule); border-radius: var(--radius); padding: 9px 11px; background: var(--paper); font: 15px/1.5 var(--body); }
+textarea:focus { border-color: var(--signal); outline: none; box-shadow: 0 0 0 3px var(--signal-soft); }
+.row { display: flex; justify-content: space-between; gap: 8px; flex-wrap: wrap; }
+.btn { font: 700 14px var(--display); border-radius: var(--radius); padding: 9px 16px; border: 1px solid var(--rule); background: var(--sheet); color: var(--ink); }
+.btn.primary { background: var(--signal); border-color: var(--signal); color: var(--sheet); }
+.btn.warm { background: var(--amber); border-color: var(--amber); color: var(--sheet); }
+.btn:disabled { opacity: .5; cursor: default; }
+.btn.ghost:hover { border-color: var(--ink-soft); }
+
+.drill-pane { overflow-y: auto; padding: 14px 16px 28px; display: grid; grid-template-columns: minmax(0, 1fr); gap: 12px; align-content: start; }
+.drill-meta { display: flex; justify-content: space-between; gap: 8px; flex-wrap: wrap; align-items: center; font: 12px var(--mono); color: var(--ink-soft); }
+.q { font-weight: 600; }
+.opts { display: grid; gap: 8px; }
+.opt { display: grid; grid-template-columns: 20px 1fr; gap: 8px; align-items: start; border: 1px solid var(--rule); border-radius: var(--radius); padding: 10px 12px; background: var(--paper); cursor: pointer; font-size: 15px; }
+.opt:hover { border-color: var(--amber); }
+.opt input { margin-top: 5px; accent-color: var(--amber); }
+.opt .md p { margin: 0; }
+.opt > * { min-width: 0; }
+.md .plain { white-space: pre-wrap; margin: 0 0 1em; }
+.opt.right { border-color: var(--good); background: var(--good-soft); }
+.opt.wrong { border-color: var(--bad); background: var(--bad-soft); }
+.verdict { border-radius: var(--radius); padding: 12px 14px; font-size: 15px; }
+.verdict.good { background: var(--good-soft); }
+.verdict.mid { background: var(--amber-soft); }
+.verdict.bad { background: var(--bad-soft); }
+.verdict h3 { margin: 0 0 4px; font: 700 15px var(--display); }
+.score { font: 700 13px var(--mono); }
+details summary { cursor: pointer; font-family: var(--display); font-weight: 600; font-size: 14px; }
+.badge-ai { font: 600 11px var(--mono); color: var(--amber); }
+.note { font-size: 13.5px; color: var(--ink-soft); }
+
+@media (prefers-reduced-motion: reduce) { * { transition: none !important; scroll-behavior: auto !important; } }
+@media (max-width: 1180px) {
+  .drawer { position: fixed; top: 0; right: 0; bottom: 0; width: min(460px, 100vw); z-index: 40; box-shadow: -10px 0 30px rgba(0,0,0,.18);
+    padding-top: env(safe-area-inset-top, 0px); padding-right: env(safe-area-inset-right, 0px); }
+}
+@media (max-width: 840px) {
+  .app { grid-template-columns: minmax(0, 1fr); }
+  .rail { position: fixed; top: 0; bottom: 0; left: 0; width: min(310px, 88vw); z-index: 30; transform: translateX(-102%); transition: transform .2s; box-shadow: 10px 0 30px rgba(0,0,0,.18); padding-top: max(20px, env(safe-area-inset-top, 0px)); }
+  .rail.open { transform: none; }
+  .topbar-mobile { display: flex; align-items: center; gap: 10px; position: sticky; top: env(safe-area-inset-top, 0px); z-index: 20; background: var(--paper); border-bottom: 1px solid var(--rule); padding-block: 8px; padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px)); font: 700 15px var(--display); }
+  .topbar-mobile button { background: none; border: 1px solid var(--rule); border-radius: var(--radius); padding: 4px 10px; }
+  body::before { content: ""; position: fixed; inset: 0 0 auto; height: env(safe-area-inset-top, 0px); z-index: 10; background: var(--paper); }
+  .reader-inner { padding-top: 18px; }
+  body { font-size: 16.5px; }
+}
+</style>
+
+<div class="app">
+  <nav class="rail" id="rail" aria-label="Course outline">
+    <a class="brand" href="#home"><b>Applied Agentic AI</b><span>10 modules · 3 tiers · tutor on every topic</span></a>
+    <div class="meter" aria-live="polite">
+      <div class="row meter-row"><span>Topics understood</span><span id="meter-count">0 / 0</span></div>
+      <div class="meter-track"><div class="meter-fill" id="meter-fill"></div></div>
+    </div>
+    <div id="outline"><p class="hint">Loading the syllabus…</p></div>
+  </nav>
+
+  <main class="reader" id="reader" tabindex="-1">
+    <div class="topbar-mobile"><button type="button" id="rail-toggle" aria-label="Open course outline">☰ Modules</button><span>Applied Agentic AI</span></div>
+    <div class="reader-inner" id="view"></div>
+  </main>
+
+  <aside class="drawer" id="drawer" aria-label="Tutor and drill" hidden>
+    <div class="drawer-head" role="tablist">
+      <button type="button" class="dtab on" data-tab="ask" role="tab">Ask the tutor</button>
+      <button type="button" class="dtab" data-tab="drill" role="tab">Drill</button>
+      <button type="button" class="close" id="drawer-close" aria-label="Close">×</button>
+    </div>
+    <div class="context" id="context"></div>
+    <section class="pane" id="pane-ask">
+      <div class="chat" id="chat" aria-live="polite"></div>
+      <div class="starters" id="starters"></div>
+      <form class="composer" id="ask-form">
+        <label class="note" for="ask-input" id="ask-label">Ask about this topic. Enter sends, Shift+Enter adds a line.</label>
+        <textarea id="ask-input" rows="3" placeholder="e.g. Why does RRF use 1/(k + rank) instead of raw scores?"></textarea>
+        <div class="row">
+          <button type="button" class="btn ghost" id="chat-clear">Clear chat</button>
+          <span class="row" style="gap:8px">
+            <button type="button" class="btn ghost" id="ask-stop" hidden>Stop</button>
+            <button type="submit" class="btn primary" id="ask-send">Ask</button>
+          </span>
+        </div>
+      </form>
+    </section>
+    <section class="pane" id="pane-drill" hidden>
+      <div class="drill-pane" id="drill"></div>
+    </section>
+  </aside>
+</div>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/marked/12.0.2/marked.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/dompurify/3.1.6/purify.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.9.0/highlight.min.js"></script>
+<script>
+(() => {
+  "use strict";
+  const $ = (s, r = document) => r.querySelector(s);
+  const h = (tag, attrs = {}, ...kids) => {
+    const n = document.createElement(tag);
+    for (const [k, v] of Object.entries(attrs)) {
+      if (k === "class") n.className = v;
+      else if (k.startsWith("on")) n.addEventListener(k.slice(2), v);
+      else if (v !== false && v != null) n.setAttribute(k, v === true ? "" : v);
+    }
+    for (const c of kids.flat()) if (c != null) n.append(c instanceof Node ? c : String(c));
+    return n;
+  };
+
+  // ---------------- per-viewer storage (best effort) ----------------
+  const KEY = "applied-agentic-ai:";
+  const load = (k, d) => { try { const v = localStorage.getItem(KEY + k); return v ? JSON.parse(v) : d; } catch { return d; } };
+  const save = (k, v) => { try { localStorage.setItem(KEY + k, JSON.stringify(v)); } catch { /* storage unavailable */ } };
+  const understood = new Set(load("understood", []));
+  const chats = load("chats", {});
+  const persistChats = () => {
+    const keys = Object.keys(chats);
+    keys.slice(0, Math.max(0, keys.length - 25)).forEach((k) => delete chats[k]);
+    for (const k of Object.keys(chats)) chats[k] = chats[k].slice(-24);
+    save("chats", chats);
+  };
+
+  // ---------------- markdown ----------------
+  function md(text) {
+    const box = h("div", { class: "md" });
+    if (!window.marked) { box.append(h("div", { class: "plain" }, text)); return box; }
+    const html = window.marked.parse(text || "", { gfm: true });
+    box.innerHTML = window.DOMPurify ? window.DOMPurify.sanitize(html) : html;
+    box.querySelectorAll("pre code").forEach((code) => {
+      if (window.hljs && !/language-(text|plaintext)/.test(code.className)) { try { window.hljs.highlightElement(code); } catch { /* unknown lang */ } }
+      const btn = h("button", { type: "button", class: "copy" }, "copy");
+      btn.addEventListener("click", async () => {
+        try { await navigator.clipboard.writeText(code.innerText); btn.textContent = "copied"; }
+        catch { const r = document.createRange(); r.selectNodeContents(code); const s = getSelection(); s.removeAllRanges(); s.addRange(r); btn.textContent = "selected"; }
+        setTimeout(() => (btn.textContent = "copy"), 1500);
+      });
+      code.parentElement.append(btn);
+    });
+    box.querySelectorAll("a[href^='http']").forEach((a) => { a.target = "_blank"; a.rel = "noopener"; });
+    return box;
+  }
+
+  // ---------------- data ----------------
+  const state = { course: null, modules: new Map(), mod: null, lesson: null, ctx: null };
+  async function getJSON(path) {
+    const r = await fetch(path);
+    if (!r.ok) throw new Error(`${path}: HTTP ${r.status}`);
+    return r.json();
+  }
+  async function getModule(id) {
+    if (!state.modules.has(id)) state.modules.set(id, getJSON(`data/${id}.json`));
+    return state.modules.get(id);
+  }
+  const allModules = () => state.course.tiers.flatMap((t) => t.modules);
+  const tkey = (m, l, t) => `${m}/${l}/${t}`;
+  const totalTopics = () => allModules().reduce((n, m) => n + m.lessons.reduce((k, l) => k + l.topics.length, 0), 0);
+  function modProgress(m) {
+    let total = 0, done = 0;
+    for (const l of m.lessons) for (const t of l.topics) { total++; if (understood.has(tkey(m.id, l.key, t.id))) done++; }
+    return { total, done, pct: total ? (100 * done) / total : 0 };
+  }
+
+  // ---------------- sample (Claude) ----------------
+  let samplePromise = null;
+  const getSample = () => (samplePromise ??= (window.claude?.use ? window.claude.use("sample").catch(() => null) : Promise.resolve(null)));
+  let aiBlocked = null; // set once a call reports the feature is unavailable for this view
+  const HIDE = new Set(["not_granted", "sampling_disabled", "not_declared", "capability_disabled", "capability_removed"]);
+  function errorCopy(code) {
+    switch (code) {
+      case "rate_limited": return "Claude is busy or you've hit a usage limit. Wait a moment, then ask again.";
+      case "session_expired": return "Your claude.ai session expired. Sign in again, then retry.";
+      case "refused": return "Claude declined this question. Try rephrasing it.";
+      case "prompt_too_large": return "That conversation got too long. Clear the chat and ask again.";
+      case "invalid_json": return "Claude's reply couldn't be read as a question. Try again.";
+      case "empty_completion": return "Claude returned an empty answer. Try a more specific question.";
+      default: return "Claude couldn't answer just now. Try again in a moment.";
+    }
+  }
+  function markBlocked(code) { if (HIDE.has(code)) { aiBlocked = code; renderAIAvailability(); } }
+
+  // ---------------- outline ----------------
+  function renderOutline() {
+    const box = $("#outline");
+    box.replaceChildren();
+    for (const tier of state.course.tiers) {
+      box.append(h("div", { class: "tier" }, `Tier ${tier.tier} · ${tier.name}`));
+      for (const m of tier.modules) {
+        const on = state.mod === m.id;
+        const p = modProgress(m);
+        box.append(h("button", { type: "button", class: `mod${on ? " on" : ""}`, onclick: () => go(m.id, m.lessons[0].key) },
+          h("span", { class: "n" }, String(m.number).padStart(2, "0")),
+          h("span", { class: "t" }, m.title),
+          h("span", { class: "p", "aria-hidden": "true" }, h("i", { style: `width:${p.pct}%` }))));
+        if (on) {
+          box.append(h("ul", { class: "lessons" }, m.lessons.map((l) => {
+            const done = l.topics.length && l.topics.every((t) => understood.has(tkey(m.id, l.key, t.id)));
+            return h("li", {}, h("a", { href: `#${m.id}.${l.key}`, class: state.lesson === l.key ? "on" : "" },
+              h("span", {}, l.label), done ? h("span", { class: "ok" }, "✓") : null));
+          })));
+        }
+      }
+    }
+    const total = totalTopics();
+    $("#meter-count").textContent = `${understood.size} / ${total}`;
+    $("#meter-fill").style.width = `${total ? Math.min(100, (100 * understood.size) / total) : 0}%`;
+  }
+
+  // ---------------- views ----------------
+  function renderHome() {
+    state.mod = state.lesson = null;
+    renderOutline();
+    const v = $("#view");
+    v.replaceChildren(
+      h("section", { class: "hero" },
+        h("div", { class: "eyebrow" }, "Course · for senior engineers moving into AI"),
+        h("h1", {}, "Full-Stack Generative AI & Autonomous Agent Systems"),
+        h("p", {}, "From token mechanics to production multi-agent systems. Each module has a deep-dive, a production code walkthrough, a hands-on lab, a capstone assignment and a benchmark solution with its test harness.")),
+      h("div", { class: "how" },
+        h("div", {}, h("b", {}, "Ask on any topic"), "Every section has an Ask button. Claude answers using that section as context and keeps the thread per topic."),
+        h("div", {}, h("b", {}, "Drill to reinforce"), "Curated questions per topic, fresh ones written by Claude on demand, and graded written answers."),
+        h("div", {}, h("b", {}, "Track what's solid"), "Mark topics understood. Progress stays in this browser.")));
+    const path = h("div", { class: "path" });
+    for (const tier of state.course.tiers) {
+      path.append(h("section", {}, h("h2", {}, `Tier ${tier.tier} — ${tier.name}`),
+        h("div", { class: "cards" }, tier.modules.map((m) => {
+          const p = modProgress(m);
+          return h("button", { type: "button", class: "card", onclick: () => go(m.id, m.lessons[0].key) },
+            h("span", { class: "n" }, `MODULE ${String(m.number).padStart(2, "0")}`),
+            h("h3", {}, m.title),
+            h("p", {}, m.summary),
+            h("div", { class: "bar", title: `${p.done} of ${p.total} topics understood` }, h("i", { style: `width:${p.pct}%` })),
+            h("div", { class: "stat" }, h("span", {}, `${p.total} topics`), h("span", {}, `${m.quiz_count} questions`), m.estimated_hours ? h("span", {}, `~${m.estimated_hours} h`) : null));
+        }))));
+    }
+    v.append(path);
+    $("#reader").scrollTop = 0;
+  }
+
+  async function renderLesson(modId, lessonKey) {
+    const m = allModules().find((x) => x.id === modId);
+    if (!m) return renderHome();
+    if (!m.lessons.some((l) => l.key === lessonKey)) lessonKey = m.lessons[0].key;
+    state.mod = modId; state.lesson = lessonKey;
+    renderOutline();
+    const v = $("#view");
+    v.replaceChildren(h("p", { class: "hint" }, "Loading lesson…"));
+    let data;
+    try { data = await getModule(modId); }
+    catch (e) { v.replaceChildren(h("p", { class: "hint" }, `This module didn't load (${e.message}). Reload the page to try again.`)); return; }
+    if (state.mod !== modId || state.lesson !== lessonKey) return;
+    const lesson = data.lessons.find((l) => l.key === lessonKey);
+    const qCount = {};
+    for (const q of data.quiz) if (q.lesson === lessonKey) qCount[q.topic_id] = (qCount[q.topic_id] || 0) + 1;
+
+    v.replaceChildren(
+      h("div", { class: "eyebrow" }, `Module ${String(m.number).padStart(2, "0")} · ${m.title}`),
+      h("h1", { class: "title" }, lesson.title),
+      h("nav", { class: "tabs", "aria-label": "Lessons in this module" }, m.lessons.map((l, i) =>
+        h("a", { href: `#${modId}.${l.key}`, class: l.key === lessonKey ? "on" : "" }, h("span", { class: "num" }, `0${i + 1}`), l.label))));
+    if (lessonKey === m.lessons[0].key && data.meta.learning_objectives?.length) {
+      v.append(h("section", { class: "objectives" }, h("h2", {}, "You will be able to"),
+        h("ul", {}, data.meta.learning_objectives.map((o) => h("li", {}, o)))));
+    }
+    if (lesson.intro) v.append(md(lesson.intro));
+    for (const t of lesson.topics) {
+      const key = tkey(modId, lessonKey, t.id);
+      const ctx = { modId, modNumber: m.number, modTitle: m.title, lessonKey, lessonTitle: lesson.title, topicId: t.id, topicTitle: t.title, markdown: t.markdown, summary: data.meta.summary };
+      const sec = h("section", { class: `topic${understood.has(key) ? " done" : ""}`, id: `t-${t.id}` });
+      const doneBtn = h("button", { type: "button", class: `chip${understood.has(key) ? " on" : ""}` }, understood.has(key) ? "Understood ✓" : "Mark understood");
+      doneBtn.addEventListener("click", () => {
+        understood.has(key) ? understood.delete(key) : understood.add(key);
+        save("understood", [...understood]);
+        const on = understood.has(key);
+        doneBtn.classList.toggle("on", on); doneBtn.textContent = on ? "Understood ✓" : "Mark understood";
+        sec.classList.toggle("done", on);
+        renderOutline();
+      });
+      sec.append(
+        h("div", { class: "topic-head" }, h("h2", {}, t.title),
+          h("div", { class: "actions" },
+            h("button", { type: "button", class: "chip ask", onclick: () => openDrawer(ctx, "ask") }, "Ask"),
+            h("button", { type: "button", class: "chip chip-drill", onclick: () => openDrawer(ctx, "drill") }, "Drill", qCount[t.id] ? h("span", { class: "ct" }, String(qCount[t.id])) : null),
+            doneBtn)),
+        md(t.markdown));
+      v.append(sec);
+    }
+    const i = m.lessons.findIndex((l) => l.key === lessonKey);
+    const prev = m.lessons[i - 1], next = m.lessons[i + 1];
+    const mods = allModules(), nm = mods[mods.findIndex((x) => x.id === modId) + 1];
+    v.append(h("div", { class: "pager" },
+      prev ? h("a", { href: `#${modId}.${prev.key}` }, `← ${prev.label}`) : h("span"),
+      next ? h("a", { href: `#${modId}.${next.key}` }, `${next.label} →`)
+        : nm ? h("a", { href: `#${nm.id}.${nm.lessons[0].key}` }, `Module ${nm.number}: ${nm.title} →`) : null));
+    $("#reader").scrollTop = 0;
+  }
+
+  // ---------------- routing (bare #m03.01_theory tokens) ----------------
+  function go(modId, lessonKey) {
+    const hash = `#${modId}.${lessonKey}`;
+    if (location.hash === hash) route(); else location.hash = hash;
+  }
+  function route() {
+    $("#rail").classList.remove("open");
+    const m = /^#(m\d\d)(?:\.([0-9a-z_]+))?$/.exec(location.hash);
+    if (m && state.course) renderLesson(m[1], m[2] || "01_theory"); else renderHome();
+  }
+
+  // ---------------- drawer ----------------
+  const drawer = $("#drawer");
+  function setTab(name) {
+    drawer.querySelectorAll(".dtab").forEach((b) => b.classList.toggle("on", b.dataset.tab === name));
+    $("#pane-ask").hidden = name !== "ask";
+    $("#pane-drill").hidden = name !== "drill";
+    if (name === "drill") renderDrill(); else $("#ask-input").focus();
+  }
+  drawer.querySelectorAll(".dtab").forEach((b) => b.addEventListener("click", () => setTab(b.dataset.tab)));
+  $("#drawer-close").addEventListener("click", () => { drawer.hidden = true; });
+  function openDrawer(ctx, tab) {
+    const changed = !state.ctx || tkey(state.ctx.modId, state.ctx.lessonKey, state.ctx.topicId) !== tkey(ctx.modId, ctx.lessonKey, ctx.topicId);
+    state.ctx = ctx;
+    drawer.hidden = false;
+    $("#context").replaceChildren(h("div", {}, `Module ${String(ctx.modNumber).padStart(2, "0")} · ${ctx.lessonTitle}`), h("b", {}, ctx.topicTitle));
+    if (changed) { drill.reset(); renderChat(); }
+    setTab(tab);
+  }
+
+  // ---------------- tutor chat ----------------
+  const chatKey = () => tkey(state.ctx.modId, state.ctx.lessonKey, state.ctx.topicId);
+  const STARTERS = ["Explain this like a design review.", "What breaks in production here?", "Show a minimal Python example.", "Quiz me with one hard question."];
+  function tutorRules(ctx) {
+    const material = ctx.markdown.length > 22000 ? ctx.markdown.slice(0, 22000) + "\n\n[section truncated]" : ctx.markdown;
+    return [
+      "You are the teaching assistant for the course \"Full-Stack Generative AI & Autonomous Agent Systems\". Learners are senior software engineers moving into AI engineering.",
+      "Rules: ground answers in the course material below; if a question goes beyond it, say so in one line and answer from solid engineering knowledge. Be precise and code-first: a short Python snippet, a formula or an ASCII flow beats a metaphor. Keep answers under about 350 words unless asked for depth. If the learner shows a misconception, name it and correct it. Never invent library APIs; when unsure, say what to verify. Use Markdown. End with one short line starting \"Check yourself:\" that poses a question (don't answer it).",
+      `<module number="${ctx.modNumber}" title="${ctx.modTitle}">${ctx.summary}</module>`,
+      `<current_topic lesson="${ctx.lessonTitle}" title="${ctx.topicTitle}">\n${material}\n</current_topic>`,
+      "The learner's messages follow.",
+    ].join("\n\n");
+  }
+  function renderChat() {
+    const box = $("#chat");
+    box.replaceChildren();
+    const hist = chats[chatKey()] || [];
+    if (!hist.length) box.append(h("p", { class: "hint" }, "Ask anything about this section: the concept, the math, the code, or how it fails in production. Claude reads this section before answering."));
+    for (const t of hist) box.append(bubble(t.role, t.content));
+    const st = $("#starters");
+    st.replaceChildren(...(hist.length ? [] : STARTERS.map((s) => h("button", { type: "button", class: "chip", onclick: () => ask(s) }, s))));
+    renderAIAvailability();
+    box.scrollTop = box.scrollHeight;
+  }
+  const bubble = (role, text) => role === "user" ? h("div", { class: "msg me" }, text) : h("div", { class: "msg ai" }, md(text));
+
+  let asking = null;
+  async function ask(question) {
+    question = question.trim();
+    if (!question || asking || !state.ctx) return;
+    const ctx = state.ctx, key = chatKey();
+    const hist = chats[key] || [];
+    const box = $("#chat");
+    box.querySelector(".hint")?.remove();
+    $("#starters").replaceChildren();
+    box.append(bubble("user", question));
+    const out = h("div", { class: "msg ai" }, h("span", { class: "thinking" }, "Thinking…"));
+    box.append(out);
+    box.scrollTop = box.scrollHeight;
+
+    const sample = await getSample();
+    if (!sample) {
+      out.replaceWith(h("div", { class: "msg err" }, "The tutor needs Claude, which is only available when this page is open on claude.ai. The lessons and curated drills still work here."));
+      return;
+    }
+    asking = new AbortController();
+    $("#ask-send").disabled = true; $("#ask-stop").hidden = false;
+    const turns = [{ role: "user", content: tutorRules(ctx) }, ...hist.slice(-12), { role: "user", content: question }];
+    let last = 0;
+    try {
+      const { text, truncated } = await sample(turns, {
+        cache: false, signal: asking.signal,
+        onText: ({ text }) => {
+          const now = performance.now();
+          if (now - last > 80) { out.replaceChildren(md(text)); last = now; box.scrollTop = box.scrollHeight; }
+        },
+      });
+      out.replaceChildren(md(text + (truncated ? "\n\n_(Cut short. Ask a narrower follow-up.)_" : "")));
+      chats[key] = [...hist, { role: "user", content: question }, { role: "assistant", content: text }];
+      persistChats();
+    } catch (e) {
+      if (e?.code === "cancelled") out.replaceChildren(e.text ? md(e.text + "\n\n_(Stopped.)_") : h("span", { class: "hint" }, "Stopped."));
+      else {
+        markBlocked(e?.code);
+        if (e?.text && e.code !== "refused") out.replaceChildren(md(e.text + "\n\n_(Interrupted.)_"));
+        else out.remove();
+        box.append(h("div", { class: "msg err" }, HIDE.has(e?.code) ? "Claude isn't enabled for this page, so the tutor is off. Lessons and curated drills still work." : errorCopy(e?.code)));
+      }
+    } finally {
+      asking = null;
+      $("#ask-send").disabled = false; $("#ask-stop").hidden = true;
+      box.scrollTop = box.scrollHeight;
+    }
+  }
+  $("#ask-form").addEventListener("submit", (e) => { e.preventDefault(); const i = $("#ask-input"); const q = i.value; i.value = ""; ask(q); });
+  $("#ask-input").addEventListener("keydown", (e) => { if (e.key === "Enter" && !e.shiftKey) { e.preventDefault(); $("#ask-form").requestSubmit(); } });
+  $("#ask-stop").addEventListener("click", () => asking?.abort());
+  $("#chat-clear").addEventListener("click", () => { if (state.ctx) { delete chats[chatKey()]; persistChats(); renderChat(); } });
+
+  function renderAIAvailability() {
+    const off = !!aiBlocked;
+    $("#ask-input").disabled = off; $("#ask-send").disabled = off || !!asking;
+    $("#ask-label").textContent = off ? "Claude isn't enabled for this page, so asking is off." : "Ask about this topic. Enter sends, Shift+Enter adds a line.";
+    document.querySelectorAll("[data-ai]").forEach((b) => { b.hidden = off; });
+  }
+
+  // ---------------- drill ----------------
+  const drill = { list: null, i: 0, scope: "", ai: null, reset() { this.list = null; this.i = 0; this.ai = null; } };
+  async function renderDrill() {
+    const root = $("#drill");
+    if (!state.ctx) return;
+    const ctx = state.ctx;
+    if (drill.list === null) {
+      const data = await getModule(ctx.modId);
+      let list = data.quiz.filter((q) => q.lesson === ctx.lessonKey && q.topic_id === ctx.topicId), scope = "this topic";
+      if (!list.length) { list = data.quiz.filter((q) => q.lesson === ctx.lessonKey); scope = "this lesson"; }
+      if (!list.length) { list = data.quiz; scope = "this module"; }
+      drill.list = list; drill.scope = scope; drill.i = 0;
+    }
+    const q = drill.ai || drill.list[drill.i];
+    root.replaceChildren();
+    const gen = (kind, label) => {
+      const b = h("button", { type: "button", class: "chip", "data-ai": "" }, label);
+      b.addEventListener("click", () => generate(kind, b));
+      return b;
+    };
+    root.append(h("div", { class: "drill-meta" },
+      h("span", {}, drill.ai ? h("span", { class: "badge-ai" }, "Written by Claude for this topic") : `Curated · ${drill.scope} · ${drill.i + 1} of ${drill.list.length}`),
+      h("span", { class: "actions" }, gen("mcq", "New question"), gen("open", "Written question"))));
+    if (!q) { root.append(h("p", { class: "hint" }, "No curated questions here yet. Ask Claude for one above.")); renderAIAvailability(); return; }
+    if (!drill.ai && q.topic_id !== ctx.topicId) root.append(h("p", { class: "note" }, `From: ${q.topic}`));
+    root.append(h("div", { class: "q" }, md(q.question)));
+    const fb = h("div");
+    if (q.type === "mcq") renderMcq(root, q, fb); else renderOpen(root, q, fb);
+    root.append(fb);
+    const nav = h("div", { class: "row" });
+    if (!drill.ai && drill.list.length > 1) {
+      nav.append(h("span", { class: "row", style: "gap:8px" },
+        h("button", { type: "button", class: "btn ghost", onclick: () => { drill.i = (drill.i - 1 + drill.list.length) % drill.list.length; renderDrill(); } }, "← Previous"),
+        h("button", { type: "button", class: "btn ghost", onclick: () => { drill.i = (drill.i + 1) % drill.list.length; renderDrill(); } }, "Next →")));
+    }
+    if (drill.ai) nav.append(h("button", { type: "button", class: "btn ghost", onclick: () => { drill.ai = null; renderDrill(); } }, "Back to curated"));
+    nav.append(h("button", { type: "button", class: "btn ghost", "data-ai": "", onclick: () => setTab("ask") }, "Still unsure? Ask"));
+    root.append(nav);
+    renderAIAvailability();
+  }
+
+  function renderMcq(root, q, fb) {
+    const name = "opt-" + Math.random().toString(36).slice(2, 8);
+    const opts = q.options.map((o, i) => h("label", { class: "opt" }, h("input", { type: "radio", name, value: String(i) }), md(o)));
+    root.append(h("div", { class: "opts" }, opts));
+    const btn = h("button", { type: "button", class: "btn warm" }, "Check");
+    btn.addEventListener("click", () => {
+      const sel = root.querySelector(`input[name="${name}"]:checked`);
+      if (!sel) { fb.replaceChildren(h("div", { class: "verdict mid" }, "Pick an option first.")); return; }
+      const choice = Number(sel.value), right = choice === q.answer;
+      opts.forEach((o, i) => { o.classList.toggle("right", i === q.answer); o.classList.toggle("wrong", i === choice && !right); });
+      fb.replaceChildren(h("div", { class: `verdict ${right ? "good" : "bad"}` }, h("h3", {}, right ? "Correct" : "Not quite"), md(q.explanation || "")));
+    });
+    root.append(h("div", { class: "row" }, btn));
+  }
+
+  function renderOpen(root, q, fb) {
+    const ta = h("textarea", { rows: "6", id: "open-answer", placeholder: "Answer in your own words, as you would in a design review." });
+    root.append(ta);
+    const btn = h("button", { type: "button", class: "btn warm" }, "Grade my answer");
+    const reveal = h("button", { type: "button", class: "btn ghost" }, "Show reference answer");
+    reveal.addEventListener("click", () => fb.replaceChildren(referenceBlock(q, true)));
+    btn.addEventListener("click", async () => {
+      const answer = ta.value.trim();
+      if (!answer) { fb.replaceChildren(h("div", { class: "verdict mid" }, "Write an answer first.")); return; }
+      const sample = await getSample();
+      if (!sample || aiBlocked) { fb.replaceChildren(h("div", { class: "verdict mid" }, h("h3", {}, "Grade it yourself"), "Claude isn't available here, so compare your answer with the key points below."), referenceBlock(q, true)); return; }
+      btn.disabled = true; btn.textContent = "Grading…";
+      fb.replaceChildren(h("p", { class: "thinking" }, "Claude is reading your answer…"));
+      const prompt = [
+        "Grade a learner's answer for an AI engineering course. Be strict about technical correctness but accept different wording.",
+        `Topic: ${state.ctx.topicTitle}`,
+        `<question>${q.question}</question>`,
+        `<reference_answer>${q.reference_answer || "(none given; use the topic material)"}</reference_answer>`,
+        `<rubric>${JSON.stringify(q.rubric || [])}</rubric>`,
+        `<topic_material>${state.ctx.markdown.slice(0, 12000)}</topic_material>`,
+        `<learner_answer>${answer}</learner_answer>`,
+        'Reply with only a JSON object: {"score": integer 0-100, "verdict": "correct"|"partially_correct"|"incorrect", "feedback": "2-5 sentences addressed to the learner: what is right, what is wrong or missing, how to fix their mental model", "missing_points": ["..."]}',
+      ].join("\n\n");
+      try {
+        const g = await sample.json(prompt, { cache: false });
+        const score = Math.max(0, Math.min(100, Math.round(Number(g?.score) || 0)));
+        const cls = score >= 80 ? "good" : score >= 40 ? "mid" : "bad";
+        fb.replaceChildren(h("div", { class: `verdict ${cls}` },
+          h("h3", {}, h("span", { class: "score" }, `${score}/100`), ` · ${String(g?.verdict || "").replace("_", " ")}`),
+          md(String(g?.feedback || "")),
+          Array.isArray(g?.missing_points) && g.missing_points.length ? h("div", {}, h("strong", {}, "Missing: "), h("ul", {}, g.missing_points.map((p) => h("li", {}, String(p))))) : null),
+          referenceBlock(q, false));
+      } catch (e) {
+        markBlocked(e?.code);
+        fb.replaceChildren(h("div", { class: "verdict mid" }, HIDE.has(e?.code) ? "Claude isn't enabled for this page. Compare with the key points below." : errorCopy(e?.code)), referenceBlock(q, true));
+      } finally { btn.disabled = false; btn.textContent = "Grade my answer"; }
+    });
+    root.append(h("div", { class: "row" }, btn, reveal));
+  }
+
+  function referenceBlock(q, open) {
+    const d = h("details", open ? { open: true } : {}, h("summary", {}, "Reference answer and key points"));
+    if (q.reference_answer) d.append(md(q.reference_answer));
+    if (q.rubric?.length) d.append(h("ul", {}, q.rubric.map((r) => h("li", {}, r))));
+    if (q.explanation) d.append(h("p", { class: "note" }, q.explanation));
+    return d;
+  }
+
+  async function generate(kind, btn) {
+    const sample = await getSample();
+    if (!sample) { btn.textContent = "Needs claude.ai"; btn.disabled = true; return; }
+    const label = btn.textContent;
+    btn.disabled = true; btn.textContent = "Writing…";
+    const ctx = state.ctx;
+    const spec = kind === "mcq"
+      ? 'Write ONE new multiple-choice question that tests real understanding of the topic below: prefer a scenario, a code-reading or a debugging question over recall. Exactly 4 options, one correct. Reply with only JSON: {"question": "...", "options": ["...","...","...","..."], "answer": 0-3, "explanation": "why the right option is right and each distractor is wrong"}'
+      : 'Write ONE new open question that makes the learner explain, design or debug something from the topic below in 3-8 sentences. Reply with only JSON: {"question": "...", "reference_answer": "a model answer", "rubric": ["3-5 key points a good answer must contain"], "explanation": "one line on what it tests"}';
+    try {
+      const g = await sample.json(`${spec}\n\nCourse: Full-Stack Generative AI & Autonomous Agent Systems. Module ${ctx.modNumber}: ${ctx.modTitle}.\n<topic title="${ctx.topicTitle}">\n${ctx.markdown.slice(0, 16000)}\n</topic>`, { cache: false });
+      if (!g || typeof g.question !== "string") throw { code: "invalid_json" };
+      if (kind === "mcq" && !(Array.isArray(g.options) && g.options.length >= 2 && Number.isInteger(g.answer) && g.answer >= 0 && g.answer < g.options.length)) throw { code: "invalid_json" };
+      drill.ai = { type: kind, question: g.question, options: (g.options || []).map(String), answer: g.answer, explanation: String(g.explanation || ""), reference_answer: String(g.reference_answer || ""), rubric: (g.rubric || []).map(String), topic_id: ctx.topicId };
+      renderDrill();
+    } catch (e) {
+      markBlocked(e?.code);
+      btn.textContent = HIDE.has(e?.code) ? "Claude is off" : "Try again";
+      btn.disabled = false;
+      $("#drill").append(h("p", { class: "note" }, HIDE.has(e?.code) ? "Claude isn't enabled for this page; curated questions still work." : errorCopy(e?.code)));
+      setTimeout(() => { if (btn.isConnected && !aiBlocked) btn.textContent = label; }, 2500);
+    }
+  }
+
+  // ---------------- boot ----------------
+  $("#rail-toggle").addEventListener("click", () => $("#rail").classList.toggle("open"));
+  async function boot() {
+    try { state.course = await getJSON("data/course.json"); }
+    catch (e) { $("#view").replaceChildren(h("p", { class: "hint" }, `The syllabus didn't load (${e.message}). Reload the page to try again.`)); return; }
+    window.addEventListener("hashchange", route);
+    route();
+    getSample().then((s) => { if (!s) { aiBlocked = "absent"; renderAIAvailability(); } });
+  }
+  boot();
+})();
+</script>

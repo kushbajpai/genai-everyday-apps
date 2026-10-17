@@ -48,6 +48,15 @@ export ANTHROPIC_API_KEY=sk-ant-...   # optional — enables the AI tutor
 python -m course_app                  # http://127.0.0.1:8000
 ```
 
+## Cloud app on claude.ai
+
+The same course runs as a hosted claude.ai artifact: nothing to install, the tutor and AI drills run
+on the viewer's own Claude account (each viewer approves this once), and progress stays in the browser.
+
+- Source: `cloud_app/index.html` + generated `cloud_app/data/*.json`
+- Rebuild the data after editing any module: `python -m course_app.export_cloud`
+- Republish by publishing `cloud_app/index.html` with the `data/` files and `capabilities: {sample: {}}`
+
 ## The course app
 
 | Ask the tutor (per topic) | Reinforce (per topic) |
