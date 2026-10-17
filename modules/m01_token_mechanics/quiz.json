@@ -1,0 +1,261 @@
+{
+  "module": "m01",
+  "questions": [
+    {
+      "id": "m01-q01",
+      "lesson": "01_theory",
+      "topic": "Byte-Pair Encoding: The Algorithm and Its Math",
+      "type": "mcq",
+      "question": "When a trained byte-level BPE tokenizer encodes a new string, how does it decide which adjacent pair to merge next inside a pre-token?",
+      "options": [
+        "It recounts pair frequencies in the input string and merges the most frequent pair",
+        "It merges the adjacent pair with the lowest merge rank, i.e. the merge that was learned earliest during training",
+        "It greedily matches the longest vocabulary entry from the left, like WordPiece",
+        "It runs Viterbi over all segmentations and picks the most probable one"
+      ],
+      "answer": 1,
+      "explanation": "Encoding replays learned merges in rank order: repeatedly find the adjacent pair with the lowest rank and merge it. Recounting frequencies at inference would produce segmentations the model never saw. Greedy longest match is WordPiece inference, and Viterbi is SentencePiece Unigram."
+    },
+    {
+      "id": "m01-q02",
+      "lesson": "01_theory",
+      "topic": "WordPiece and SentencePiece: Contrasting Designs",
+      "type": "mcq",
+      "question": "Why is WordPiece's out-of-vocabulary behavior unacceptable for a generative LLM, while byte-level BPE avoids the problem?",
+      "options": [
+        "WordPiece cannot represent punctuation",
+        "WordPiece maps an entire word to [UNK] when any position cannot be matched, so the model could never emit such strings; byte-level BPE always falls back to the 256 byte tokens",
+        "WordPiece vocabularies are too large to fit in GPU memory",
+        "WordPiece requires whitespace to be encoded as the ▁ meta-symbol"
+      ],
+      "answer": 1,
+      "explanation": "Greedy longest-match WordPiece gives up on the whole word ([UNK]) if one character is missing, which is fine for a classifier but means a generator could not produce names, URLs or code containing it. Byte-level BPE's base alphabet is all 256 bytes, so every string is encodable. The ▁ symbol is SentencePiece, not WordPiece."
+    },
+    {
+      "id": "m01-q03",
+      "lesson": "01_theory",
+      "topic": "Decoding Parameters: Temperature, Top-k, Top-p and Penalties",
+      "type": "open",
+      "question": "Explain mathematically how temperature and top_p interact. With top_p fixed at 0.9, what happens to the nucleus size and the entropy of the sampled distribution as temperature rises from 0.7 to 2.0, and why?",
+      "reference_answer": "Temperature divides logits before softmax: p_i = exp(z_i/T) / sum_j exp(z_j/T). Larger T flattens the distribution (entropy H = -sum p log2 p rises monotonically with T for non-constant logits), moving mass from the head to the tail while keeping the token ranking. Top-p is applied after temperature: it keeps the smallest set of top tokens whose cumulative mass reaches p and renormalizes. Because the flattened distribution needs more tokens to reach 0.9, the nucleus grows (in the lab's example from 1 token at T=0.7 to 6 tokens at T=2.0), and the entropy of the renormalized nucleus rises (from 0 to about 2.04 bits). The knobs compound, so tuning both at once is hard to reason about.",
+      "rubric": [
+        "States the temperature-scaled softmax formula or equivalent",
+        "Explains that higher T flattens the distribution and raises entropy while preserving ranking",
+        "States that top-p is applied after temperature and keeps the smallest set reaching cumulative mass p",
+        "Concludes that the nucleus size and post-cut entropy grow as T rises"
+      ]
+    },
+    {
+      "id": "m01-q04",
+      "lesson": "01_theory",
+      "topic": "Why Frontier APIs Are Removing Sampling Knobs",
+      "type": "mcq",
+      "question": "A teammate sends temperature=0.2 to claude-opus-5-5 to make outputs 'more deterministic'. What happens, and what should they use instead?",
+      "options": [
+        "The request succeeds and outputs become bitwise reproducible",
+        "The parameter is silently ignored",
+        "The API returns HTTP 400; steer behavior with the prompt, output_config.effort, structured outputs and strict tools instead",
+        "The API clamps temperature to 1.0 and logs a warning"
+      ],
+      "answer": 2,
+      "explanation": "claude-opus-5-5 rejects temperature/top_p/top_k with a 400. Even on models that accept it, T=0 is not bitwise deterministic on batched servers. Control moves to prompts, output_config.effort and schema-constrained outputs."
+    },
+    {
+      "id": "m01-q05",
+      "lesson": "01_theory",
+      "topic": "The HTTP and SSE Payload Lifecycle",
+      "type": "open",
+      "question": "Your streaming client received HTTP 200, printed half an answer, and then got `event: error` with `overloaded_error`. Explain why the error arrived inside a 200, where usage numbers come from in a stream, and whether the client should automatically retry.",
+      "reference_answer": "Once streaming starts, the status line (200) and headers are already sent, so later failures can only be reported in-band as an SSE `error` event. Usage is split: message_start carries input_tokens, and message_delta carries the cumulative output_tokens (overwrite, don't add). Automatic retries are safe only before the first event is delivered; after text has reached the user, a blind retry would duplicate output, so the client should surface the error or deliberately restart or resume the turn with the partial output in mind.",
+      "rubric": [
+        "Explains that the HTTP status is already committed once the stream starts, so errors are sent as SSE error events",
+        "Identifies message_start for input tokens and message_delta (cumulative) for output tokens",
+        "States that retries are safe only before the first event and that a mid-stream retry duplicates output"
+      ]
+    },
+    {
+      "id": "m01-q06",
+      "lesson": "02_code",
+      "topic": "Incremental SSE Parsing and Stream Accumulation",
+      "type": "mcq",
+      "question": "Why does SSEDecoder use codecs.getincrementaldecoder('utf-8') instead of calling chunk.decode('utf-8') on each network chunk?",
+      "options": [
+        "The incremental decoder is faster for ASCII text",
+        "A TCP read can end in the middle of a multi-byte UTF-8 character such as an emoji; the incremental decoder buffers the partial bytes until the rest arrives",
+        "SSE requires Latin-1 encoding",
+        "chunk.decode cannot handle the \\r\\n line endings"
+      ],
+      "answer": 1,
+      "explanation": "Network chunk boundaries ignore character boundaries. Decoding each chunk independently raises UnicodeDecodeError, or corrupts text with replacement characters, when a multi-byte sequence is split. The test suite feeds streams in 1-byte chunks to prove the decoder handles this."
+    },
+    {
+      "id": "m01-q07",
+      "lesson": "02_code",
+      "topic": "The Raw httpx Client: Timeouts, Retries and Streaming",
+      "type": "open",
+      "question": "Describe the client's retry policy: which failures are retried, how the delay is computed, and why a failure after the first streamed event is not retried.",
+      "reference_answer": "Only retryable statuses (408, 409, 429, 500, 502, 503, 504, 529), httpx timeouts and transport errors are retried; 400/401/403/404 raise immediately. The delay honors a server retry-after or retry-after-ms header (capped at max_delay_s); otherwise it uses full jitter: uniform(0, min(max_delay, base * 2^attempt)), which de-synchronizes many clients. Streaming retries are allowed only while no events have been processed. After that, the error is re-raised as the module's own TransportError, which _with_retries does not catch, because replaying would duplicate text already delivered to on_text.",
+      "rubric": [
+        "Lists retryable statuses and transport/timeout errors, and states that 4xx client errors are not retried",
+        "Explains that retry-after takes precedence but is capped",
+        "Describes full-jitter exponential backoff",
+        "Explains that mid-stream failures are not retried, to avoid duplicated output"
+      ]
+    },
+    {
+      "id": "m01-q08",
+      "lesson": "02_code",
+      "topic": "The Token Calculator: Counts, Cost and Latency",
+      "type": "mcq",
+      "question": "A streamed response has 101 output tokens, first content delta at t=0.5 s and end at t=2.5 s (request start at 0). What decode rate does compute_latency report?",
+      "options": ["40.4 tok/s", "50.0 tok/s", "50.5 tok/s", "202 tok/s"],
+      "answer": 1,
+      "explanation": "The first token arrives at TTFT, so only n - 1 = 100 tokens are produced in the 2.0 s decode window: 100 / 2.0 = 50 tok/s. 40.4 is the end-to-end rate (101 / 2.5), and 50.5 wrongly uses n."
+    },
+    {
+      "id": "m01-q09",
+      "lesson": "02_code",
+      "topic": "The Tokenizer Layer: tiktoken with a Self-Trained BPE Fallback",
+      "type": "open",
+      "question": "Why does get_tokenizer fall back to a locally trained BPE instead of failing, and why does backend='tiktoken' deliberately not fall back? Mention how CI keeps counts deterministic.",
+      "reference_answer": "tiktoken downloads its encoding files from a CDN that air-gapped or proxied environments may block. Token estimation is needed on the hot path, so 'auto' degrades gracefully to a byte-level BPE trained on an embedded, hash-pinned corpus, and logs a WARNING so operators know estimates are coarser. Callers who explicitly request tiktoken get a TokenizerError instead of silently different numbers. CI sets M01_TOKENIZER=bpe (or calls get_tokenizer('bpe')), and BPE training uses deterministic tie-breaking, so counts are reproducible without network access.",
+      "rubric": [
+        "Identifies the blocked encoding download as the reason for the fallback",
+        "Mentions the warning log and that the estimates are coarser",
+        "Explains that the explicit tiktoken backend raises rather than silently changing numbers",
+        "Mentions the env override or deterministic training for reproducible CI"
+      ]
+    },
+    {
+      "id": "m01-q10",
+      "lesson": "03_lab",
+      "topic": "Step 2: Whitespace and Trailing Spaces",
+      "type": "mcq",
+      "question": "In the lab, ' tokens' is 1 token but 'tokens ' is 2. What is the practical lesson for prompt construction?",
+      "options": [
+        "Always add a trailing space after 'Answer:' so the model knows where to start",
+        "Strip trailing whitespace from prompts: the space that normally begins the next word becomes a separate, unusual token and shifts the next-token distribution",
+        "Leading spaces should be removed from every word to save tokens",
+        "Whitespace never affects tokenization because tokenizers strip it"
+      ],
+      "answer": 1,
+      "explanation": "Pre-tokenizers glue a single leading space to the following word, so a trailing space is left as a lone token. The model must then predict a word without its usual leading space, which is out of distribution. Removing leading spaces would also change tokens, not save them."
+    },
+    {
+      "id": "m01-q11",
+      "lesson": "03_lab",
+      "topic": "Step 4: Unicode, Emoji and CJK",
+      "type": "open",
+      "question": "The lab shows '👩‍💻' with chars=3, bytes=11, tokens=11. Explain the three different lengths and the consequence for budgeting and for streaming display.",
+      "reference_answer": "The single visible glyph is a grapheme cluster built from 3 code points (woman, zero-width joiner U+200D, laptop), which is what Python's len() counts. In UTF-8 it is 11 bytes (4+3+4). A tokenizer with no merges for these sequences spends one token per byte, so 11 tokens. Budgeting by characters therefore underestimates cost badly for emoji and CJK. Individual tokens can hold partial UTF-8 sequences, so a client that decodes per token or per chunk prints replacement characters; streaming must decode bytes incrementally.",
+      "rubric": [
+        "Distinguishes grapheme, code points (len) and UTF-8 bytes",
+        "Explains the byte fallback, giving one token per byte",
+        "States that character-based budgeting underestimates",
+        "Mentions partial-UTF-8 tokens and the need for incremental decoding"
+      ]
+    },
+    {
+      "id": "m01-q12",
+      "lesson": "03_lab",
+      "topic": "Step 7: Measuring a Streamed Request End to End",
+      "type": "mcq",
+      "question": "In the offline stream lab, preflight estimated 65 input tokens but usage reported 31. What is the correct interpretation?",
+      "options": [
+        "The server under-billed; report a bug",
+        "The local fallback BPE (717-token vocabulary) over-counts relative to the real tokenizer; that is safe for budgeting but should be calibrated, or replaced by count_tokens, for exact numbers",
+        "The difference is the system prompt, which is never billed",
+        "Streaming responses always bill half the input tokens"
+      ],
+      "answer": 1,
+      "explanation": "Local tokenizers are estimates. A small vocabulary merges less, so it overestimates. The pessimistic direction is safe for context budgeting but wasteful, so calibrate an estimate_multiplier against count_tokens. System prompts are billed as input."
+    },
+    {
+      "id": "m01-q13",
+      "lesson": "04_assignment",
+      "topic": "Functional Requirements",
+      "type": "open",
+      "question": "Write the history-budget formula the TokenBudgetManager must enforce and justify each subtracted term.",
+      "reference_answer": "history_budget = W - max_output_tokens - json_overhead_tokens - ceil(W * safety_margin_ratio) - system_tokens - tools_tokens. The output reserve is subtracted because generated tokens share the context window. The JSON overhead reserves room for structured-output scaffolding. The safety margin absorbs local-tokenizer estimation error against Claude's real tokenizer. The system prompt and tool definitions are fixed costs that must never be truncated (zero-loss), so they are paid before any history is admitted.",
+      "rubric": [
+        "Gives the full formula, including all six terms",
+        "Justifies the output reserve as sharing the window",
+        "Justifies the margin as estimator error",
+        "Explains that system and tools are fixed, zero-loss costs"
+      ]
+    },
+    {
+      "id": "m01-q14",
+      "lesson": "04_assignment",
+      "topic": "Edge Cases You Must Handle",
+      "type": "mcq",
+      "question": "The conversation's final message is a user tool_result answering an assistant tool_use, and older turns must be dropped. Which output is valid?",
+      "options": [
+        "Keep only the final tool_result message",
+        "Keep the assistant tool_use and the tool_result as one unit; if no plain user turn precedes them in the kept suffix, insert a user elision notice before them",
+        "Drop the tool_use but keep the tool_result to save tokens",
+        "Raise an error, because tool_result can never be the last message"
+      ],
+      "answer": 1,
+      "explanation": "tool_use/tool_result pairs are atomic, and the request must start with a user message. A lone tool_result is an orphan (400). An agent loop legitimately ends on a tool_result, so the elision notice is the fallback when no real user turn remains."
+    },
+    {
+      "id": "m01-q15",
+      "lesson": "04_assignment",
+      "topic": "Grading Rubric",
+      "type": "mcq",
+      "question": "Which implementation detail distinguishes a 'Production-Ready' oversized-turn policy from a 'Good' one in the rubric?",
+      "options": [
+        "Raising a generic ValueError",
+        "Truncating the system prompt first",
+        "Head + marker + tail truncation that re-measures tokens after splicing and still raises if the result does not fit",
+        "Silently dropping the newest turn"
+      ],
+      "answer": 2,
+      "explanation": "'Good' only requires OversizedTurnError(required, available). Production-Ready adds configurable truncation that preserves the head and tail, re-tokenizes because junction merges can shift counts, and never returns an over-budget result. Truncating the system prompt or dropping the newest turn violates hard requirements."
+    },
+    {
+      "id": "m01-q16",
+      "lesson": "05_solution",
+      "topic": "The fit() Algorithm",
+      "type": "open",
+      "question": "Why does the reference fit() stop at the first unit that does not fit (contiguous suffix) instead of skipping it to admit older, smaller turns? And when the suffix starts with an assistant message, why does it prefer advancing to the next user turn over inserting the elision notice?",
+      "reference_answer": "A contiguous suffix preserves conversational coherence. Skipping a large unit and keeping older ones creates holes, where the model sees answers to questions it never saw, which confuses it more than a shorter history. Advancing to the next real user turn only removes tokens, so it can never break the budget, and it removes a dangling assistant answer whose question was dropped. The synthetic notice costs tokens and is only needed when no plain user turn remains, as in an agent loop made entirely of tool pairs.",
+      "rubric": [
+        "Explains the coherence and no-holes rationale for a contiguous suffix",
+        "Notes that advancing only frees tokens, so the budget stays satisfied",
+        "Notes that the dangling assistant answer has lost its question",
+        "Identifies the notice as the fallback for tool-pair-only tails"
+      ]
+    },
+    {
+      "id": "m01-q17",
+      "lesson": "05_solution",
+      "topic": "Units and Conversation Validation",
+      "type": "mcq",
+      "question": "Why is the internal _Unit a slotted dataclass rather than a Pydantic model?",
+      "options": [
+        "Pydantic models cannot be frozen",
+        "It is constructed for every message group on every fit() call, and per-object Pydantic validation would consume a measurable share of the 2 ms latency budget",
+        "Dataclasses are required by pytest",
+        "Pydantic does not support integer fields"
+      ],
+      "answer": 1,
+      "explanation": "Typed boundaries, plain internals: Pydantic models are used for I/O validation, while hot inner loops use cheap slotted dataclasses. Pydantic models can be frozen and support ints, so those options are false."
+    },
+    {
+      "id": "m01-q18",
+      "lesson": "05_solution",
+      "topic": "The Pytest Harness",
+      "type": "open",
+      "question": "Describe two techniques the test harness uses to make budget tests both hand-checkable and robust: one for exact boundaries and one for the latency benchmark.",
+      "reference_answer": "For boundaries, the harness uses a WordTokenizer that counts one token per space-separated word, so every budget can be computed by hand. It then pins both sides of a boundary: a window that fits exactly (headroom 0, nothing dropped) and one token less (the oldest unit dropped, then boundary repair). For latency, it warms the per-string count cache with one call (the production steady state) and asserts the median of 30 runs is under 2 ms. The median tolerates a single GC or scheduler hiccup on CI but still catches algorithmic regressions such as re-tokenizing on every call.",
+      "rubric": [
+        "Mentions the deterministic word tokenizer for hand-computable budgets",
+        "Mentions testing exact-fit and one-over boundaries",
+        "Mentions warming the cache before benchmarking",
+        "Explains why the median is used instead of a single run or the max"
+      ]
+    }
+  ]
+}

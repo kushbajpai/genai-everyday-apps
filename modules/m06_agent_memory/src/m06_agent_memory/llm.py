@@ -45,9 +45,7 @@ def render_transcript(messages: Sequence[ChatMessage]) -> str:
     return "\n".join(f"[{m.role}] {m.content}" for m in messages)
 
 
-# --------------------------------------------------------------------------- #
-# Claude implementation
-# --------------------------------------------------------------------------- #
+#: Claude implementation
 
 SUMMARY_SYSTEM = """You maintain the rolling memory of a long-running assistant conversation.
 You receive the previous summary (possibly empty) and new transcript turns that are about to be
@@ -143,15 +141,13 @@ class AnthropicMemoryLLM:
         return result.facts
 
 
-# --------------------------------------------------------------------------- #
-# Deterministic offline implementation
-# --------------------------------------------------------------------------- #
+#: Deterministic offline implementation
 
-# An object ends at sentence punctuation followed by whitespace/end (so "$2,000"
-# and "v1.5" survive), at a clause conjunction, or at end of text.
+#: An object ends at sentence punctuation followed by whitespace/end (so "$2,000"
+#: and "v1.5" survive), at a clause conjunction, or at end of text.
 _END = r"(?=\s*(?:[.;!?](?:\s|$)|,\s|\band\b|\bbut\b|\bbecause\b|\bso\b|\bwhich\b|$))"
-# List-valued predicates keep "and"/commas inside the object ("hiking and old
-# bookshops") and only stop when a new first-person clause starts.
+#: List-valued predicates keep "and"/commas inside the object ("hiking and old
+#: bookshops") and only stop when a new first-person clause starts.
 _END_LIST = r"(?=\s*(?:[.;!?](?:\s|$)|,?\s*\b(?:and|but)\s+(?:i|i'm|my)\b|\bbut\b|\bbecause\b|\bso\b|\bwhich\b|$))"
 _OBJ = r"(?P<obj>[^;!?]+?)"
 
@@ -161,7 +157,7 @@ def _rule(prefix: str, predicate: str, cardinality: Cardinality) -> tuple[re.Pat
     return re.compile(rf"(?i)\b{prefix}\s+{_OBJ}{end}"), predicate, cardinality
 
 
-# (pattern, predicate, cardinality). Order matters: negative forms first.
+#: (pattern, predicate, cardinality). Order matters: negative forms first.
 _RULES: list[tuple[re.Pattern[str], str, Cardinality]] = [
     (re.compile(r"(?i:\bmy name is|\bcall me|\bi'm called|\bi am called)\s+(?P<obj>[A-Z][\w'-]*(?:\s+[A-Z][\w'-]*)?)"), "name", Cardinality.ONE),
     _rule(r"i (?:live in|am based in|'m based in|moved to|relocated to)", "location", Cardinality.ONE),
@@ -181,7 +177,7 @@ _RULES: list[tuple[re.Pattern[str], str, Cardinality]] = [
 
 _MAX_OBJECT_WORDS = 6
 _LEADING_ARTICLES = re.compile(r"^(?:the|a|an|to|my)\s+", re.IGNORECASE)
-# Discourse filler that is not part of the value ("shellfish as well", "Denver last month").
+#: Discourse filler that is not part of the value ("shellfish as well", "Denver last month").
 _TRAILING_FILLER = re.compile(
     r"\s+(?:as well|too|also|whenever possible|if possible|last (?:week|month|year)|recently|"
     r"these days|now|time ?zone)$",

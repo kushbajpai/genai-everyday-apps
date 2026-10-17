@@ -11,7 +11,7 @@ from __future__ import annotations
 import math
 from typing import Protocol, runtime_checkable
 
-# Per-message framing overhead (role markers, separators). Conservative.
+#: Per-message framing overhead (role markers, separators). Conservative.
 MESSAGE_OVERHEAD_TOKENS = 4
 
 

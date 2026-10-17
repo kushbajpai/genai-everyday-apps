@@ -85,9 +85,7 @@ def test_token_counter() -> None:
         HeuristicTokenCounter(0)
 
 
-# --------------------------------------------------------------------------- #
-# Claude adapter with a scripted fake client (no network)
-# --------------------------------------------------------------------------- #
+#: Claude adapter with a scripted fake client (no network)
 
 
 class FakeMessages:

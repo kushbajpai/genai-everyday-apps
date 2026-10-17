@@ -25,8 +25,7 @@ So "memory" for an agent is really three engineering problems:
 The naive implementation solves none of them:
 
 ```python
-# Naive: memory == a list in RAM
-messages: list[dict] = []
+messages: list[dict] = []  # naive: memory == a list in RAM
 
 def chat(user_text: str) -> str:
     messages.append({"role": "user", "content": user_text})
@@ -38,7 +37,6 @@ def chat(user_text: str) -> str:
 The production version you will build in this module looks more like this:
 
 ```python
-# Production: memory is a service with durable state and a budget
 async def chat(user_id: str, session_id: str, user_text: str) -> str:
     await vault.observe(user_id, session_id, "user", user_text)       # persist + extract facts atomically
     ctx = await vault.build_context(user_id, session_id, user_text)   # facts + summary + recent turns, within budget

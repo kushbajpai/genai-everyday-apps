@@ -30,10 +30,10 @@ def fact_text(subject: str, predicate: str, obj: str) -> str:
     return f"{subject.replace('_', ' ')} {predicate.replace('_', ' ')} {obj}"
 
 
-# Document expansion for lexical embedders: each predicate is embedded together
-# with the words people use when *asking* about it ("where does she live" must
-# reach `location = denver` although no token overlaps). Semantic embedders do
-# not need this, but it is harmless for them.
+#: Document expansion for lexical embedders: each predicate is embedded together
+#: with the words people use when *asking* about it ("where does she live" must
+#: reach `location = denver` although no token overlaps). Semantic embedders do
+#: not need this, but it is harmless for them.
 PREDICATE_GLOSSES: dict[str, str] = {
     "name": "name called nickname who",
     "location": "lives live living city based home where",

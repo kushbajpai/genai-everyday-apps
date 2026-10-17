@@ -26,7 +26,7 @@ def run_lab(name: str, *args: str) -> str:
 
 def test_lab01_measured_hit_rates() -> None:
     out = run_lab("lab01_chunking_showdown.py")
-    lines = {ln.split()[0]: ln.split() for ln in out.splitlines() if ln.split() and ln.split()[0] in {"fixed", "structure"}}
+    lines = {ln.split()[0]: ln.split() for ln in out.splitlines() if ln.split() and ln.split()[0] in {"fixed", "structure"} and ln.split()[1].isdigit()}
     assert lines["fixed"][1:6] == ["18", "0.375", "0.312", "0.375", "0.375"]
     assert lines["structure"][1:6] == ["17", "1.000", "0.938", "1.000", "1.000"]
 

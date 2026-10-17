@@ -30,7 +30,7 @@ from m06_agent_memory import (  # noqa: E402
 
 USER_ID = "user-42"
 
-# (user turn, scripted assistant reply). 30 turns = 60 messages.
+#: (user turn, scripted assistant reply). 30 turns = 60 messages.
 INTERVIEW: list[tuple[str, str]] = [
     ("Hi there, my name is Priya Raman.", "Nice to meet you, Priya! What brings you here today?"),
     ("I want help planning a two week trip next spring.", "Great - let's build a profile first. Where are you based?"),

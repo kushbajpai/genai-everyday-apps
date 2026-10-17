@@ -1,0 +1,21 @@
+{
+  "id": "m04",
+  "number": 4,
+  "slug": "m04_enterprise_rag",
+  "title": "Enterprise Retrieval-Augmented Generation (RAG) & Ragas Triangulation",
+  "tier": 2,
+  "tier_name": "Advanced Context & Agentic Fundamentals",
+  "summary": "Build a production RAG stack over messy corporate documents: structure-aware chunking that keeps tables and footnotes intact, HyDE and multi-query rewriting, ChromaDB bi-encoder recall followed by cross-encoder re-ranking, and citation-verified answers with an explicit confidence score and refusal gate. Then measure it with the RAG Triad (context relevance, faithfulness, answer relevance) the way Ragas does, and use the three numbers together to localise failures.",
+  "learning_objectives": [
+    "Compare fixed-size, recursive, semantic and document-structure-aware chunking, and measure their retrieval hit-rate on tables and footnotes",
+    "Apply multi-query expansion, step-back prompting and HyDE, and explain when each helps or hurts",
+    "Implement two-stage retrieval: approximate bi-encoder search in ChromaDB followed by cross-encoder re-ranking against the original question",
+    "Generate citation-bearing answers with Claude structured outputs and verify every cited chunk against its claim",
+    "Design a relevance gate, a confidence score and refusal behaviour that fail closed",
+    "Compute Ragas-style faithfulness (claim decomposition + NLI) and answer relevance (reverse-generated questions + embedding similarity), and triangulate failures across the RAG Triad",
+    "Generate a synthetic test set and run an automated offline/live evaluation harness"
+  ],
+  "prerequisites": ["m03"],
+  "estimated_hours": 10,
+  "run_tests": "pytest modules/m04_enterprise_rag/tests"
+}

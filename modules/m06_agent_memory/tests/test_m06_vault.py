@@ -43,7 +43,7 @@ PROFILE_TURNS = [
     "I must keep the trip under 14 days.",
 ]
 
-# (query, predicate that must be the top hit)
+#: (query, predicate that must be the top hit)
 LABELED_QUERIES = [
     ("what name should I call the user", "name"),
     ("where does the user live", "location"),
