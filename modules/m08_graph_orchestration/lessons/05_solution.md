@@ -287,27 +287,6 @@ def refund_idempotency_key(run_id: str, order_id: str) -> str:
 ```
 
 ```python
-    def refund(self, *, order_id: str, amount_cents: int, currency: str, idempotency_key: str) -> PaymentReceipt: ...
-
-
-def refund_idempotency_key(run_id: str, order_id: str) -> str:
-    """One refund per (run, order). Stable across resumes, retries and replays."""
-    return f"refund:{run_id}:{order_id}"
-
-
-_DDL = """
-CREATE TABLE IF NOT EXISTS refunds (
-    idempotency_key TEXT PRIMARY KEY,
-    payment_id      TEXT NOT NULL UNIQUE,
-    order_id        TEXT NOT NULL,
-    amount_cents    INTEGER NOT NULL CHECK (amount_cents > 0),
-    currency        TEXT NOT NULL,
-    request_hash    TEXT NOT NULL,
-    created_at      TEXT NOT NULL DEFAULT (strftime('%Y-%m-%dT%H:%M:%fZ', 'now'))
-);
-"""
-
-
 class SqliteLedgerGateway:
     """A local stand-in for a payment processor that persists a refund ledger.
 
