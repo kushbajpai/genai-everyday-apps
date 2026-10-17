@@ -1,0 +1,299 @@
+{
+  "module": "m07",
+  "questions": [
+    {
+      "id": "m07-q01",
+      "lesson": "01_theory",
+      "topic": "Andrew Ng's Four Core Agentic Patterns",
+      "type": "mcq",
+      "question": "In this module's code generator, which combination of Ng's patterns makes the Critic's feedback 'grounded' rather than an opinion?",
+      "options": [
+        "Planning + Multi-Agent Collaboration",
+        "Reflection + Tool Use (running pytest/AST checks before critiquing)",
+        "Planning alone, because the plan defines correctness",
+        "Multi-Agent Collaboration alone, because a second model reviews the first"
+      ],
+      "answer": 1,
+      "explanation": "Reflection is only as good as its signal. Running tests and static checks is tool use, and it turns the critique into evidence-based feedback. That combination is the Reflexion architecture. A second model reviewing code without executing it (options C/D) is still opinion, and planning does not verify behaviour."
+    },
+    {
+      "id": "m07-q02",
+      "lesson": "01_theory",
+      "topic": "Plan-and-Solve vs Reactive Step-by-Step Execution",
+      "type": "mcq",
+      "question": "Which statement best describes the production trade-off between plan-and-solve and reactive (ReAct-style) execution?",
+      "options": [
+        "Reactive is always cheaper because it never writes a plan",
+        "Plan-and-solve gives an auditable, validatable plan and focused worker prompts but needs an explicit re-planning path when reality diverges",
+        "Plan-and-solve cannot handle tool failures",
+        "Reactive execution is easier to guardrail because every step is validated before execution"
+      ],
+      "answer": 1,
+      "explanation": "Plan-and-solve produces an artifact you can validate (4-6 steps, dependencies) before spending on execution, and workers get small prompts. Its weakness is a stale plan, which dynamic re-planning fixes. Reactive loops re-send growing context every step and are harder to guardrail because any tool can be chosen at any time."
+    },
+    {
+      "id": "m07-q03",
+      "lesson": "01_theory",
+      "topic": "The Reflexion Architecture: Evaluators, Quantifiable Criteria and Verbal Memory",
+      "type": "open",
+      "question": "Describe the three components of Reflexion and explain why verbal memory is called a training-free 'gradient'. What constraints does this module put on verbal memory, and why?",
+      "reference_answer": "Reflexion has an actor (worker) that produces attempts, an evaluator that scores them against quantifiable criteria (tests passed, exact match, heuristic scores), and a self-reflection step that turns the sparse score into natural-language feedback stored in episodic verbal memory and placed in the actor's next prompt. It acts like a gradient because it changes behaviour on the next attempt without any weight updates: the scalar signal becomes actionable language. The module bounds memory to the last N reflections (memory_window, default 3) to avoid prompt bloat and stale lessons, keeps each reflection to one sentence separate from per-revision instructions, and pairs memory with raw evidence so a wrong diagnosis can be overridden.",
+      "rubric": [
+        "Names actor, evaluator (quantifiable) and self-reflection/verbal memory",
+        "Explains the improvement happens via prompt context, not weight updates",
+        "Mentions a bounded memory window",
+        "Mentions lessons kept separate from instructions and/or paired with raw evidence"
+      ]
+    },
+    {
+      "id": "m07-q04",
+      "lesson": "01_theory",
+      "topic": "Termination, Budgets and Failure Modes",
+      "type": "mcq",
+      "question": "An agent's critic is the same model asked 'Is this code correct?', and it keeps answering yes to buggy code. Which countermeasure from the lesson addresses this failure mode?",
+      "options": [
+        "Increase max_iterations",
+        "Raise the memory window",
+        "Decide pass/fail only from computed checks (tests, AST, lint) and use the LLM only to explain failures",
+        "Ask the model to answer in JSON"
+      ],
+      "answer": 2,
+      "explanation": "This is the 'self-congratulating critic'. Pass/fail must come from ground truth such as pytest results and computed checks; the model's role is limited to diagnosis. More iterations or memory do not fix a biased signal, and JSON only changes the format of the opinion."
+    },
+    {
+      "id": "m07-q05",
+      "lesson": "01_theory",
+      "topic": "Safety: Executing Model-Generated Code",
+      "type": "open",
+      "question": "Why does the sandbox use start_new_session=True with os.killpg, setrlimit, and a scratch-built environment instead of subprocess.run(timeout=...) with a copy of os.environ?",
+      "reference_answer": "subprocess.run's timeout only kills the direct child; if generated code forks, grandchildren survive. Starting a new session puts the child in its own process group so killpg(SIGKILL) kills the whole tree. A timeout also does not stop a memory bomb that exhausts the host within seconds; RLIMIT_AS makes allocations fail inside the child, and CPU/file-size/open-file/core limits cap other abuse. Copying os.environ and deleting known secrets misses secrets you did not think of; building the environment from an allowlist (PATH, the guard's PYTHONPATH, determinism variables) guarantees API keys and proxy settings never reach untrusted code.",
+      "rubric": [
+        "Process-group kill handles grandchildren",
+        "rlimits handle memory/CPU abuse that a timeout does not",
+        "Allowlist environment beats denylist pruning",
+        "Notes that generated code is untrusted input"
+      ]
+    },
+    {
+      "id": "m07-q06",
+      "lesson": "02_code",
+      "topic": "The StructuredLLM Protocol and Anthropic Adapter",
+      "type": "mcq",
+      "question": "Why does AnthropicStructuredLLM check stop_reason == 'max_tokens' and raise LLMTruncatedError before reading parsed_output?",
+      "options": [
+        "Because claude-opus-5-5 never sets parsed_output when it stops early",
+        "Because truncated JSON is incomplete and must not be trusted, even if a prefix happens to parse",
+        "To trigger the SDK's automatic retry",
+        "Because max_tokens responses are billed differently"
+      ],
+      "answer": 1,
+      "explanation": "A max_tokens stop means the output was cut off, so the structured payload is incomplete. The adapter rejects it explicitly instead of risking a partial object. SDK retries cover transport errors, not truncation, and billing is irrelevant."
+    },
+    {
+      "id": "m07-q07",
+      "lesson": "02_code",
+      "topic": "The StructuredLLM Protocol and Anthropic Adapter",
+      "type": "mcq",
+      "question": "Which request does the adapter send to claude-opus-5-5 to control reasoning depth for the coder role?",
+      "options": [
+        "temperature=0.2",
+        "top_p=0.9 and top_k=40",
+        "output_config={'effort': 'high'} (merged with the JSON-schema format by messages.parse)",
+        "An assistant-message prefill containing '{'"
+      ],
+      "answer": 2,
+      "explanation": "claude-opus-5-5 rejects temperature/top_p/top_k with HTTP 400 and does not accept assistant prefill. Depth is controlled by output_config.effort, and messages.parse merges the output_format schema into that same output_config."
+    },
+    {
+      "id": "m07-q08",
+      "lesson": "02_code",
+      "topic": "The Critic: Ground Truth First, Diagnosis Second",
+      "type": "open",
+      "question": "Walk through what CodeCritic.check and evaluate do for (a) code that imports os and (b) code with an off-by-one IndexError. Which parts are deterministic and where, if anywhere, does an LLM participate?",
+      "reference_answer": "(a) analyze_source parses the code with ast (no execution); the allowlist visitor emits AST010 at ERROR severity, so check() returns a CheckReport with tests.executed=False and the code is never run. evaluate marks it failed and produces feedback naming the blocked import. (b) Static checks pass, so _run_tests writes solution.py, the trusted acceptance tests, the plan-example tests and a local pytest.ini into a temp dir, runs pytest in the SubprocessSandbox with --junitxml, and parses the XML into a TestRunReport with failures grouped by kind and traceback tails. Pass/fail is decided purely from that report. Only if a critic LLM is configured is it asked to write RevisionFeedback (root cause, instructions, reflection) from the line-numbered code and the evidence; if it fails, deterministic_feedback locates the failing solution.py line and writes the diagnosis.",
+      "rubric": [
+        "Policy violation blocks execution entirely",
+        "Tests run out-of-process with JUnit XML parsing",
+        "Pass/fail decided by the report, not the model",
+        "LLM only writes feedback, with deterministic fallback"
+      ]
+    },
+    {
+      "id": "m07-q09",
+      "lesson": "02_code",
+      "topic": "The Reflection Loop and Its Three Brakes",
+      "type": "mcq",
+      "question": "The coder resubmits byte-identical code. What does ReflectionLoop do?",
+      "options": [
+        "Runs the sandbox again to be safe",
+        "Raises an exception",
+        "Reuses the cached critique (no re-execution), prepends a 'you resubmitted byte-identical code' instruction, and increments the stagnation counter, stopping with STAGNATED at the limit",
+        "Silently skips the iteration without recording it"
+      ],
+      "answer": 2,
+      "explanation": "Drafts are hashed with SHA-256. A repeated hash reuses the stored critique, so no sandbox time is wasted, adds an explicit instruction, and counts toward stagnation_limit. The iteration is still recorded so the trace stays complete."
+    },
+    {
+      "id": "m07-q10",
+      "lesson": "02_code",
+      "topic": "Static Analysis with the AST",
+      "type": "mcq",
+      "question": "Why does the policy visitor use an import allowlist instead of a denylist of dangerous modules?",
+      "options": [
+        "Allowlists run faster",
+        "You cannot enumerate every dangerous module or alias; an allowlist fails closed for anything unexpected",
+        "ruff requires an allowlist",
+        "Denylists cannot be expressed with the ast module"
+      ],
+      "answer": 1,
+      "explanation": "A denylist misses anything you did not think of (ctypes, importlib, pickle, third-party packages). An allowlist rejects everything not explicitly approved, which is the fail-closed property you want for untrusted code."
+    },
+    {
+      "id": "m07-q11",
+      "lesson": "03_lab",
+      "topic": "Step 2: Read Iteration 1 - The IndexError",
+      "type": "mcq",
+      "question": "In iteration 1 of the lab, 2 of 12 tests pass even though the code has an IndexError. Why?",
+      "options": [
+        "The sandbox skipped them",
+        "For empty input and k > len(nums), range(len(nums) - k + 1) is empty, so the buggy inner loop never executes",
+        "Those tests expect an IndexError",
+        "ruff fixed those cases automatically"
+      ],
+      "answer": 1,
+      "explanation": "The overrun happens only inside the window loop. When the outer range is empty, the function returns [] correctly, which matches test_k_larger_than_input_returns_empty and test_empty_input_returns_empty. That partial pass ratio is the progress score the loop records."
+    },
+    {
+      "id": "m07-q12",
+      "lesson": "03_lab",
+      "topic": "Step 3: Read Iteration 2 - The Logic Bug",
+      "type": "open",
+      "question": "Draft 2 uses `if window and window[0] < i - k: window.popleft()`. Explain the bug, why test_basic_example still passes, and what in the critic's feedback helps the coder find it.",
+      "reference_answer": "The window ending at i covers indices [i-k+1, i], so index i-k has just left and must be evicted; '<' keeps it one step too long, so a stale maximum can be reported. test_basic_example passes because in that input a larger value always arrives before the stale maximum would matter, which hides the eviction bug. The critic groups four AssertionErrors, shows the pytest diff (e.g. [4, 4, 12, 12] vs [4, 2, 12, 3]) and quotes the failing check with its concrete input (sliding_window_max([4, 2, 12, 3], 1)), so the coder can trace that one input by hand and find that '<=' is needed.",
+      "rubric": [
+        "Identifies the window bounds and the off-by-one in eviction",
+        "Explains why the happy-path example hides the bug",
+        "Mentions the failing-check line with concrete inputs or the assertion diff",
+        "Fix: use <="
+      ]
+    },
+    {
+      "id": "m07-q13",
+      "lesson": "03_lab",
+      "topic": "Step 4: Exhaust the Budget",
+      "type": "mcq",
+      "question": "With --max-iterations 2 the loop stops with max_iterations. Which attempt is returned as final_code, and why?",
+      "options": [
+        "Iteration 1, because it ran first",
+        "Iteration 2, because it has the highest pass ratio (8/12 vs 2/12)",
+        "No code is returned when the loop fails",
+        "Whichever attempt had fewer static warnings"
+      ],
+      "answer": 1,
+      "explanation": "ReflectionLoop._best returns the first passing attempt or, failing that, the highest CheckReport.score, with later iterations winning ties. Iteration 2 scores 0.6667 against 0.1667, so callers get the best partial solution."
+    },
+    {
+      "id": "m07-q14",
+      "lesson": "04_assignment",
+      "topic": "Functional Requirements",
+      "type": "mcq",
+      "question": "Under FR-5, which of the following does NOT trigger re-planning of a sub-task?",
+      "options": [
+        "search() returns no hits",
+        "Every fetch for the sub-task fails",
+        "No analyst finding survives quote verification",
+        "The evaluator flags vendor bias in the aggregated findings"
+      ],
+      "answer": 3,
+      "explanation": "Re-planning triggers are per-step execution failures: no hits, all fetches failed, or zero verified findings. Bias found by the evaluator is handled by the evaluation loop through follow-up sub-tasks, not by re-planning."
+    },
+    {
+      "id": "m07-q15",
+      "lesson": "04_assignment",
+      "topic": "Edge Cases Your Harness Must Cover",
+      "type": "open",
+      "question": "Design the test for edge case E11 (the evaluator always says 'revise'). What exactly should you assert, and what subtle test-design mistake could hide a bounds bug?",
+      "reference_answer": "Parametrise over max_eval_rounds (e.g. 1, 2, 3) with max_followups_per_round=2 and a scripted evaluator that always returns 'revise' with several issues carrying suggested queries. Assert that the evaluator was called exactly max_eval_rounds times, that metrics.evaluation_rounds equals it, and that followups_executed == cap * (rounds - 1), since follow-ups run only between rounds. Also assert the last round's issues appear as unresolved and in limitations. The subtle mistake is having the fake suggest the same queries every round: query deduplication would then suppress follow-ups and the test would pass or fail for the wrong reason. Use a counter so each round suggests new queries.",
+      "rubric": [
+        "Exact evaluator call count equals max_eval_rounds",
+        "followups == cap * (rounds - 1)",
+        "Parametrised over several bounds",
+        "Fresh suggested queries per round to avoid deduplication masking bugs"
+      ]
+    },
+    {
+      "id": "m07-q16",
+      "lesson": "04_assignment",
+      "topic": "Grading Rubric",
+      "type": "mcq",
+      "question": "Which behaviour distinguishes a Production-Ready re-planning implementation from a Good one in the rubric?",
+      "options": [
+        "Re-planning when search returns nothing",
+        "Freezing completed steps",
+        "Per-step and global budgets, deterministic fallback, abandonment recorded as a gap, and rejection of illegal revisions such as a re-used query",
+        "Logging the new plan"
+      ],
+      "answer": 2,
+      "explanation": "Re-planning on empty search is Pass, and freezing completed steps plus re-validation is Good. Production-Ready adds bounded budgets, a deterministic fallback, explicit abandonment as data, and rejection of illegal revisions."
+    },
+    {
+      "id": "m07-q17",
+      "lesson": "05_solution",
+      "topic": "Two-Layer Schemas: Wire Models vs Domain Invariants",
+      "type": "mcq",
+      "question": "Why does PlanDraft (the planner's wire model) deliberately NOT enforce 4-6 sub-tasks?",
+      "options": [
+        "Structured outputs cannot express list length",
+        "So that a 7-step answer still parses, and ResearchPlan's precise validation error can be fed back as a corrective prompt",
+        "Because the executor tolerates any plan length",
+        "To save tokens"
+      ],
+      "answer": 1,
+      "explanation": "If the wire schema rejected the answer, it would fail inside the SDK parser as a generic output error and the draft would be lost. Parsing permissively and validating in the domain model gives a specific message to retry with. The invariant is still enforced before execution and on every revision."
+    },
+    {
+      "id": "m07-q18",
+      "lesson": "05_solution",
+      "topic": "Dynamic Re-Planning",
+      "type": "open",
+      "question": "Prove that execute_plan terminates, and explain why replan budgets are tracked per slot (via lineage) rather than per sub-task id.",
+      "reference_answer": "Each pass of the while loop either increments index (on success or abandonment) or increments metrics.replans (on a successful replan, leaving the index unchanged). Replans are capped by max_total_replans, and the plan length is capped at 6 by ResearchPlan validation, which every revision re-runs. So there are at most 6 + max_total_replans passes. Budgets are tracked per slot because a re-planner could rename the replacement (T4 to T4b) and reset a per-id counter; lineage maps any task a revision introduces back to the original slot, so it inherits that slot's remaining budget, while untouched tasks keep their own.",
+      "rubric": [
+        "Each iteration advances index or consumes the global replan budget",
+        "Plan length bounded by validated invariants",
+        "Bound of roughly len(plan) + max_total_replans",
+        "Lineage prevents budget reset by renaming"
+      ]
+    },
+    {
+      "id": "m07-q19",
+      "lesson": "05_solution",
+      "topic": "The Bounded Evaluation Loop",
+      "type": "mcq",
+      "question": "The LLM evaluator returns verdict='accept', but the heuristic audit finds that 75% of findings come from vendor sources. What is the final verdict, and why?",
+      "options": [
+        "accept, because the LLM has the final say",
+        "revise, because the merged issues contain a high-severity heuristic bias issue and code overrides the model",
+        "The run raises an error",
+        "accept, but with balance_score set to 0"
+      ],
+      "answer": 1,
+      "explanation": "evaluate() merges heuristic and LLM issues, and any open high-severity issue forces 'revise' regardless of the model's verdict. Code, not the model, has the last word on quantifiable criteria."
+    },
+    {
+      "id": "m07-q20",
+      "lesson": "05_solution",
+      "topic": "Synthesis and the Citation Guard",
+      "type": "mcq",
+      "question": "In the offline demo, the synthesizer cites https://www.example.com/unverified-industry-whitepaper. What happens?",
+      "options": [
+        "The report fails validation and the run crashes",
+        "The URL is fetched to verify it",
+        "The citation is removed because it is not among the verified URLs, citations_dropped is incremented, and a limitation line records the removal",
+        "It is kept but marked low confidence"
+      ],
+      "answer": 2,
+      "explanation": "The guard keeps only URLs that back verified findings. Others are dropped and counted, the finding keeps its remaining valid citations (or is dropped if none are left), and limitations note the removal. The lab's metrics line shows citations_dropped=1."
+    }
+  ]
+}

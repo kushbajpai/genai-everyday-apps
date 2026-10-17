@@ -1,0 +1,23 @@
+{
+  "id": "m07",
+  "number": 7,
+  "slug": "m07_agent_patterns",
+  "title": "Autonomous Agent Design Patterns: Planning, Reflection & Sub-Tasks",
+  "tier": 3,
+  "tier_name": "Multi-Agent Systems & Production LLMOps",
+  "summary": "Turns single LLM calls into bounded autonomous workflows built on Andrew Ng's four agentic patterns: reflection, tool use, planning and multi-agent collaboration. You build a self-reflecting code generator whose Planner, Coder and sandboxed Critic debug their own IndexErrors and logic bugs. You then build an AutonomousResearchAnalyst that plans 4-6 sub-tasks, re-plans dynamically when a step comes back empty, audits its findings for bias and gaps, and writes a cited report.",
+  "learning_objectives": [
+    "Explain Andrew Ng's four agentic patterns and identify which failure mode each one addresses",
+    "Choose between plan-and-solve decomposition and reactive step-by-step execution, and add dynamic re-planning",
+    "Design Reflexion-style evaluators that grade worker output against quantifiable criteria and feed verbal memory back to the worker",
+    "Implement a Planner-Coder-Critic loop with structured outputs, bounded iterations, stagnation detection and best-attempt selection",
+    "Execute model-generated code safely: AST policy gate, subprocess sandbox with timeout, rlimits, scrubbed environment and no network",
+    "Build and test an AutonomousResearchAnalyst with validated 4-6 step plans, evidence verification, bounded evaluation loops and a citation guard",
+    "Test agent systems fully offline with scripted per-role LLM fakes behind a typing.Protocol"
+  ],
+  "prerequisites": [
+    "m06"
+  ],
+  "estimated_hours": 10,
+  "run_tests": "pytest modules/m07_agent_patterns/tests"
+}
