@@ -1,0 +1,448 @@
+{
+  "module": "m08",
+  "questions": [
+    {
+      "id": "m08-q01",
+      "lesson": "01_theory",
+      "topic": "Why Linear Chains Break Down",
+      "type": "mcq",
+      "question": "A linear chain issues a refund and then sends a confirmation email. The process crashes between the two steps and the job is retried from the start. What is the most likely outcome?",
+      "options": [
+        "The customer is refunded once and emailed once",
+        "The customer is refunded twice (absent idempotency) and emailed once",
+        "Nothing happens because chains are transactional",
+        "The retry resumes at the email step automatically"
+      ],
+      "answer": 1,
+      "explanation": "A chain keeps no per-step durable state, so a retry restarts from the beginning and repeats the side effect. Chains aren't transactional across external systems, and nothing records where execution stopped."
+    },
+    {
+      "id": "m08-q02",
+      "lesson": "01_theory",
+      "topic": "Graphs as State Machines: State, Nodes, Edges and Routers",
+      "type": "mcq",
+      "question": "Why should a conditional router never call the LLM itself?",
+      "options": [
+        "Routers cannot import network libraries",
+        "The routing decision would be nondeterministic and unrecorded, so it could not be audited or replayed",
+        "LLM calls are too slow for any graph",
+        "Path maps only accept integer keys"
+      ],
+      "answer": 1,
+      "explanation": "When classification happens in a node, its result is written to state and checkpointed. The router then makes a pure, replayable decision on recorded data. An LLM call inside a router leaves no trace and can route differently on replay."
+    },
+    {
+      "id": "m08-q03",
+      "lesson": "01_theory",
+      "topic": "Typed State Schemas and Channel Reducers",
+      "type": "open",
+      "question": "Explain what a channel reducer is, and give one concrete bug that per-channel reducers with partial updates prevent compared with nodes returning the full state.",
+      "reference_answer": "A reducer is a pure function reducer(current, update) -> new, declared per state key, that defines how a node's partial update merges into the current value (replace, append, add). Nodes return only the keys they own. Without this, a node that returns the full state can overwrite fields it never meant to touch, for example writing back a stale copy of `decision` or truncating an audit log another node appended to. With parallel branches, last-writer-wins becomes a race. Append reducers let several writers (nodes and human updates) accumulate safely.",
+      "rubric": [
+        "Defines reducer(current, update) -> new per channel",
+        "Nodes return partial updates for owned keys",
+        "Concrete clobbering or stale-write bug",
+        "Mentions append/accumulate semantics or concurrency"
+      ]
+    },
+    {
+      "id": "m08-q04",
+      "lesson": "01_theory",
+      "topic": "Cycles, Termination and the Recursion Limit",
+      "type": "mcq",
+      "question": "A plan -> review -> replan loop has a bounded attempts counter. Why should the engine still enforce max_steps?",
+      "options": [
+        "It doesn't need to; the counter is enough",
+        "As a mechanical backstop when the semantic exit has a bug or the model keeps triggering the loop",
+        "max_steps is needed only for parallel graphs",
+        "It speeds up execution"
+      ],
+      "answer": 1,
+      "explanation": "Every cycle needs a semantic exit (a router reading state) and a mechanical backstop. The backstop catches logic errors that would otherwise loop and burn tokens indefinitely, and the engine persists a failed checkpoint for inspection."
+    },
+    {
+      "id": "m08-q05",
+      "lesson": "01_theory",
+      "topic": "Checkpointing and Durable Execution",
+      "type": "mcq",
+      "question": "Two operators click Approve on the same paused run at the same moment. Which checkpointer mechanism ensures the payment node executes once?",
+      "options": [
+        "WAL journal mode",
+        "A compare-and-swap write: put(cp, expected_head=X) fails if the head is no longer X",
+        "Storing checkpoints as JSON",
+        "Deterministic checkpoint ids"
+      ],
+      "answer": 1,
+      "explanation": "Optimistic concurrency on the head means only one writer can advance from head X. The loser gets ConcurrentUpdateError. WAL improves read concurrency but doesn't prevent a double resume."
+    },
+    {
+      "id": "m08-q06",
+      "lesson": "01_theory",
+      "topic": "Time-Travel Debugging and Replay",
+      "type": "open",
+      "question": "You replay a fully refunded run from its first checkpoint and the policy node now denies the refund. Explain why, and how you would get a hermetic replay for debugging.",
+      "reference_answer": "Replay re-executes nodes from the fork point, and nodes that query external systems read the current world. The order's refundable balance is now zero because of the original refund, so the policy denies. LLM nodes would also be called again and could answer differently. For hermetic replays, record tool and LLM responses in state (or a side table keyed by checkpoint) and read the recordings in replay mode, or fork from a checkpoint after the external reads and edit state rather than re-running those nodes.",
+      "rubric": [
+        "Replay re-runs nodes against the current external state",
+        "Refundable balance changed due to the original refund",
+        "Record or replay tool/LLM responses, or fork after the reads",
+        "Mentions LLM nondeterminism on replay"
+      ]
+    },
+    {
+      "id": "m08-q07",
+      "lesson": "01_theory",
+      "topic": "Human-in-the-Loop Patterns: Interrupts, Approval Gates and State Editing",
+      "type": "mcq",
+      "question": "A process crashes after the policy node, leaving a pending head whose next node is the approval gate. What must resume() do?",
+      "options": [
+        "Run the gate node, since resume implies approval",
+        "Halt at the gate again, because only an interrupted head may bypass it",
+        "Delete the run",
+        "Skip directly to payment"
+      ],
+      "answer": 1,
+      "explanation": "Calling resume on an interrupted head is the approval. A pending head pointing at a gate means the interrupt checkpoint was never written, and bypassing it would let a crash route around the approval."
+    },
+    {
+      "id": "m08-q08",
+      "lesson": "01_theory",
+      "topic": "Side Effects, Idempotency and Exactly-Once Illusions",
+      "type": "mcq",
+      "question": "Which idempotency key is correct for a refund issued by a checkpointed graph run?",
+      "options": [
+        "uuid4() generated inside the payment node",
+        "f'refund:{timestamp}'",
+        "f'refund:{run_id}:{order_id}'",
+        "order_id alone"
+      ],
+      "answer": 2,
+      "explanation": "The key must be stable across retry, resume and replay (the run id is) and scoped to the operation (order id). A per-call UUID or timestamp changes on every attempt. order_id alone would swallow a legitimate second refund in a new run."
+    },
+    {
+      "id": "m08-q09",
+      "lesson": "01_theory",
+      "topic": "A Production Workflow as an ASCII State Graph",
+      "type": "mcq",
+      "question": "In the CustomerRefundGraph diagram, why does every failure path end at the notify node?",
+      "options": [
+        "notify is the only node allowed to raise",
+        "So the customer always receives an outcome and the run reaches a terminal state",
+        "Because END cannot be reached otherwise in any graph",
+        "To retry payment"
+      ],
+      "answer": 1,
+      "explanation": "Routing every terminal outcome (denied, rejected, payment failed, not found) through notify guarantees the customer is told something and the outcome is recorded."
+    },
+    {
+      "id": "m08-q10",
+      "lesson": "02_code",
+      "topic": "State Schemas and Reducers in Code",
+      "type": "mcq",
+      "question": "Why does StateSchema.apply call json.dumps on each update?",
+      "options": [
+        "To compress state",
+        "To fail at the node that produced a non-serializable value instead of later at checkpoint time",
+        "Because reducers require strings",
+        "To hash the state"
+      ],
+      "answer": 1,
+      "explanation": "State is checkpointed as JSON after every step. Validating at apply() time names the offending node instead of failing obscurely during persistence."
+    },
+    {
+      "id": "m08-q11",
+      "lesson": "02_code",
+      "topic": "The Graph Builder and Compile-Time Validation",
+      "type": "mcq",
+      "question": "compile() raises if interrupt_before names a node that doesn't exist. What is the main risk this guards against?",
+      "options": [
+        "Slower execution",
+        "A typo silently removing the human approval gate",
+        "Duplicate checkpoints",
+        "Router exceptions"
+      ],
+      "answer": 1,
+      "explanation": "A misspelled gate name would otherwise compile into a graph with no approval step. That makes it a security check, not just hygiene."
+    },
+    {
+      "id": "m08-q12",
+      "lesson": "02_code",
+      "topic": "The Execution Loop",
+      "type": "open",
+      "question": "In _run, the gate check happens before the max_steps check, and execute/fold/route share a single try block. Explain both decisions.",
+      "reference_answer": "Gate first: a FAILED checkpoint pointing at a gate node should only exist if that node actually ran (was approved), because resume on a failed head bypasses the gate. If the recursion check ran first, it could write a failed checkpoint at an unapproved gate that a later resume would bypass. One try block: an invalid update (InvalidUpdateError) or an unmapped router key (RoutingError) is treated like a node failure, so the run gets a persisted failed checkpoint with the error and a NodeExecutionError instead of an inconsistent half-step.",
+      "rubric": [
+        "Gate-before-recursion prevents bypass via failed head",
+        "Failed head bypass semantics",
+        "Apply/route errors treated as node failures",
+        "Failed checkpoint persisted before raising"
+      ]
+    },
+    {
+      "id": "m08-q13",
+      "lesson": "02_code",
+      "topic": "The SQLite Checkpointer and Optimistic Concurrency",
+      "type": "mcq",
+      "question": "Why does SqliteCheckpointer use BEGIN IMMEDIATE instead of relying on Python's default implicit transactions?",
+      "options": [
+        "IMMEDIATE is faster",
+        "It takes the write lock before the head SELECT, making check-then-insert atomic across processes",
+        "It enables WAL mode",
+        "It is required for JSON columns"
+      ],
+      "answer": 1,
+      "explanation": "A deferred transaction takes the write lock only at the first write, so two processes could both read the same head and both decide to insert. IMMEDIATE serializes them."
+    },
+    {
+      "id": "m08-q14",
+      "lesson": "02_code",
+      "topic": "Interrupts, Resume and State Editing",
+      "type": "mcq",
+      "question": "What does update_state(thread, values, as_node='judge') do differently from update_state without as_node?",
+      "options": [
+        "Nothing",
+        "It runs the judge node",
+        "It treats the update as the judge node's output and re-routes next_node from judge's edges",
+        "It deletes history after judge"
+      ],
+      "answer": 2,
+      "explanation": "With as_node, the engine applies the update and computes the next node from that node's router or edge. Without it, the run keeps its current position and status."
+    },
+    {
+      "id": "m08-q15",
+      "lesson": "02_code",
+      "topic": "Time-Travel Replay",
+      "type": "mcq",
+      "question": "After replay(thread, 'run:0004'), what is the parent_id of the new fork checkpoint?",
+      "options": [
+        "The previous head",
+        "run:0004",
+        "None",
+        "run:0001"
+      ],
+      "answer": 1,
+      "explanation": "The fork's parent is the historical checkpoint, so history forms a tree. Its seq is still head.seq + 1, written with expected_head=head."
+    },
+    {
+      "id": "m08-q16",
+      "lesson": "02_code",
+      "topic": "LLM Classifier Nodes Behind a Protocol",
+      "type": "open",
+      "question": "List what AnthropicStructuredLLM does to call claude-opus-5-5 safely, and why tests never need an API key.",
+      "reference_answer": "It calls client.messages.parse with output_format=<Pydantic model> (structured outputs) and output_config={'effort': ...}, with no temperature/top_p/top_k (rejected on this model). It checks stop_reason (refusal -> LLMRefusalError, max_tokens -> LLMTruncatedError) and requires parsed_output. It maps rate limits, timeouts, connection errors and 5xx to TransientLLMError, which the RetryPolicy retries, and other 4xx to LLMError. It logs token usage and cost. Nodes depend on the StructuredLLM Protocol, so tests inject ScriptedLLM or KeywordTriageLLM fakes, and the SDK is imported lazily.",
+      "rubric": [
+        "messages.parse with output_format",
+        "No sampling params; effort via output_config",
+        "stop_reason handling",
+        "Transient vs permanent error mapping",
+        "Protocol + fakes for offline tests"
+      ]
+    },
+    {
+      "id": "m08-q17",
+      "lesson": "02_code",
+      "topic": "Conditional Routing on LLM Classifications",
+      "type": "mcq",
+      "question": "In the migration graph, the model rates a plan 'low' but analyze_sql flags a RENAME. Where does the run go?",
+      "options": [
+        "apply_migration",
+        "await_approval",
+        "report",
+        "plan_migration"
+      ],
+      "answer": 1,
+      "explanation": "Overall risk is high if either the deterministic rules or the model say high. The model can add caution but never remove a gate."
+    },
+    {
+      "id": "m08-q18",
+      "lesson": "02_code",
+      "topic": "The Same Graph in LangGraph",
+      "type": "mcq",
+      "question": "In LangGraph, how does a node that called interrupt(payload) receive the human's answer?",
+      "options": [
+        "Through a global variable",
+        "By re-invoking with Command(resume=value); interrupt() then returns value when the node re-runs",
+        "Via update_state only",
+        "The node isn't re-run"
+      ],
+      "answer": 1,
+      "explanation": "On resume, the node re-executes from the top and interrupt() returns the Command's resume value instead of raising. Code before interrupt() must be idempotent."
+    },
+    {
+      "id": "m08-q19",
+      "lesson": "03_lab",
+      "topic": "Step 4: Approve and Resume in a Fresh Process",
+      "type": "mcq",
+      "question": "In the lab history, which checkpoint records the human's decision?",
+      "options": [
+        "mig-001:0005 (interrupt)",
+        "mig-001:0006 (update)",
+        "mig-001:0007 (loop)",
+        "mig-001:0010"
+      ],
+      "answer": 1,
+      "explanation": "0005 is written by the first process when it halts. 0006 is the update checkpoint carrying the review (reviewer, decision, timestamp), written by the approving process before execution continues."
+    },
+    {
+      "id": "m08-q20",
+      "lesson": "03_lab",
+      "topic": "Step 5: Reject with Feedback and Watch the Cycle",
+      "type": "open",
+      "question": "Describe what happens in the graph between `reject ... --feedback` and the next halt, naming the reducers involved.",
+      "reference_answer": "The reject command writes review={approved: False, feedback} through update_state and resumes. await_approval runs, appends the feedback to the `feedback` channel (append_list), and the router sees approved=False with feedback and plan_attempts < 3, so it routes back to plan_migration (the cycle). The planner sees the feedback, produces a revised plan (archive instead of drop), and increments plan_attempts via add_int. It also clears review. assess_risk runs again: the model says low but the RENAME rule says high, so the run halts at await_approval again with a new interrupt checkpoint.",
+      "rubric": [
+        "Feedback appended via append_list",
+        "Router revise branch bounded by plan_attempts (add_int)",
+        "Back-edge to plan_migration",
+        "Re-assessed and re-halted at the gate (static rule overrides model)"
+      ]
+    },
+    {
+      "id": "m08-q21",
+      "lesson": "03_lab",
+      "topic": "Step 6: The Low-Risk Path and Idempotent Re-Application",
+      "type": "mcq",
+      "question": "Replaying mig-003 from the checkpoint before apply_migration prints ALREADY_APPLIED. Why?",
+      "options": [
+        "Replay skips side-effecting nodes",
+        "apply_statements found the migration_id with a matching statement hash in schema_migrations and did nothing",
+        "SQLite ignores duplicate CREATE INDEX",
+        "The fork was rejected"
+      ],
+      "answer": 1,
+      "explanation": "Replay does re-run apply_migration. Idempotency comes from the schema_migrations table keyed by migration_id plus a statements hash, the same pattern as payment idempotency keys."
+    },
+    {
+      "id": "m08-q22",
+      "lesson": "03_lab",
+      "topic": "Debugging Notes",
+      "type": "mcq",
+      "question": "Two approve processes race on the same run. One prints ConcurrentUpdateError. What should the operator do?",
+      "options": [
+        "Retry approve immediately in a loop",
+        "Treat it as 'someone else handled it' and re-read status",
+        "Delete the checkpoint db",
+        "Run init-db"
+      ],
+      "answer": 1,
+      "explanation": "The compare-and-swap guaranteed a single resume. The loser should re-read the state instead of blindly retrying."
+    },
+    {
+      "id": "m08-q23",
+      "lesson": "04_assignment",
+      "topic": "Functional Requirements",
+      "type": "mcq",
+      "question": "Per FR4, a request for exactly $50.00 on a $50.00 delivered order should:",
+      "options": [
+        "Auto-approve",
+        "Pause at the human approval gate",
+        "Be denied",
+        "Be routed to notify"
+      ],
+      "answer": 1,
+      "explanation": "Auto-approval is strictly below 5000 cents. 5000 and above require a human."
+    },
+    {
+      "id": "m08-q24",
+      "lesson": "04_assignment",
+      "topic": "Constraints",
+      "type": "open",
+      "question": "The constraints require the payment node to refuse unless the decision is approved, even though routers already enforce this. Justify the requirement.",
+      "reference_answer": "Routers protect only the happy path. State can be edited (update_state with as_node), replayed or forced by operator error or bugs. The node that moves money must verify its own preconditions (defense in depth), so no path, including manual edits and buggy routing, can move money without an approved decision. The test forces a run onto the payment node with a denied decision and asserts that no refund is issued.",
+      "rubric": [
+        "Routers can be bypassed by state edits/replays/bugs",
+        "Defense in depth at the side effect",
+        "Money-moving node validates its own preconditions"
+      ]
+    },
+    {
+      "id": "m08-q25",
+      "lesson": "04_assignment",
+      "topic": "Edge Cases You Must Handle",
+      "type": "mcq",
+      "question": "Edge case 13: cust-grace asks to refund cust-ada's order. What is the required response?",
+      "options": [
+        "Explain the order belongs to another customer",
+        "The same 'not found' response as a nonexistent order",
+        "Escalate to fraud and pause",
+        "Refund anyway if under $50"
+      ],
+      "answer": 1,
+      "explanation": "Distinguishing 'not yours' from 'doesn't exist' leaks that the order id exists (enumeration). The two cases must look identical."
+    },
+    {
+      "id": "m08-q26",
+      "lesson": "04_assignment",
+      "topic": "Rubric",
+      "type": "mcq",
+      "question": "Which item distinguishes 'Production-Ready' from 'Good' for persistence?",
+      "options": [
+        "Saving state at the interrupt",
+        "Resuming in a new instance",
+        "Compare-and-swap head writes, WAL, schema version and full sourced history",
+        "Using SQLite"
+      ],
+      "answer": 2,
+      "explanation": "Good requires per-step checkpoints and new-instance resume. Production-Ready adds race safety, operability and schema evolution."
+    },
+    {
+      "id": "m08-q27",
+      "lesson": "05_solution",
+      "topic": "Payment Execution and Idempotency",
+      "type": "mcq",
+      "question": "The gateway receives the same idempotency key with a different amount. What does SqliteLedgerGateway do, and why?",
+      "options": [
+        "Issues a second refund",
+        "Returns the cached receipt",
+        "Raises IdempotencyConflictError because a reused key with different parameters is a caller bug",
+        "Silently updates the amount"
+      ],
+      "answer": 2,
+      "explanation": "The request fingerprint distinguishes a retry (same parameters, cached receipt) from a bug (different parameters). Failing loudly prevents silent money discrepancies."
+    },
+    {
+      "id": "m08-q28",
+      "lesson": "05_solution",
+      "topic": "Notification Generation and the Outbox",
+      "type": "mcq",
+      "question": "Why does LLMNotificationGenerator fall back to the template when the draft omits the exact amount string?",
+      "options": [
+        "Templates are cheaper",
+        "Customer messages must carry the verified facts (order id, amount); a draft missing them is unsafe to send",
+        "The LLM output is always invalid",
+        "The outbox rejects LLM text"
+      ],
+      "answer": 1,
+      "explanation": "Models paraphrase specifics away. The generator verifies the facts survived and otherwise uses a deterministic template built from state."
+    },
+    {
+      "id": "m08-q29",
+      "lesson": "05_solution",
+      "topic": "The Pytest Harness",
+      "type": "open",
+      "question": "Describe how test_retry_after_lost_response_is_safe simulates the double-charge trap and what it asserts.",
+      "reference_answer": "A wrapper gateway (CommitThenTimeoutGateway) calls the real ledger, which commits the refund, then raises TransientPaymentError on the first call to simulate a lost response. The payment node's RetryPolicy retries with the same idempotency key (derived from the run id), and the ledger returns the cached receipt. The test asserts the run completed, the gateway was called twice, the ledger has exactly one refund, and the order's refunded_cents was incremented once (2000).",
+      "rubric": [
+        "Commit then raise transient error",
+        "Retry uses same idempotency key",
+        "Asserts two calls but one ledger refund",
+        "Asserts refunded_cents updated once"
+      ]
+    },
+    {
+      "id": "m08-q30",
+      "lesson": "05_solution",
+      "topic": "The CustomerRefundGraph Facade",
+      "type": "mcq",
+      "question": "approve() is called on a run whose head is pending at notify (an operator re-routed it). What happens?",
+      "options": [
+        "It resumes and pays",
+        "RunNotResumableError",
+        "RunNotAwaitingApprovalError",
+        "ValueError"
+      ],
+      "answer": 2,
+      "explanation": "The facade checks that the head is interrupted at the human_approval gate. A completed run raises RunNotResumableError, and any other state raises RunNotAwaitingApprovalError."
+    }
+  ]
+}

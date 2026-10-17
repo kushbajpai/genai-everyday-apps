@@ -2,7 +2,7 @@
 
 Module 7 gave you a single agent: a model, a tool loop, and a context window. That's enough for a chat assistant. It isn't enough for a workflow that refunds money, migrates a production database or files a regulatory report. Those workflows have to branch, loop, stop for a person and come back, survive a deploy partway through, and produce an audit trail someone can defend. This lesson explains the architecture that makes that possible. You model the workflow as an explicit, typed state machine, persist a snapshot after every step, and make human approval a first-class edge in the graph instead of a `while True: input()` hack.
 
-The next lesson builds the engine in about 500 lines of Python. This lesson covers the *why*: the failure modes each design decision prevents.
+The next lesson builds the engine in about 1,000 lines of Python, comments included. This lesson covers the *why*: the failure modes each design decision prevents.
 
 ## Why Linear Chains Break Down
 

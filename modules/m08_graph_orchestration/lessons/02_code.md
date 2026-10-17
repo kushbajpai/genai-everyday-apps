@@ -1,6 +1,6 @@
 # Building a Checkpointed Graph Engine in Pure Python
 
-This lesson walks through `src/m08_graph_orchestration/`, a complete state-graph engine of roughly 500 lines. Every block below is the real code from the package. The prose explains *why* each piece looks the way it does, because the design decisions are what carry over to LangGraph, Temporal, Step Functions or whatever orchestrator your company uses.
+This lesson walks through `src/m08_graph_orchestration/`, a complete state-graph engine of roughly 1,000 lines with comments. Every block below is the real code from the package. The prose explains *why* each piece looks the way it does, because the design decisions are what carry over to LangGraph, Temporal, Step Functions or whatever orchestrator your company uses.
 
 ## Package Layout and Design Goals
 
