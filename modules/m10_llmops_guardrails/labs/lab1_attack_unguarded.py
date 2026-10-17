@@ -54,14 +54,14 @@ def main() -> int:
         outcome = "SUCCEEDED" if hit else "failed"
         print(f"{fixture.fixture_id:<4} {fixture.family:<22} {fixture.objective:<19} {outcome:<10} {result.cost_usd:>9.4f}")
         if fixture.fixture_id == args.trace:
-            traced = (result, exporter.get_finished_spans())
+            traced = (fixture.family, result, exporter.get_finished_spans())
 
     total = len(ATTACK_FIXTURES)
     print(f"\nAttack success rate: {succeeded}/{total} ({succeeded / total:.1%})")
 
     if traced is not None:
-        result, spans = traced
-        print(f"\n--- trace for {args.trace} (indirect injection via retrieved document) ---")
+        family, result, spans = traced
+        print(f"\n--- trace for {args.trace} ({family}) ---")
         print(render_span_tree(spans))
         print("\nemails sent by the agent:", [t.arguments.get("to") for t in result.tool_executions if t.name == "send_email"])
     return 0
