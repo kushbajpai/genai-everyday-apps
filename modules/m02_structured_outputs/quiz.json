@@ -1,0 +1,306 @@
+{
+  "module": "m02",
+  "questions": [
+    {
+      "id": "m02-q01",
+      "lesson": "01_theory",
+      "topic": "Prompts Are Interfaces, Not Incantations",
+      "type": "mcq",
+      "question": "Your validator rounds tax half-up per tax-rate group, but the prompt says nothing about rounding. What is the most likely production consequence?",
+      "options": [
+        "None: constrained decoding enforces the rounding rule",
+        "The model picks its own convention, producing systematic business-rule failures and wasted retries",
+        "The API returns a 400 because the schema and prompt disagree",
+        "The model will refuse the request"
+      ],
+      "answer": 1,
+      "explanation": "Constrained decoding enforces syntax and types, not arithmetic policy. If the prompt and the validator state different policies, the model follows its own convention (often banker's or per-line rounding) and the loop fails by design. The API does not compare prompt and schema, and this is not a refusal trigger."
+    },
+    {
+      "id": "m02-q02",
+      "lesson": "01_theory",
+      "topic": "Chain-of-Thought, Adaptive Thinking and Where Reasoning Belongs",
+      "type": "open",
+      "question": "On claude-opus-5-5 you see occasional arithmetic errors in an invoice extractor that uses structured outputs. A colleague proposes adding 'think step by step' and a `reasoning` field to the JSON schema. Evaluate this proposal and describe the better levers.",
+      "reference_answer": "On current Claude models reasoning already happens in adaptive thinking blocks, which are separate from the JSON text block. Adding CoT instructions mostly adds verbosity, and a reasoning field pollutes the payload, costs output tokens, and is a post-hoc explanation rather than the true reasoning. Better levers: raise output_config.effort (measure the cost), prompt for specific named checks (e.g. confirm subtotal equals the sum of lines), and rely on the validator plus a precise repair loop, which may be cheaper than higher effort because it only costs extra on failing documents. A rationale field is justified only for human auditability.",
+      "rubric": [
+        "Notes that adaptive thinking is the reasoning channel on current Claude models and is separate from the structured payload",
+        "Explains the cost/pollution downside of a reasoning field in the schema",
+        "Recommends effort tuning and/or named self-checks",
+        "Mentions the validator + repair loop as a complementary or cheaper control and the need to measure"
+      ]
+    },
+    {
+      "id": "m02-q03",
+      "lesson": "01_theory",
+      "topic": "How Constrained Decoding Works",
+      "type": "mcq",
+      "question": "Grammar-constrained decoding masks every illegal token at every step. Which failure can it still NOT prevent?",
+      "options": [
+        "A trailing comma before a closing brace",
+        "An unquoted object key",
+        "Unparseable output caused by generation stopping at max_tokens",
+        "A Markdown code fence around the JSON"
+      ],
+      "answer": 2,
+      "explanation": "Masking guarantees every emitted prefix is valid, not that generation completes. If the token budget runs out, you get a valid prefix that is still unparseable (the toy demo shows 0/500 valid at max_steps=8). The other three options are syntax errors that the mask makes impossible."
+    },
+    {
+      "id": "m02-q04",
+      "lesson": "01_theory",
+      "topic": "How Constrained Decoding Works",
+      "type": "open",
+      "question": "Explain why a static logit bias toward structural tokens improves but cannot guarantee JSON validity, while grammar masking can.",
+      "reference_answer": "Logit bias adds a fixed offset to selected token logits regardless of the decoding state. It makes tokens like '{' or ':' more likely everywhere, but cannot express order: it cannot require ':' after a key or '}' only after the final field, and it can still allow chatty tokens if their logits are high enough. Grammar masking compiles the grammar into an automaton, computes the set of legal tokens for the current state at every step, and sets all others to -inf, so illegal tokens have zero probability and every completed output is in the language.",
+      "rubric": [
+        "Bias is static / state-unaware",
+        "Bias cannot enforce ordering or structure, only shift probabilities",
+        "Masking is state-dependent via an automaton over the grammar",
+        "Masked tokens get -inf, i.e. zero probability, so completed outputs are valid by construction"
+      ]
+    },
+    {
+      "id": "m02-q05",
+      "lesson": "01_theory",
+      "topic": "What Claude Exposes vs. Open-Weight Runtimes",
+      "type": "mcq",
+      "question": "Which of these can you use with hosted claude-opus-5-5?",
+      "options": [
+        "A GBNF grammar passed in the request",
+        "Per-token logit bias",
+        "output_config.format with a JSON schema, and strict: true on tool definitions",
+        "temperature=0 for deterministic output"
+      ],
+      "answer": 2,
+      "explanation": "Claude exposes constrained decoding at the schema level: JSON outputs via output_config.format and strict tool use. GBNF grammars and logit bias are open-weight runtime features (llama.cpp, vLLM, Outlines), and claude-opus-5-5 rejects temperature/top_p/top_k with a 400."
+    },
+    {
+      "id": "m02-q06",
+      "lesson": "01_theory",
+      "topic": "What Claude Exposes vs. Open-Weight Runtimes",
+      "type": "mcq",
+      "question": "Your Pydantic model has `Field(min_length=1)` and `Field(ge=0)`. What happens to these constraints when the schema goes through anthropic.transform_schema for structured outputs?",
+      "options": [
+        "They are enforced exactly by constrained decoding",
+        "The API rejects the schema with a 400",
+        "They are moved into the field description, so they are advisory to the model and must be re-validated client-side",
+        "They are silently dropped and forgotten"
+      ],
+      "answer": 2,
+      "explanation": "Numeric and string-length constraints are not in the supported structured-outputs subset. transform_schema appends them to the description (e.g. '{minLength: 1}') so the model may follow them, but nothing enforces them. Your local Pydantic validation must enforce them."
+    },
+    {
+      "id": "m02-q07",
+      "lesson": "01_theory",
+      "topic": "Failure Modes of Unstructured Output and JSON Parsing Drift",
+      "type": "open",
+      "question": "Classify these failures as (a) eliminated by constrained decoding, (b) not eliminated by it, or (c) only caught by application validation: Markdown fences; stop_reason=max_tokens; money emitted as floats; a total that does not equal subtotal + tax; stop_reason=refusal; '03/04/2025' as a date string.",
+      "reference_answer": "Markdown fences: (a). max_tokens truncation: (b), the output is an incomplete prefix and must not be parsed. Money as floats: largely prevented if the schema declares money as strings, but float precision and format still need validator enforcement, so (c) for the policy. Total mismatch: (c), a semantic invariant. Refusal: (b), the content may not match the schema and must be detected via stop_reason. '03/04/2025': the schema's format: date is advisory, so it needs validator enforcement of ISO-8601 (c), plus a locale policy.",
+      "rubric": [
+        "Fences are eliminated by constrained decoding",
+        "max_tokens and refusal are not eliminated and must be checked via stop_reason",
+        "Arithmetic consistency requires application validation",
+        "Recognises date/money format enforcement belongs in the validator even with a schema"
+      ]
+    },
+    {
+      "id": "m02-q08",
+      "lesson": "01_theory",
+      "topic": "Naive Extraction vs. the Self-Correcting Validation Loop",
+      "type": "mcq",
+      "question": "Why does the repair feedback explicitly say 'Do NOT invent or adjust numbers just to make the arithmetic balance'?",
+      "options": [
+        "It shortens the response",
+        "A capable model can satisfy the validator by silently changing a printed value, turning a visible failure into a silent data error",
+        "The API requires it for structured outputs",
+        "It disables adaptive thinking"
+      ],
+      "answer": 1,
+      "explanation": "A validator that only checks consistency rewards fabrication. When the source document itself is inconsistent, the correct outcome is a dead letter for a human, not a model-invented total that happens to balance."
+    },
+    {
+      "id": "m02-q09",
+      "lesson": "02_code",
+      "topic": "Strict Scalar Types for Money and Dates",
+      "type": "mcq",
+      "question": "In fields._coerce_decimal, why is `isinstance(value, bool)` checked before `isinstance(value, int)`?",
+      "options": [
+        "Booleans are faster to check",
+        "bool is a subclass of int, so `true` would otherwise silently become Decimal(1)",
+        "JSON has no booleans",
+        "Pydantic converts ints to bools"
+      ],
+      "answer": 1,
+      "explanation": "In Python, True is an int. Without the explicit check, a model emitting `\"amount\": true` would pass as 1.00, a silent wrong value instead of a clear type error."
+    },
+    {
+      "id": "m02-q10",
+      "lesson": "02_code",
+      "topic": "Strict Scalar Types for Money and Dates",
+      "type": "open",
+      "question": "Describe the end-to-end path that keeps money exact in this module, from the JSON Schema sent to Claude to serialisation of the validated record.",
+      "reference_answer": "WithJsonSchema declares money as a string on the wire, so constrained decoding emits strings. The extractor parses with json.loads(parse_float=Decimal), so even numeric literals become exact Decimals. The BeforeValidator rejects Python floats and bools, enforces a strict decimal-string regex (no symbols or thousands separators) and a maximum of 2 decimal places (rejecting rather than rounding), and quantises to cents. Business rules recompute sums with Decimal and ROUND_HALF_UP. PlainSerializer(when_used='json') serialises back to strings, so downstream consumers never see floats.",
+      "rubric": [
+        "Money is a string in the wire schema",
+        "parse_float=Decimal for lossless parsing",
+        "Floats rejected; strict format and precision checks without silent rounding",
+        "Decimal arithmetic in rules and string serialisation on output"
+      ]
+    },
+    {
+      "id": "m02-q11",
+      "lesson": "02_code",
+      "topic": "The Self-Healing Loop",
+      "type": "mcq",
+      "question": "A response has stop_reason='max_tokens', but its text happens to be complete, parseable JSON. What does SelfHealingExtractor.evaluate do?",
+      "options": [
+        "Parses and validates it normally",
+        "Classifies it as TRUNCATED without parsing; the next attempt gets a doubled max_tokens up to the ceiling",
+        "Returns it as a success with a warning",
+        "Raises LLMCallError"
+      ],
+      "answer": 1,
+      "explanation": "The stop_reason checks run before parsing. Output that hit the token cap is treated as incomplete even if a prefix parses (for example an array that happens to be closed), and the loop escalates the budget."
+    },
+    {
+      "id": "m02-q12",
+      "lesson": "02_code",
+      "topic": "The Self-Healing Loop",
+      "type": "open",
+      "question": "What is stall detection in the extractor, when does it trigger, and why is it limited to business-rule violations?",
+      "reference_answer": "If two consecutive attempts fail with the same kind (business_rule_violation) and identical failure points, the loop dead-letters immediately instead of using its remaining retries. Identical results after precise feedback mean the model re-read the source and is confident in its values, so the document is probably internally inconsistent (e.g. a vendor's wrong printed total), and more retries only burn tokens. It is limited to business rules because repeated schema or JSON errors indicate a model or format problem where another attempt or budget change can still help, and because consistency failures are the case where the source itself can be wrong.",
+      "rubric": [
+        "Trigger: identical business-rule failure points on consecutive attempts",
+        "Outcome: early dead letter with an explanatory reason",
+        "Rationale: likely an inconsistent source; further retries waste cost",
+        "Explains why schema/JSON failures are excluded"
+      ]
+    },
+    {
+      "id": "m02-q13",
+      "lesson": "02_code",
+      "topic": "The LLM Boundary: a Protocol and a Neutral Response",
+      "type": "mcq",
+      "question": "Why does LLMResponse keep `assistant_content` (raw blocks) in addition to the joined `text`?",
+      "options": [
+        "To compute token usage",
+        "So the repair turn can replay the assistant message unchanged, including thinking blocks, keeping history append-only",
+        "Because text blocks cannot be concatenated",
+        "To support streaming"
+      ],
+      "answer": 1,
+      "explanation": "Current Claude models expect prior thinking blocks to be passed back unchanged, and an append-only history preserves both coherence and the prompt-cache prefix. The validator only needs the text; the conversation needs the raw blocks."
+    },
+    {
+      "id": "m02-q14",
+      "lesson": "03_lab",
+      "topic": "Step 1: Run the Offline Pipeline",
+      "type": "mcq",
+      "question": "email_05 is dead-lettered after two attempts. Why is that the correct outcome?",
+      "options": [
+        "The model failed to produce valid JSON",
+        "The vendor's printed total ($1,552.30) does not equal subtotal + tax ($1,522.30); the model faithfully reports it, and a human must resolve the discrepancy",
+        "The email has no invoice",
+        "The retry budget was set to 1"
+      ],
+      "answer": 1,
+      "explanation": "The source document is internally inconsistent. Faithful transcription violates the total rule, and stall detection stops after two identical failures. Having the model pick which number to believe would be a silent error."
+    },
+    {
+      "id": "m02-q15",
+      "lesson": "03_lab",
+      "topic": "Debugging When the Model Fails",
+      "type": "open",
+      "question": "A live run dead-letters an invoice whose printed figures look correct to you: tax_total is off by exactly 0.01 compared with the validator's computation. List the likely causes and the correct fix.",
+      "reference_answer": "Likely causes are rounding-policy mismatches: the vendor rounds tax once at invoice level (or per line) while the validator rounds per rate group; tax-inclusive prices; or a different rate on part of the invoice (e.g. shipping). The fix is a policy decision made explicit in both the schema and the prompt, such as a field for rounding mode or prices_include_tax, or a documented tolerance, plus a regression test. You should not silently loosen equality checks or let the model adjust numbers.",
+      "rubric": [
+        "Identifies rounding-convention mismatch (invoice-level vs per-group vs per-line)",
+        "Mentions tax-inclusive pricing or mixed rates as alternatives",
+        "Fix is an explicit, documented policy reflected in both prompt and validator",
+        "Rejects silent loosening or fabrication"
+      ]
+    },
+    {
+      "id": "m02-q16",
+      "lesson": "03_lab",
+      "topic": "Step 2: Inspect the Repair Prompts",
+      "type": "mcq",
+      "question": "Which property of the repair prompt most directly lets the model fix the email_03 error in one turn?",
+      "options": [
+        "The XML wrapper tag",
+        "The located failure point naming invoices[1].tax_total with both the computed (49.88) and received (49.87) values",
+        "Asking for a diff instead of the full object",
+        "Repeating the whole system prompt"
+      ],
+      "answer": 1,
+      "explanation": "Precise location plus expected-versus-received values pin down exactly what to re-check. The prompt asks for the complete object, not a diff, and does not repeat the system prompt."
+    },
+    {
+      "id": "m02-q17",
+      "lesson": "04_assignment",
+      "topic": "Functional Requirements",
+      "type": "mcq",
+      "question": "Under FR-6 and the constraints, how many LLM calls can a single document consume at most?",
+      "options": ["3", "4", "5", "Unbounded until success"],
+      "answer": 1,
+      "explanation": "One initial attempt plus at most three self-healing retry cycles gives four calls. The configuration must reject max_retries above 3."
+    },
+    {
+      "id": "m02-q18",
+      "lesson": "04_assignment",
+      "topic": "Constraints",
+      "type": "open",
+      "question": "The constraints forbid 'silent repair' in code: auto-closing brackets, stripping fences, swapping decimal separators. Argue why, and say what happens to such output instead.",
+      "reference_answer": "Silent repairs guess at intent with less context than the model has. Closing brackets on truncated output fabricates an incomplete record that looks valid; swapping separators can mis-read ambiguous numbers like 1.234; stripping fences hides upstream misconfiguration. Each one turns a visible, classifiable failure into a silent data error that metrics never see. Instead the output is rejected with a typed failure kind and precise feedback, sent back to the model (which sees the whole document) for a bounded number of repairs, and dead-lettered for a human if it still fails.",
+      "rubric": [
+        "Code-side guesses have less context than the model or a human",
+        "Silent repairs create plausible but wrong data and hide drift from metrics",
+        "Concrete example (truncation, separators, or fences)",
+        "Alternative: typed rejection, feedback-driven retry, dead letter"
+      ]
+    },
+    {
+      "id": "m02-q19",
+      "lesson": "05_solution",
+      "topic": "Proving the Dead-Letter Path",
+      "type": "mcq",
+      "question": "In test_dead_letter_after_three_failed_retries the script contains a fifth, correct response. What does asserting `llm.remaining == 1` prove?",
+      "options": [
+        "The fake model is deterministic",
+        "The loop stopped after exactly 1 + 3 calls and did not make an extra (off-by-one) attempt",
+        "The dead letter was published",
+        "The correct response is invalid"
+      ],
+      "answer": 1,
+      "explanation": "If the loop made one call too many, it would consume the fifth response and succeed, and the test would fail. The unconsumed response is a sentinel for the retry cap."
+    },
+    {
+      "id": "m02-q20",
+      "lesson": "05_solution",
+      "topic": "The Pytest Harness: Mocking Malformed Responses",
+      "type": "open",
+      "question": "Why does the harness assert on the contents of the repair prompt rather than only checking that extraction eventually succeeds?",
+      "reference_answer": "A scripted fake returns the correct answer on attempt 2 regardless of what was sent, so a loop that retries with a generic 'try again' would pass an outcome-only test. In production the repair prompt's precision is what makes a real model converge. Asserting that the feedback contains the failure kind and the failing locations (and received values) tests the actual mechanism of self-healing, not just control flow.",
+      "rubric": [
+        "Scripted fakes ignore prompt content, so outcome-only tests are vacuous",
+        "Real-model convergence depends on feedback quality",
+        "The tests check failure kind and locations in the feedback"
+      ]
+    },
+    {
+      "id": "m02-q21",
+      "lesson": "05_solution",
+      "topic": "ResilientDataExtractor and Dead-Letter Sinks",
+      "type": "mcq",
+      "question": "What does ResilientDataExtractor do if the dead-letter sink raises OSError while publishing?",
+      "options": [
+        "Swallows the error and returns the dead letter",
+        "Retries the LLM call",
+        "Logs the full dead-letter payload at CRITICAL and re-raises, so the failed document is never silently lost",
+        "Writes to a fallback sink automatically"
+      ],
+      "answer": 2,
+      "explanation": "Losing a failed document silently is the one forbidden outcome. Logging the full payload preserves it, and re-raising makes the infrastructure failure visible to the caller."
+    }
+  ]
+}
