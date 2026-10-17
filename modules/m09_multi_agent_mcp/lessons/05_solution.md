@@ -107,6 +107,14 @@ SwarmStatus = Literal["approved", "rejected", "deadlock", "timeout", "failed"]
 
 
 class SwarmOutcome(BaseModel):
+    status: SwarmStatus
+    reason: str
+    issue_id: str
+    hops: int
+    revisions: int
+    patch: PatchProposal | None = None
+    verdicts: list[ReviewVerdict] = Field(default_factory=list)
+    transcript: list[SwarmEnvelope] = Field(default_factory=list)
 ```
 
 The payload set mirrors the routing table: one payload kind per edge. Note `RevisionRequest`. Instead of letting the Patch Agent keep conversational memory of its previous attempt, the supervisor **constructs a self-contained message** carrying the analysis, the rejected proposal and the verdict. The Patch Agent stays stateless, so any replica can handle a revision and the transcript fully explains why revision 2 looks the way it does.

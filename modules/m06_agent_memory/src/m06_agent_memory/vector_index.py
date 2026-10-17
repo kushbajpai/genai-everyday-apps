@@ -56,10 +56,6 @@ class _UserIndex:
     facts: tuple[Fact, ...]
     loaded_at: float
 
-    @classmethod
-    def empty(cls, dim: int) -> _UserIndex:
-        return cls(np.zeros(0, dtype=np.int64), np.zeros((0, dim), dtype=np.float32), (), time.monotonic())
-
 
 class FactVectorIndex:
     def __init__(
