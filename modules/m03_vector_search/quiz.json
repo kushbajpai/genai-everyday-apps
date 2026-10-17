@@ -1,0 +1,253 @@
+{
+  "module": "m03",
+  "questions": [
+    {
+      "id": "m03-q01",
+      "lesson": "01_theory",
+      "topic": "Vector Space Mathematics: Dot Product, Cosine, Euclidean Distance",
+      "type": "mcq",
+      "question": "Two vectors a and b are both L2-normalized and their cosine similarity is 0.5. What is the squared Euclidean distance ||a - b||^2?",
+      "options": ["0.5", "1.0", "1.5", "Cannot be determined without the dimension d"],
+      "answer": 1,
+      "explanation": "For unit vectors, ||a-b||^2 = ||a||^2 + ||b||^2 - 2 a·b = 2 - 2cos(theta) = 2 - 1 = 1.0. The identity does not depend on d. 0.5 confuses distance with similarity, and 1.5 adds instead of subtracting the cross term."
+    },
+    {
+      "id": "m03-q02",
+      "lesson": "01_theory",
+      "topic": "When (and When Not) to Normalize Vectors",
+      "type": "mcq",
+      "question": "A RAG system uses unnormalized embeddings and dot-product search. Users complain that a 40-page appendix appears in the results for almost every query. What is the most likely cause?",
+      "options": [
+        "The appendix contains too many stopwords",
+        "The embedding model's vector magnitude correlates with document length, so dot product favors long documents regardless of angle",
+        "Dot product is not a valid similarity measure for embeddings",
+        "The appendix's vector is a zero vector"
+      ],
+      "answer": 1,
+      "explanation": "Dot product = ||a|| ||b|| cos(theta). If magnitude grows with length, a long document casts a long 'shadow' on the query direction even at a poor angle. Normalizing at index time (cosine) removes the bias. A zero vector would score 0 and never appear. Dot product is valid; it measures something different."
+    },
+    {
+      "id": "m03-q03",
+      "lesson": "01_theory",
+      "topic": "Limitations of Dense Semantic Search",
+      "type": "open",
+      "question": "An on-call engineer pastes the transaction ID TXN-48213-QZ into a pure vector-search console and gets a document about TXN-48213-QX at rank 1. Explain why dense retrieval is structurally prone to this and what you would change.",
+      "reference_answer": "Embedding models map texts to vectors so that texts that look or mean alike land close together. Two IDs that differ in one character share almost all their subword tokens or character n-grams, so their vectors are nearly identical, even though the IDs are opaque and refer to unrelated events. The model has no notion that one character difference is decisive. Exact-match lexical retrieval (BM25 or an inverted index) handles this by construction: the compound token occurs in exactly one document and has maximal IDF. The fix is hybrid search (BM25 + dense fused with RRF), possibly with a lower RRF k or a higher sparse weight for ID-like queries, and a tokenizer that keeps compound identifiers intact.",
+      "rubric": [
+        "Explains that embeddings measure surface/semantic similarity and near-identical IDs embed close together",
+        "Notes that IDs are opaque, so one character difference changes the referent completely",
+        "Proposes lexical/BM25 exact matching or hybrid search",
+        "Mentions tokenization preserving compound IDs or weighting/k tuning"
+      ]
+    },
+    {
+      "id": "m03-q04",
+      "lesson": "01_theory",
+      "topic": "Hybrid Search and Reciprocal Rank Fusion",
+      "type": "mcq",
+      "question": "With RRF and k = 60, BM25 ranks [A, B, C] and dense ranks [B, C, D]. What is the fused order?",
+      "options": ["A, B, C, D", "B, C, A, D", "B, A, C, D", "A, B, D, C"],
+      "answer": 1,
+      "explanation": "B = 1/62 + 1/61 = 0.03252, C = 1/63 + 1/62 = 0.03100, A = 1/61 = 0.01639, D = 1/63 = 0.01587. Appearing in both lists beats being first in just one when k is large."
+    },
+    {
+      "id": "m03-q05",
+      "lesson": "01_theory",
+      "topic": "Hybrid Search and Reciprocal Rank Fusion",
+      "type": "open",
+      "question": "Why is RRF usually preferred over a weighted sum alpha * bm25 + (1 - alpha) * cosine, and what does the rank constant k control?",
+      "reference_answer": "BM25 scores are unbounded and depend on corpus statistics and query length, while cosine lies in [-1, 1] and is compressed into a narrow, model-specific band. A linear combination is dominated by whichever scale is larger, and per-query min-max normalization is unstable because of outliers. RRF ignores scores and uses only ranks, sum of w/(k + rank), so it needs no calibration. k flattens the reciprocal curve: small k (0-10) makes a retriever's #1 dominant (top-heavy), large k (around 60) makes agreement across retrievers dominate (consensus). The ratio of rank-1 to rank-2 weight is (k+2)/(k+1).",
+      "rubric": [
+        "Identifies incompatible score scales between BM25 and cosine",
+        "States RRF uses ranks only, so no calibration is needed",
+        "Explains small k = top-heavy, large k = consensus",
+        "Gives the formula or the rank-1/rank-2 ratio"
+      ]
+    },
+    {
+      "id": "m03-q06",
+      "lesson": "01_theory",
+      "topic": "Lexical Retrieval Refresher: BM25",
+      "type": "mcq",
+      "question": "In BM25, what happens to a term's contribution as its term frequency in a document grows very large (holding length fixed)?",
+      "options": [
+        "It grows linearly without bound",
+        "It grows logarithmically without bound",
+        "It saturates toward IDF(t) * (k1 + 1)",
+        "It drops to zero because of length normalization"
+      ],
+      "answer": 2,
+      "explanation": "The TF component tf*(k1+1)/(tf + k1*(...)) tends to k1+1 as tf goes to infinity. That is BM25's term-frequency saturation: the tenth occurrence adds far less than the first. Length normalization scales the denominator but does not drive the score to zero."
+    },
+    {
+      "id": "m03-q07",
+      "lesson": "02_code",
+      "topic": "Top-k Selection with argpartition",
+      "type": "mcq",
+      "question": "Why does top_k_indices use np.argpartition followed by sorting only k candidates, instead of np.argsort(scores)[:k]?",
+      "options": [
+        "argpartition returns results in sorted order, argsort does not",
+        "argpartition is O(n) and only the k selected items need an O(k log k) sort, versus O(n log n) for a full argsort",
+        "argsort cannot handle float32 arrays",
+        "argpartition removes duplicate scores"
+      ],
+      "answer": 1,
+      "explanation": "argpartition does an introselect in linear time and returns the k best in arbitrary order. Sorting those k is negligible when k << n. argsort sorts all n items to keep 10. The second step also uses lexsort with the index as a secondary key for deterministic ties."
+    },
+    {
+      "id": "m03-q08",
+      "lesson": "02_code",
+      "topic": "HashingEmbedder: A Deterministic Local Model",
+      "type": "open",
+      "question": "The HashingEmbedder uses hashlib.blake2b rather than Python's built-in hash(), and np.add.at rather than vec[idx] += val. Explain both choices.",
+      "reference_answer": "Python's hash() for str is salted per process (PYTHONHASHSEED), so features would map to different buckets after every restart, and an index built in one process would be garbage in the next. BLAKE2b is stable across processes and platforms; a test runs two subprocesses with different hash seeds to prove it. Fancy-index += with repeated indices applies only one of the writes (buffered), so when two n-grams of a token hash to the same bucket, a contribution would be lost. np.add.at is unbuffered and accumulates every occurrence.",
+      "rubric": [
+        "hash() is randomized per process, which breaks determinism and persistence",
+        "BLAKE2b gives a stable hash",
+        "Fancy-index += drops duplicate indices",
+        "np.add.at accumulates collisions correctly"
+      ]
+    },
+    {
+      "id": "m03-q09",
+      "lesson": "02_code",
+      "topic": "BM25 over Precomputed CSC Postings",
+      "type": "mcq",
+      "question": "In BM25Index.score, scores[doc_idx[lo:hi]] += weights[lo:hi] * qtf uses fancy-index +=. Why is that safe here?",
+      "options": [
+        "NumPy always accumulates duplicates in fancy-index +=",
+        "Within one term's posting slice, each document appears at most once, so there are no duplicate indices",
+        "The weights are float32",
+        "qtf is always 1"
+      ],
+      "answer": 1,
+      "explanation": "Postings are built from a per-document Counter, so a (term, doc) pair occurs once. With unique indices, buffered += is correct and faster than np.add.at. NumPy does NOT accumulate duplicates in fancy +=, which is why the hashing embedder needs np.add.at."
+    },
+    {
+      "id": "m03-q10",
+      "lesson": "02_code",
+      "topic": "Matrix Forms: One Query Against Every Row",
+      "type": "open",
+      "question": "The engine computes dense scores with vector_math.matvec (np.vecdot) instead of matrix @ query. On an idle machine @ is faster. Justify the choice for a latency-SLO search service.",
+      "reference_answer": "matrix @ vector dispatches to multi-threaded BLAS sgemv. On a busy host (other services, parallel workers) those BLAS threads oversubscribe the CPU, and latency becomes erratic. The module measured a 10k x 1024 mat-vec going from 0.5 ms to about 8 ms, and hybrid p95 from about 1 ms to 16-21 ms, failing the 10 ms budget. np.vecdot is a single-threaded SIMD ufunc that took about 1.7 ms both idle and under load. For an SLO, a stable p95 beats a faster best case, and request-level parallelism should come from processes/workers, not BLAS threads. BLAS (with capped threads) is still appropriate for batch mat-mat queries.",
+      "rubric": [
+        "Identifies multi-threaded BLAS and oversubscription under load",
+        "Cites tail-latency (p95) predictability over best-case speed",
+        "Notes vecdot is single-threaded SIMD with similar cost in both conditions",
+        "Suggests scaling with processes or capping BLAS threads for batch workloads"
+      ]
+    },
+    {
+      "id": "m03-q11",
+      "lesson": "03_lab",
+      "topic": "Step 4: Interpret the Results Query by Query",
+      "type": "mcq",
+      "question": "For the query 'certficate expired' (typo), BM25 returns only JWT 'token expired' lines. Why?",
+      "options": [
+        "BM25 penalizes long documents containing 'certificate'",
+        "The misspelled token 'certficate' is not in the vocabulary, so only 'expired' matches",
+        "BM25 removes the word 'expired' as a stopword",
+        "The x509 documents have zero IDF"
+      ],
+      "answer": 1,
+      "explanation": "BM25 matches exact tokens. The out-of-vocabulary typo contributes nothing, so ranking is driven by 'expired' alone, which the JWT lines contain. The hashing embedder's character n-grams recover the x509 certificate errors because 'certficate' and 'certificate' share most of their trigrams."
+    },
+    {
+      "id": "m03-q12",
+      "lesson": "03_lab",
+      "topic": "Step 6: Observe the Negation Blind Spot",
+      "type": "open",
+      "question": "In the lab, the query 'connection refused' ranks an INFO line ('database connection pool healthy: zero refused connections') at BM25 #2 and hybrid #5. Why doesn't hybrid search fix this, and what would you do in production?",
+      "reference_answer": "Both retrievers are effectively bag-of-features models: the healthy line shares 'connection', 'refused' and 'database' with the query, and the negating words ('zero', 'no') are single tokens whose effect is not modeled. Dense mean-pooled embeddings also average negation away. RRF can only merge what the retrievers produce; it cannot add understanding neither has. Fixes: structured metadata filters (level != INFO) applied before ranking, a cross-encoder or LLM re-ranker over the fused top-k that reads query and document jointly, and evaluating on labeled queries.",
+      "rubric": [
+        "Explains lexical overlap and that negation is not modeled by BM25 or pooled embeddings",
+        "States RRF cannot fix errors shared by both retrievers",
+        "Proposes structured filters on fields such as level",
+        "Proposes re-ranking (cross-encoder or LLM)"
+      ]
+    },
+    {
+      "id": "m03-q13",
+      "lesson": "03_lab",
+      "topic": "Step 5: Tune the RRF Constant k",
+      "type": "mcq",
+      "question": "With rrf_k = 1, a document ranked #1 by BM25 and #3 by dense receives what fused score?",
+      "options": ["0.0323", "0.5", "0.75", "1.33"],
+      "answer": 2,
+      "explanation": "1/(1+1) + 1/(1+3) = 0.5 + 0.25 = 0.75, the hybrid #1 score printed in Step 5. 0.0323 is the same document's score at k = 60 (1/61 + 1/63)."
+    },
+    {
+      "id": "m03-q14",
+      "lesson": "04_assignment",
+      "topic": "Edge Cases You Must Handle",
+      "type": "open",
+      "question": "Describe the required behavior when the embedder returns zero vectors for every document and query, and why returning NaN or ranking every document at 0.0 are both wrong.",
+      "reference_answer": "The dense retriever must be skipped (dense_scores returns None) and the engine degrades gracefully to BM25-only results, with dense_rank None on each hit. NaN breaks argsort/argpartition ordering silently and can poison fused scores. Ranking every document at cosine 0.0 would hand RRF an arbitrary list (index order) presented as semantic matches, especially if min_dense_score is lowered, which injects noise into the fused ranking. Defined semantics: zero vector means no evidence, so no dense list.",
+      "rubric": [
+        "Dense retriever skipped / degrade to BM25",
+        "NaN corrupts ranking silently",
+        "All-zero scores produce an arbitrary dense list that pollutes RRF",
+        "Mentions the result fields indicate dense contributed nothing"
+      ]
+    },
+    {
+      "id": "m03-q15",
+      "lesson": "04_assignment",
+      "topic": "Non-Functional Constraints",
+      "type": "mcq",
+      "question": "Which measurement correctly checks the assignment's latency constraint?",
+      "options": [
+        "Time only the embeddings @ query mat-vec once, cold",
+        "Time the full search() call including query embedding, after warm-up, over hundreds of queries, and report p50 and p95",
+        "Report the mean time of index() divided by the number of documents",
+        "Time BM25 alone because dense search is constant-time"
+      ],
+      "answer": 1,
+      "explanation": "The constraint is on what a user experiences: the full search() call including query embedding, measured after warm-up with percentiles. Timing a single kernel or the build path measures the wrong thing, and dense search is O(n·d), not constant."
+    },
+    {
+      "id": "m03-q16",
+      "lesson": "05_solution",
+      "topic": "Vectorized RRF Fusion",
+      "type": "mcq",
+      "question": "In HybridSearchEngine.search, why is the final tie-break key 'first-seen order' (sparse rank, then len(sparse) + dense rank) rather than the document's corpus index?",
+      "options": [
+        "Corpus index is not available inside search()",
+        "To reproduce the reference reciprocal_rank_fusion ordering exactly; corpus index would order a BM25-only #1 and a dense-only #1 differently from the reference",
+        "First-seen order is faster to compute than corpus index",
+        "Corpus index would cause float32 rounding errors"
+      ],
+      "answer": 1,
+      "explanation": "The reference iterates the sparse list first, so first-seen order puts BM25 candidates before dense-only ones. A BM25-only #1 and a dense-only #1 have exactly equal scores, list counts and best ranks, and only the last key separates them. test_exact_tie_uses_first_seen_order_like_reference pins this case."
+    },
+    {
+      "id": "m03-q17",
+      "lesson": "05_solution",
+      "topic": "The 10k-Document Latency Benchmark",
+      "type": "open",
+      "question": "The latency test retries its measurement up to three times and judges the best attempt. Argue why this is not 'cheating', and describe a failure it still catches.",
+      "reference_answer": "Shared CI runners have noisy neighbors; a transient CPU spike can push one 120-sample window over budget even though the code is fast, which would make the test flaky and erode trust. A genuinely slow implementation is slow in every window, so it fails all three attempts. The module's own example: using multi-threaded BLAS (@) under load gave p95 of 16-21 ms in all three attempts, and the test failed correctly until the code switched to single-threaded np.vecdot. The budget is also configurable via M03_LATENCY_BUDGET_MS, which makes any relaxation explicit.",
+      "rubric": [
+        "Distinguishes transient noise from systematic slowness",
+        "Slow code fails all attempts",
+        "Cites the BLAS oversubscription regression or a similar systematic failure",
+        "Mentions warm-up/percentiles or the explicit env-var budget"
+      ]
+    },
+    {
+      "id": "m03-q18",
+      "lesson": "05_solution",
+      "topic": "Index Build: Defensive Normalization",
+      "type": "mcq",
+      "question": "Why does index() verify that the embedder returned shape (n, dim) before using the matrix?",
+      "options": [
+        "NumPy cannot multiply matrices of unknown shape",
+        "A provider that silently drops a row (e.g. an empty string) would shift every later embedding by one and misalign vectors with documents",
+        "To make sure the matrix is float32",
+        "To decide whether to call fit()"
+      ],
+      "answer": 1,
+      "explanation": "Row i of the matrix must correspond to document i. A dropped row produces no error downstream; every subsequent result would quietly point to the wrong document. The shape check turns that silent corruption into a loud failure at build time."
+    }
+  ]
+}

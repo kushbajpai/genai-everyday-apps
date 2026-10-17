@@ -111,7 +111,9 @@ class _PolicyVisitor(ast.NodeVisitor):
     # -- quality signals ---------------------------------------------------
     def visit_ExceptHandler(self, node: ast.ExceptHandler) -> None:
         if node.type is None:
-            self.findings.append(_finding("AST040", "bare 'except:' swallows every error", node.lineno, Severity.WARNING))
+            self.findings.append(
+                _finding("AST040", "bare 'except:' swallows every error", node.lineno, Severity.WARNING)
+            )
         self.generic_visit(node)
 
     def visit_While(self, node: ast.While) -> None:
@@ -132,7 +134,10 @@ class _PolicyVisitor(ast.NodeVisitor):
             if arg.annotation is None and arg.arg not in {"self", "cls"}:
                 self.findings.append(
                     _finding(
-                        "AST051", f"parameter '{arg.arg}' of '{node.name}' is unannotated", node.lineno, Severity.WARNING
+                        "AST051",
+                        f"parameter '{arg.arg}' of '{node.name}' is unannotated",
+                        node.lineno,
+                        Severity.WARNING,
                     )
                 )
         for default in (*node.args.defaults, *node.args.kw_defaults):
@@ -169,9 +174,7 @@ def _toplevel_side_effects(tree: ast.Module) -> list[StaticFinding]:
             continue
         if index == 0 and isinstance(node, ast.Expr) and isinstance(node.value, ast.Constant):
             continue  # module docstring
-        if isinstance(node, (ast.Assign, ast.AnnAssign)) and not any(
-            isinstance(n, ast.Call) for n in ast.walk(node)
-        ):
+        if isinstance(node, (ast.Assign, ast.AnnAssign)) and not any(isinstance(n, ast.Call) for n in ast.walk(node)):
             continue  # constant definitions
         findings.append(
             _finding("AST030", "top-level statement executes at import time", node.lineno, Severity.WARNING)
@@ -196,12 +199,12 @@ def analyze_source(
     visitor.visit(tree)
     findings = visitor.findings + _toplevel_side_effects(tree)
 
-    defined = {
-        node.name: node for node in tree.body if isinstance(node, (ast.FunctionDef, ast.AsyncFunctionDef))
-    }
+    defined = {node.name: node for node in tree.body if isinstance(node, (ast.FunctionDef, ast.AsyncFunctionDef))}
     for name in required_functions:
         if name not in defined:
-            findings.append(_finding("AST020", f"required top-level function '{name}' is missing", None, Severity.ERROR))
+            findings.append(
+                _finding("AST020", f"required top-level function '{name}' is missing", None, Severity.ERROR)
+            )
 
     for name, signature in (planned_signatures or {}).items():
         planned = parse_signature(signature)

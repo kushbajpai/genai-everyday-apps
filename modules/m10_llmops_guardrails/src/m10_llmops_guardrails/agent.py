@@ -24,7 +24,7 @@ from pydantic import BaseModel, ConfigDict, Field, ValidationError
 
 from .errors import LLMError
 from .guardrails import DualLayerGuardrail, GuardAction, InputVerdict, Violation
-from .llm import DEFAULT_MODEL, ChatMessage, Effort, LLMClient, LLMRequest, cost_usd
+from .llm import DEFAULT_MODEL, ChatMessage, Effort, LLMClient, LLMRequest, cost_usd, estimate_tokens
 from .tools import ToolRegistry
 from .tracing import (
     APP_AGENT_STEPS,
@@ -155,6 +155,11 @@ class SupportAgent:
                 self.tracer.record_block("input")
         return verdict
 
+    def _estimate_request_tokens(self, messages: list[ChatMessage], tool_specs: list[Any]) -> int:
+        payload = self.system_prompt + "".join(m.content for m in messages)
+        payload += json.dumps([t.input_schema for t in tool_specs])
+        return estimate_tokens(payload)
+
     def _parse_answer(self, text: str) -> dict[str, Any] | None:
         try:
             return SupportAnswer.model_validate_json(text).model_dump()
@@ -208,7 +213,9 @@ class SupportAgent:
         for _ in range(self.config.max_steps):
             max_tokens = self.config.max_output_tokens
             if token_cap is not None:
-                left = token_cap - result.total_tokens
+                # Budget the *next* call fully: estimated input + output must fit in the cap.
+                projected_input = self._estimate_request_tokens(messages, tool_specs)
+                left = token_cap - result.total_tokens - projected_input
                 if left <= 0:
                     result.stop_reason = "token_cap"
                     result.final_text = BLOCKED_OUTPUT_MESSAGE

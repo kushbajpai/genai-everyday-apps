@@ -1,0 +1,21 @@
+{
+  "id": "m01",
+  "number": 1,
+  "slug": "m01_token_mechanics",
+  "title": "Anatomy of Foundation Models, Token Mechanics & API Interfaces",
+  "tier": 1,
+  "tier_name": "Foundations & Core GenAI",
+  "summary": "Open the black box an LLM API call hides: how BPE, WordPiece and SentencePiece turn text into tokens, how the autoregressive loop turns logits into text, and exactly what temperature, top_p, top_k and penalties do to the distribution. You then build a raw-httpx Anthropic Messages client with SSE streaming, retries and TTFT measurement, a Decimal-exact cost calculator, and a sub-2ms TokenBudgetManager that prunes conversation history without ever losing the system prompt or breaking tool_use/tool_result pairs.",
+  "learning_objectives": [
+    "Explain and implement byte-level BPE (training and encoding), and contrast it with WordPiece and SentencePiece/Unigram on real edge cases",
+    "Describe the autoregressive generation loop, prefill vs decode, and how the context window bounds input plus output",
+    "Derive the effect of temperature, top-k, top-p and frequency/presence penalties on Shannon entropy and nucleus size, and explain why frontier models such as claude-opus-5-5 reject these parameters",
+    "Trace the full HTTP + Server-Sent Events lifecycle of a Messages API request and parse the stream incrementally and robustly",
+    "Build a production raw-HTTP client with phase timeouts, retry with jittered exponential backoff and retry-after, and safe streaming retry semantics",
+    "Compute exact token cost and latency metrics (TTFT, decode tokens/sec, end-to-end throughput), using count_tokens for exact counts and local estimates otherwise",
+    "Design and test context-budgeting middleware with strict reserves, zero-loss system prompts, atomic tool pairs and a latency SLO"
+  ],
+  "prerequisites": [],
+  "estimated_hours": 8,
+  "run_tests": "pytest modules/m01_token_mechanics/tests"
+}

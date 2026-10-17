@@ -25,9 +25,14 @@ def _escape(text: str) -> str:
     return text.replace("</source", "&lt;/source").replace("</context", "&lt;/context")
 
 
+def _attr(value: str) -> str:
+    """Make a value safe inside a double-quoted, single-line XML attribute."""
+    return " ".join(_escape(value).replace('"', "'").split())
+
+
 def render_sources(sources: Sequence[SourceRef]) -> str:
     body = "\n".join(
-        f'<source id="{s.id}" section="{_escape(s.section)}">\n{_escape(s.text)}\n</source>' for s in sources
+        f'<source id="{s.id}" section="{_attr(s.section)}">\n{_escape(s.text)}\n</source>' for s in sources
     )
     return f"<sources>\n{body}\n</sources>"
 

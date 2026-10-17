@@ -22,6 +22,7 @@ from .models import (
 logger = logging.getLogger(__name__)
 
 IterationHook = Callable[[IterationRecord], None]
+PlanHook = Callable[[CodePlan], None]
 
 
 def sha256(text: str) -> str:
@@ -47,6 +48,7 @@ class ReflectionLoop:
         memory_window: int = 3,
         stagnation_limit: int = 2,
         on_iteration: IterationHook | None = None,
+        on_plan: PlanHook | None = None,
     ) -> None:
         if max_iterations < 1:
             raise ValueError("max_iterations must be >= 1")
@@ -59,6 +61,7 @@ class ReflectionLoop:
         self.memory_window = memory_window
         self.stagnation_limit = stagnation_limit
         self.on_iteration = on_iteration
+        self.on_plan = on_plan
 
     def run(self, problem: AlgorithmProblem) -> ReflectionResult:
         try:
@@ -75,6 +78,8 @@ class ReflectionLoop:
                 reflections=[],
                 error=str(exc),
             )
+        if self.on_plan is not None:
+            self.on_plan(plan)
         return self._iterate(problem, plan)
 
     def _iterate(self, problem: AlgorithmProblem, plan: CodePlan) -> ReflectionResult:
@@ -105,7 +110,12 @@ class ReflectionLoop:
             if digest in critiques_by_hash:
                 stagnant_submissions += 1
                 cached = critiques_by_hash[digest]
-                logger.warning("iteration %d resubmitted identical code (%d/%d)", iteration, stagnant_submissions, self.stagnation_limit)
+                logger.warning(
+                    "iteration %d resubmitted identical code (%d/%d)",
+                    iteration,
+                    stagnant_submissions,
+                    self.stagnation_limit,
+                )
                 base = cached.feedback or RevisionFeedback(
                     root_cause="unchanged code", revision_instructions=["Change the implementation."], reflection=""
                 )
@@ -176,6 +186,7 @@ def build_loop(
     critic_llm: StructuredLLM | None = None,
     max_iterations: int = 4,
     on_iteration: IterationHook | None = None,
+    on_plan: PlanHook | None = None,
 ) -> ReflectionLoop:
     """Convenience wiring used by labs: one LLM object may serve several roles."""
     return ReflectionLoop(
@@ -184,4 +195,5 @@ def build_loop(
         CodeCritic(problem, llm=critic_llm),
         max_iterations=max_iterations,
         on_iteration=on_iteration,
+        on_plan=on_plan,
     )

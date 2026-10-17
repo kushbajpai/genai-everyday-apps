@@ -1,0 +1,6 @@
+# Module 6 has no hard dependencies beyond the course base (numpy, pydantic, anthropic, pytest).
+# Optional: semantic embeddings for SentenceTransformerEmbedder.
+# sentence-transformers>=3.0
+numpy>=2.0
+pydantic>=2.7
+anthropic>=1.0

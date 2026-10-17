@@ -1,0 +1,4 @@
+anthropic>=1.0
+pydantic>=2.7
+pytest>=8.0
+# optional: ruff (the critic falls back to AST-only checks without it)

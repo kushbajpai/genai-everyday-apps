@@ -14,6 +14,7 @@ from m03_vector_search import (
     dot,
     euclidean_distance,
     l2_norm,
+    matvec,
     normalize,
     py_cosine_similarity,
     py_dot,
@@ -115,3 +116,12 @@ def test_top_k_matches_full_sort_and_breaks_ties_by_index() -> None:
     assert top_k_indices(ties, 0).size == 0
     assert top_k_indices(ties, 99).tolist() == [1, 3, 0, 2, 4]
     assert top_k_indices(np.empty(0, dtype=np.float32), 3).size == 0
+
+
+def test_matvec_matches_blas_matmul() -> None:
+    rng = np.random.default_rng(5)
+    m = rng.normal(size=(500, 64)).astype(np.float32)
+    q = rng.normal(size=64).astype(np.float32)
+    out = matvec(m, q)
+    assert out.shape == (500,) and out.dtype == np.float32
+    np.testing.assert_allclose(out, m @ q, rtol=1e-4, atol=1e-4)

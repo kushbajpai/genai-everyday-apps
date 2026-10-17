@@ -37,7 +37,8 @@ def live_backend_or_exit(effort: str, refusal_fallback: bool) -> LLMBackend:
 def print_trace(result: AgentResult, title: str, *, full_errors: bool = False) -> None:
     print(f"=== {title} ===")
     for cycle in result.cycles:
-        retry = f" (after {cycle.backend_retries} backend retr{'y' if cycle.backend_retries == 1 else 'ies'})" if cycle.backend_retries else ""
+        n = cycle.backend_retries
+        retry = f" (after {n} backend retr{'y' if n == 1 else 'ies'})" if n else ""
         print(f"[step {cycle.step}] stop_reason={cycle.stop_reason}{retry}")
         for t in cycle.thoughts:
             print(f"  thought     : {one_line(t)}")

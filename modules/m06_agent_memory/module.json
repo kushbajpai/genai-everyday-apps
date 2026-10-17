@@ -1,0 +1,22 @@
+{
+  "id": "m06",
+  "number": 6,
+  "slug": "m06_agent_memory",
+  "title": "Agent State Management, Short/Long-Term Memory & Compaction",
+  "tier": 2,
+  "tier_name": "Advanced Context & Agentic Fundamentals",
+  "summary": "Agents that run for hours or across sessions need memory that outlives the context window. This module builds a hybrid memory stack - a thread-safe SQLite state store, a background condenser that compacts conversation history at 80% of the token budget, and a vector-indexed fact vault that extracts user entities into triples and recalls them in well under 5 ms. You will contrast this self-managed approach with Claude's server-side compaction and memory tool, and learn when each is the right call.",
+  "learning_objectives": [
+    "Distinguish scratchpad, buffer, summary, episodic and semantic entity memory and choose the right tier for each piece of agent state",
+    "Design context-window compaction with rolling and hierarchical summaries, trigger/target hysteresis and an emergency trim",
+    "Implement a thread-safe SQLite memory store with WAL mode, per-thread connections, explicit transactions and fault-injected rollback tests",
+    "Run compaction as a single-flight asyncio background task with optimistic concurrency so the agent never blocks on summarization",
+    "Extract user facts as (subject, predicate, object) triples with Claude structured outputs and resolve conflicts by cardinality",
+    "Serve sub-5 ms fact recall from a copy-on-write numpy index that is published only after commit",
+    "Serialize agent execution trees to a database so a different worker can resume in-flight nodes after a crash",
+    "Decide between self-managed memory and Claude's server-side compaction and memory tool"
+  ],
+  "prerequisites": ["m05"],
+  "estimated_hours": 8,
+  "run_tests": "pytest modules/m06_agent_memory/tests"
+}

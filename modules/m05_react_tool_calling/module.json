@@ -1,0 +1,20 @@
+{
+  "id": "m05",
+  "number": 5,
+  "slug": "m05_react_tool_calling",
+  "title": "Native Tool Calling & The ReAct (Reasoning + Acting) Loop",
+  "tier": 2,
+  "tier_name": "Advanced Context & Agentic Fundamentals",
+  "summary": "Learn how native tool calling works end to end (schema translation, structured tool-use output, argument validation, execution and history injection) and how the ReAct pattern maps onto adaptive thinking, tool_use and tool_result blocks. Build a framework-free ReAct agent with a decorator-based tool registry that derives Pydantic/JSON schemas from type hints and docstrings, connect it to a sandboxed calculator, a confined filesystem reader and a mock REST API, then harden it into a ResilientToolAgent with an execution budget, loop detection, automatic error recovery and structured per-cycle logging.",
+  "learning_objectives": [
+    "Explain the five stages of native tool calling and the wire-protocol rules the Messages API enforces (verbatim replay, one user message of tool_result blocks per turn, is_error results, stop_reason handling).",
+    "Map the ReAct Thought/Action/Observation cycle onto adaptive thinking, tool_use and tool_result blocks, and model the agent loop as a state machine with explicit exits.",
+    "Build a tool registry that turns typed Python functions into strict JSON Schemas and validated, timeout-guarded executors without any agent framework.",
+    "Implement secure tools: an AST-whitelisted math evaluator, a path-confined filesystem reader that resists traversal and symlink escapes, and an httpx MockTransport REST client.",
+    "Diagnose and defend against tool hallucination, malformed parameters, infinite loops and cascading exceptions with budgets, fingerprint loop detection, retry classification and traceback feedback.",
+    "Test agents fully offline with a scripted backend that enforces the transcript protocol, and verify termination and self-recovery with pytest."
+  ],
+  "prerequisites": ["m04"],
+  "estimated_hours": 8,
+  "run_tests": "pytest modules/m05_react_tool_calling/tests"
+}

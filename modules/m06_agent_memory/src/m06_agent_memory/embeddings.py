@@ -51,12 +51,22 @@ class Embedder(Protocol):
 
 
 def _stem(word: str) -> str:
-    """Tiny suffix stripper: enough to align 'preferences'/'prefer', 'likes'/'like'."""
-    if len(word) > 4 and word.endswith("ies"):
+    """Tiny suffix stripper: enough to align 'preferences'/'prefer', 'hates'/'hate'.
+
+    Deliberately conservative - a wrong stem merges unrelated words, a missed
+    stem only loses some recall that character trigrams partly recover.
+    """
+    if len(word) <= 3:
+        return word
+    if word.endswith("ies") and len(word) > 4:
         return word[:-3] + "y"  # allergies -> allergy, cities -> city
-    for suffix in ("ences", "ence", "ings", "ing", "ed", "es", "s"):
+    if word.endswith(("sses", "xes", "zes", "ches", "shes")):
+        return word[:-2]  # classes -> class, boxes -> box
+    for suffix in ("ences", "ence", "ings", "ing"):
         if len(word) > len(suffix) + 2 and word.endswith(suffix):
             return word[: -len(suffix)]
+    if word.endswith("s") and not word.endswith(("ss", "us", "is")):
+        return word[:-1]  # hates -> hate, prefers -> prefer
     return word
 
 
@@ -89,7 +99,9 @@ class HashingEmbedder:
         return self._dim
 
     def features(self, text: str) -> list[tuple[str, float]]:
-        words = [_stem(w) for w in _TOKEN_RE.findall(text.lower()) if w not in STOPWORDS]
+        words = [
+            _stem(w) for w in _TOKEN_RE.findall(text.lower()) if len(w) > 1 and w not in STOPWORDS
+        ]
         feats: list[tuple[str, float]] = []
         for word in words:
             feats.append((f"w:{word}", self._word_weight))

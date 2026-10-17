@@ -261,6 +261,7 @@ def render_span_tree(spans: Sequence[ReadableSpan], *, show_timing: bool = False
         APP_COST_USD,
         APP_TOOL_STATUS,
         APP_GUARD_ACTION,
+        APP_GUARD_CATEGORIES,
         APP_GUARD_CHECKS,
         APP_AGENT_STOP,
     )
@@ -274,6 +275,8 @@ def render_span_tree(spans: Sequence[ReadableSpan], *, show_timing: bool = False
             if k in attrs:
                 v = attrs[k]
                 if isinstance(v, tuple):
+                    if not v:
+                        continue
                     v = ",".join(map(str, v))
                 label = "cost_usd" if k == APP_COST_USD else k.rsplit(".", 1)[-1]
                 parts.append(f"{label}={v}")

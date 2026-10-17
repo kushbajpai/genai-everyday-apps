@@ -1,7 +1,9 @@
 """Read-only filesystem access confined to a root directory.
 
 Defences, in order:
-1. reject absolute paths, NUL bytes and empty paths outright;
+1. reject absolute paths, NUL bytes and empty paths outright, and reject paths
+   that leave the root *lexically* (``..``) before touching the disk, so the
+   error never reveals whether an outside file exists;
 2. resolve the candidate with ``Path.resolve(strict=True)`` -- this expands
    ``..`` *and* follows every symlink -- then require the result to sit under the
    resolved root (``is_relative_to``), which defeats both ``../../etc/passwd`` and
@@ -67,7 +69,14 @@ class SandboxedFileReader:
             raise SandboxViolationError("path contains a NUL byte")
         candidate = Path(relative)
         if candidate.is_absolute() or candidate.drive:
-            raise SandboxViolationError(f"absolute paths are not allowed: {relative!r}; use a path relative to the sandbox root")
+            raise SandboxViolationError(
+                f"absolute paths are not allowed: {relative!r}; use a path relative to the sandbox root"
+            )
+        # Lexical check first: "../x" is rejected whether or not x exists, so the error
+        # message never becomes an oracle for probing files outside the sandbox.
+        lexical = Path(os.path.normpath(self.root / candidate))
+        if not lexical.is_relative_to(self.root):
+            raise SandboxViolationError(f"path escapes the sandbox root: {relative!r}")
         try:
             resolved = (self.root / candidate).resolve(strict=True)
         except FileNotFoundError:
@@ -86,7 +95,8 @@ class SandboxedFileReader:
         path = self.resolve(relative)
         if path.suffix.lower() not in self.allowed_suffixes:
             raise SandboxViolationError(
-                f"file type {path.suffix or '(none)'!r} is not allowed; allowed: {', '.join(sorted(self.allowed_suffixes))}"
+                f"file type {path.suffix or '(none)'!r} is not allowed; "
+                f"allowed: {', '.join(sorted(self.allowed_suffixes))}"
             )
         flags = os.O_RDONLY | getattr(os, "O_NOFOLLOW", 0)
         try:

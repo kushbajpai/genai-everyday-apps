@@ -33,7 +33,7 @@ from pydantic import BaseModel, ConfigDict, Field, model_validator
 
 from .bm25 import BM25Index, BM25Params
 from .embedders import Embedder, FittableEmbedder
-from .vector_math import EPSILON, top_k_indices
+from .vector_math import EPSILON, matvec, top_k_indices
 
 logger = logging.getLogger(__name__)
 
@@ -114,9 +114,10 @@ class HybridSearchEngine:
         # silently turn cosine into dot product and bias toward long documents.
         norms = np.linalg.norm(emb, axis=1, keepdims=True)
         emb = np.where(norms > EPSILON, emb / np.maximum(norms, EPSILON), 0.0)
-        self._embeddings = np.ascontiguousarray(emb, dtype=np.float32)
-        self._bm25 = BM25Index(texts, self.config.bm25)
-        self._docs = list(documents)
+        embeddings = np.ascontiguousarray(emb, dtype=np.float32)
+        bm25 = BM25Index(texts, self.config.bm25)
+        # Swap all three together: a failure above leaves the old corpus intact.
+        self._embeddings, self._bm25, self._docs = embeddings, bm25, list(documents)
         logger.info("indexed %d documents in %.2fs", len(texts), time.perf_counter() - t0)
 
     def __len__(self) -> int:
@@ -138,7 +139,7 @@ class HybridSearchEngine:
         norm = float(np.linalg.norm(q))
         if norm < EPSILON:
             return None
-        return self._embeddings @ (q / norm)
+        return matvec(self._embeddings, q / norm)
 
     def _ranked(self, scores: NDArray[np.float32] | None, threshold: float) -> NDArray[np.intp]:
         """Top-C indices with score strictly above ``threshold``, best-first."""
@@ -238,14 +239,18 @@ class HybridSearchEngine:
             dense_rank[dense_idx] = np.arange(1, dense_idx.size + 1)
 
         candidates = np.union1d(sparse_idx, dense_idx)
-        # Tie-break like reciprocal_rank_fusion: score, #lists, best rank, index.
+        # Tie-break exactly like reciprocal_rank_fusion: score, #lists, best rank,
+        # then first-seen order (sparse list first, then dense-only documents).
         n_lists = (sparse_rank[candidates] > 0).astype(np.int32) + (dense_rank[candidates] > 0)
         big = np.int32(np.iinfo(np.int32).max)
         best = np.minimum(
             np.where(sparse_rank[candidates] > 0, sparse_rank[candidates], big),
             np.where(dense_rank[candidates] > 0, dense_rank[candidates], big),
         )
-        order = np.lexsort((candidates, best, -n_lists, -fused[candidates]))[:top_k]
+        first_seen = np.where(
+            sparse_rank[candidates] > 0, sparse_rank[candidates], sparse_idx.size + dense_rank[candidates]
+        )
+        order = np.lexsort((first_seen, best, -n_lists, -fused[candidates]))[:top_k]
 
         hits: list[SearchHit] = []
         for r, i in enumerate(candidates[order], start=1):

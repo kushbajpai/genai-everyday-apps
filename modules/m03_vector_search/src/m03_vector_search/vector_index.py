@@ -25,7 +25,7 @@ import numpy as np
 from numpy.typing import ArrayLike, NDArray
 from pydantic import BaseModel, ConfigDict
 
-from .vector_math import VectorMathError, as_float_array, normalize, top_k_indices
+from .vector_math import VectorMathError, as_float_array, matvec, normalize, top_k_indices
 
 logger = logging.getLogger(__name__)
 
@@ -111,10 +111,10 @@ class InMemoryVectorIndex:
             raise VectorMathError(f"query must have shape ({self.dim},), got {q.shape}")
         live = self._matrix[: len(self._ids)]
         if self.metric is Metric.COSINE:
-            return live @ normalize(q)
+            return matvec(live, normalize(q))
         if self.metric is Metric.DOT:
-            return live @ q
-        d2 = self._sq_norms[: len(self._ids)] + float(q @ q) - 2.0 * (live @ q)
+            return matvec(live, q)
+        d2 = self._sq_norms[: len(self._ids)] + float(q @ q) - 2.0 * matvec(live, q)
         return -np.sqrt(np.maximum(d2, 0.0))
 
     def search(self, query: ArrayLike, k: int = 10) -> list[VectorHit]:

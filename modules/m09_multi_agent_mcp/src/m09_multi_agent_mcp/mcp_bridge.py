@@ -151,6 +151,7 @@ class ClaudeMCPToolLoop:
         max_tokens: int = 16_000,
         max_turns: int = 8,
         system: str = "You are an operations assistant. Use the tools to answer; never guess numbers.",
+        request_extras: Mapping[str, Any] | None = None,
     ) -> None:
         self._api = messages_api
         self._caller = caller
@@ -160,6 +161,8 @@ class ClaudeMCPToolLoop:
         self._max_tokens = max_tokens
         self._max_turns = max_turns
         self._system = system
+        # e.g. {"betas": ["server-side-fallback-2026-07-01"], "fallbacks": "default"} for live calls
+        self._extras = dict(request_extras or {})
 
     def run(self, user_prompt: str) -> LoopResult:
         messages: list[dict[str, Any]] = [{"role": "user", "content": user_prompt}]
@@ -174,6 +177,7 @@ class ClaudeMCPToolLoop:
                 tool_choice={"type": "auto"},  # forced "any"/"tool" is rejected on claude-opus-5-5
                 thinking={"type": "adaptive"},
                 output_config={"effort": self._effort},
+                **self._extras,
             )
             stop_reason = response.stop_reason
             if stop_reason == "refusal":

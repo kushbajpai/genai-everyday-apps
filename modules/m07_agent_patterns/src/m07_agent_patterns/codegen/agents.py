@@ -47,14 +47,13 @@ class PlannerAgent:
     def plan(self, problem: AlgorithmProblem) -> CodePlan:
         correction = ""
         for attempt in range(1, self.max_attempts + 1):
-            prompt = textwrap.dedent(
-                f"""\
-                ## Problem `{problem.name}`
-                {problem.statement}
-
-                ## Required entrypoints (must appear in the plan with these exact names)
-                {", ".join(problem.entrypoints)}
-                {correction}"""
+            prompt = "\n\n".join(
+                [
+                    f"## Problem `{problem.name}`\n{problem.statement}",
+                    "## Required entrypoints (must appear in the plan with these exact names)\n"
+                    + ", ".join(problem.entrypoints),
+                    *([correction] if correction else []),
+                ]
             )
             plan = self.llm.generate(role="planner", system=PLANNER_SYSTEM, prompt=prompt, output_model=CodePlan)
             missing = set(problem.entrypoints) - {f.name for f in plan.functions}
@@ -62,7 +61,7 @@ class PlannerAgent:
                 logger.info("plan accepted on attempt %d: %s", attempt, [f.name for f in plan.functions])
                 return plan
             logger.warning("plan attempt %d missing entrypoints %s", attempt, sorted(missing))
-            correction = f"\n## Correction\nYour previous plan omitted required functions: {sorted(missing)}."
+            correction = f"## Correction\nYour previous plan omitted required functions: {sorted(missing)}."
         raise PlanningError(f"planner omitted entrypoints after {self.max_attempts} attempts")
 
 
@@ -83,7 +82,9 @@ class CoderAgent:
             f"## Plan\n{plan.model_dump_json(indent=2)}",
         ]
         if reflections:
-            sections.append("## Lessons from earlier attempts (verbal memory)\n" + "\n".join(f"- {r}" for r in reflections))
+            sections.append(
+                "## Lessons from earlier attempts (verbal memory)\n" + "\n".join(f"- {r}" for r in reflections)
+            )
         if previous_code is not None and critique is not None and critique.feedback is not None:
             failures = "\n".join(
                 f"- {f.test_name} [{f.kind}] {f.message}\n{textwrap.indent(f.traceback_tail, '    ')}"

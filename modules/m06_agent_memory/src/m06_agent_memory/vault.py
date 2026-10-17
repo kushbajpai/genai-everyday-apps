@@ -39,7 +39,7 @@ logger = logging.getLogger(__name__)
 class VaultConfig(BaseModel):
     policy: CompactionPolicy = Field(default_factory=CompactionPolicy)
     recall_k: int = Field(default=5, ge=1, le=100)
-    min_score: float = Field(default=0.25, ge=-1.0, le=1.0)
+    min_score: float = Field(default=0.3, ge=-1.0, le=1.0)
     extract_from_roles: tuple[Role, ...] = ("user",)
     index_ttl_seconds: float = Field(default=30.0, gt=0)
 

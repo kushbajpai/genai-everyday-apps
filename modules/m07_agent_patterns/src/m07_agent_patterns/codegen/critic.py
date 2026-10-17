@@ -6,7 +6,6 @@ import builtins
 import logging
 import re
 import tempfile
-import textwrap
 import xml.etree.ElementTree as ET
 from collections import defaultdict
 from pathlib import Path
@@ -49,7 +48,11 @@ def build_plan_example_tests(plan: CodePlan | None) -> str | None:
     for spec in plan.functions:
         for index, example in enumerate(spec.examples):
             name = f"test_plan_{spec.name}_example_{index}"
-            body = [f"def {name}() -> None:", f"    from solution import {spec.name}", f"    args = json.loads({example.args_json!r})"]
+            body = [
+                f"def {name}() -> None:",
+                f"    from solution import {spec.name}",
+                f"    args = json.loads({example.args_json!r})",
+            ]
             if example.raises is not None:
                 exc_type = getattr(builtins, example.raises, None)
                 if not (isinstance(exc_type, type) and issubclass(exc_type, BaseException)):
@@ -287,20 +290,13 @@ class CodeCritic:
     def _llm_feedback(self, code: str, plan: CodePlan | None, report: CheckReport) -> RevisionFeedback:
         assert self.llm is not None
         evidence = report.model_dump_json(indent=2, exclude={"tests": {"stderr_tail"}})
-        prompt = textwrap.dedent(
-            f"""\
-            ## Problem
-            {self.problem.statement}
-
-            ## Plan
-            {plan.model_dump_json(indent=2) if plan else "(no plan)"}
-
-            ## Code under review (line-numbered)
-            {numbered(code)}
-
-            ## Evidence (static analysis, lint, tests)
-            {evidence}
-            """
+        prompt = "\n\n".join(
+            [
+                f"## Problem\n{self.problem.statement}",
+                f"## Plan\n{plan.model_dump_json(indent=2) if plan else '(no plan)'}",
+                f"## Code under review (line-numbered)\n{numbered(code)}",
+                f"## Evidence (static analysis, lint, tests)\n{evidence}",
+            ]
         )
         return self.llm.generate(role="critic", system=CRITIC_SYSTEM, prompt=prompt, output_model=RevisionFeedback)
 

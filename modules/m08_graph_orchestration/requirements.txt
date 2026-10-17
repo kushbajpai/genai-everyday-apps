@@ -1,0 +1,4 @@
+anthropic>=1.0
+pydantic>=2.7
+# Optional: only labs/langgraph_equivalent.py uses it; tests never import it.
+langgraph>=1.0

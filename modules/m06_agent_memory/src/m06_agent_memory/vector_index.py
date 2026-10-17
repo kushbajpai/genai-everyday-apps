@@ -34,6 +34,21 @@ from .store import FactWriteResult, SQLiteMemoryStore
 logger = logging.getLogger(__name__)
 
 
+# Below this many rows a single-threaded kernel beats BLAS on *tail* latency.
+# ``matrix @ q`` dispatches to OpenBLAS, which wakes its thread pool even for a
+# 1000x512 mat-vec; on a busy host those threads wait for a scheduler tick
+# (~4 ms), turning a 10 us median into a 4 ms p95. ``einsum`` without
+# ``optimize`` runs numpy's own single-threaded loop: ~0.1 ms, flat tail.
+BLAS_MIN_ROWS = 50_000
+
+
+def cosine_scores(matrix: np.ndarray, query: np.ndarray) -> np.ndarray:
+    """Dot products of L2-normalized rows with a normalized query (= cosine)."""
+    if matrix.shape[0] >= BLAS_MIN_ROWS:
+        return matrix @ query
+    return np.einsum("ij,j->i", matrix, query)
+
+
 @dataclass(frozen=True, slots=True)
 class _UserIndex:
     ids: np.ndarray  # (n,) int64
@@ -181,7 +196,7 @@ class FactVectorIndex:
         q = self._embedder.embed([query])[0]
         if not q.any():
             return []  # query is all stopwords: nothing to match on
-        scores = snap.matrix @ q
+        scores = cosine_scores(snap.matrix, q)
         if predicates is not None:
             allowed = set(predicates)
             mask = np.fromiter((f.predicate in allowed for f in snap.facts), dtype=bool, count=len(snap.facts))

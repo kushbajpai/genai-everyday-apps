@@ -113,6 +113,29 @@ def test_weights_can_disable_a_retriever(log_engine: HybridSearchEngine) -> None
         log_engine.search("x", weights={"dense": -1.0})
 
 
+class ScriptedEmbedder:
+    """Maps known texts to fixed 2-d vectors; every query embeds to [0, 1]."""
+
+    dim = 2
+    table = {"beta": [0.0, 1.0], "alpha": [1.0, 0.0]}
+
+    def embed_documents(self, texts: Sequence[str]) -> np.ndarray:
+        return np.array([self.table[t] for t in texts], dtype=np.float32)
+
+    def embed_query(self, text: str) -> np.ndarray:
+        return np.array([0.0, 1.0], dtype=np.float32)
+
+
+def test_exact_tie_uses_first_seen_order_like_reference() -> None:
+    # Corpus order puts "beta" first, so an index-based tie-break would be wrong.
+    engine = HybridSearchEngine(ScriptedEmbedder())
+    engine.index([Document(id="b", text="beta"), Document(id="a", text="alpha")])
+    hits = engine.search("alpha", top_k=2)  # BM25 -> [a]; dense -> [b] (a has cos 0, filtered)
+    ref = reciprocal_rank_fusion({"sparse": ["a"], "dense": ["b"]}, k=60)
+    assert [h.id for h in hits] == [r.doc_id for r in ref] == ["a", "b"]
+    assert hits[0].score == hits[1].score
+
+
 def test_zero_vector_embedder_falls_back_to_bm25() -> None:
     docs = [Document(id=f"d{i}", text=t) for i, t in enumerate(["disk full ENOSPC", "deadlock detected", "disk ok"])]
     engine = HybridSearchEngine(ZeroEmbedder())

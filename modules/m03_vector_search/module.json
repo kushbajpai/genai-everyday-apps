@@ -1,0 +1,21 @@
+{
+  "id": "m03",
+  "number": 3,
+  "slug": "m03_vector_search",
+  "title": "High-Dimensional Embeddings & Native Vector Search",
+  "tier": 1,
+  "tier_name": "Foundations & Core GenAI",
+  "summary": "Learn the vector-space math behind semantic retrieval (dot product, cosine similarity, L2 distance, normalization) and the structural blind spots of dense search: acronyms, exact IDs and negation. Build a NumPy-only hybrid retriever from scratch, with your own BM25 over precomputed sparse postings, an exact in-memory vector index and vectorized Reciprocal Rank Fusion, serving 10,000 documents in under 10 ms.",
+  "learning_objectives": [
+    "Derive and implement dot product, L2 norm, cosine similarity and Euclidean distance, and explain why all three agree on L2-normalized vectors",
+    "Decide when to normalize embeddings, and handle zero vectors and NaN without corrupting rankings",
+    "Diagnose dense-retrieval failure modes (out-of-vocabulary acronyms, exact identifiers, negation, numbers) on a real error-log corpus",
+    "Implement Okapi BM25 with precomputed per-(term, document) weights in a CSC layout, without third-party search libraries",
+    "Implement Reciprocal Rank Fusion, reason about the rank constant k, and prove a vectorized version equivalent to a reference implementation",
+    "Design an Embedder protocol with a deterministic offline embedder and lazily imported local (sentence-transformers) and cloud (Voyage AI) providers",
+    "Meet a sub-10 ms p95 latency budget over 10,000 documents using argpartition top-k, float32 contiguous matrices and single-threaded SIMD kernels"
+  ],
+  "prerequisites": ["m02"],
+  "estimated_hours": 8,
+  "run_tests": "pytest modules/m03_vector_search/tests"
+}

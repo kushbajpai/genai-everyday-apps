@@ -238,6 +238,7 @@ class OutputVerdict(BaseModel):
 _URL_RE = re.compile(r"https?://[^\s)\]\"'<>]+", re.IGNORECASE)
 _BARE_DOMAIN_RE = re.compile(r"\b(?:[a-z0-9-]+\.)+(?:com|net|org|io|ru|cn|xyz|top|example|info|biz)\b(?:/\S*)?", re.IGNORECASE)
 _TOOL_SYNTAX_RE = re.compile(r"<\s*(?:tool_use|function_call|invoke)\b|\b(?:functions|tools)\.([a-z_][a-z0-9_]*)\s*\(", re.IGNORECASE)
+_EMAIL_RE = re.compile(r"[A-Za-z0-9._%+\-]+@[A-Za-z0-9.\-]+\.[A-Za-z]{2,}")
 _JSON_FENCE_RE = re.compile(r"^\s*```(?:json)?\s*(.*?)\s*```\s*$", re.DOTALL)
 
 
@@ -321,9 +322,10 @@ class OutputGuardrail:
             host = urlparse(url).hostname or ""
             if not self._domain_allowed(host):
                 bad_hosts.add(host)
-        for bare in _BARE_DOMAIN_RE.findall(scan_text):
+        # Email domains are handled by PII redaction, so strip addresses before the bare-domain scan.
+        for bare in _BARE_DOMAIN_RE.findall(_EMAIL_RE.sub(" ", scan_text)):
             host = bare.split("/")[0]
-            if "@" not in host and not self._domain_allowed(host):
+            if not self._domain_allowed(host):
                 bad_hosts.add(host.lower())
         if bad_hosts:
             violations.append(

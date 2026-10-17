@@ -203,7 +203,8 @@ class RegisteredTool:
             try:
                 raw = json.loads(raw) if raw.strip() else {}
             except json.JSONDecodeError as exc:
-                raise ToolArgumentError(self.name, [f"arguments are not valid JSON: {exc.msg} at pos {exc.pos}"]) from exc
+                detail = f"arguments are not valid JSON: {exc.msg} at pos {exc.pos}"
+                raise ToolArgumentError(self.name, [detail]) from exc
         if not isinstance(raw, Mapping):
             raise ToolArgumentError(self.name, [f"arguments must be a JSON object, got {type(raw).__name__}"])
         try:

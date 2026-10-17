@@ -71,6 +71,7 @@ RECALL_QUERIES = [
     "how does the user prefer to travel by train",
     "what is the trip budget",
     "favorite programming language",
+    "stock market news today",
 ]
 
 
@@ -142,7 +143,7 @@ async def new_process_recall(db_path: Path, live: bool) -> None:
             hits = vault.recall(USER_ID, query, k=2)
             rendered = "; ".join(f"{h.fact.predicate}={h.fact.object} ({h.score:.2f})" for h in hits) or "(nothing relevant)"
             print(f"  {query!r:<46} -> {rendered}")
-        ctx = await vault.build_context(USER_ID, "session-002", "dinner plans tonight, any allergies?")
+        ctx = await vault.build_context(USER_ID, "session-002", "booking dinner tonight - any food allergies?")
         print("memory block injected into session-002 system prompt:")
         print("  " + ctx.render_memory_block().replace("\n", "\n  "))
     finally:

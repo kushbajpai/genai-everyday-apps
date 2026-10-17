@@ -7,8 +7,8 @@ from .errors import (
     RateLimitedError,
     RegistryError,
     ToolError,
-    TransientBackendError,
     TranscriptProtocolError,
+    TransientBackendError,
 )
 from .logging_setup import JsonLinesFormatter, configure_logging, log_event
 from .messages import (

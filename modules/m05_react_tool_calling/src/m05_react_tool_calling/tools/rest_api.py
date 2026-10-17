@@ -169,7 +169,8 @@ class InventoryApiClient:
         try:
             return model.model_validate(data)
         except ValidationError as exc:
-            raise ApiError(502, f"upstream returned an unexpected payload: {exc.error_count()} validation errors") from exc
+            detail = f"upstream returned an unexpected payload: {exc.error_count()} validation errors"
+            raise ApiError(502, detail) from exc
 
     def close(self) -> None:
         self._http.close()

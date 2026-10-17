@@ -1,0 +1,5 @@
+anthropic>=1.15
+mcp>=2.2,<3
+pydantic>=2.7
+pytest>=8
+anyio>=4

@@ -62,7 +62,9 @@ class MockSearchTool:
         for doc in self._docs:
             overlap = len(terms & self._index[str(doc.url)]) / len(terms)
             if overlap >= self.min_match:
-                hits.append(SearchHit(url=str(doc.url), title=doc.title, snippet=doc.content[:160], score=round(overlap, 3)))
+                hits.append(
+                    SearchHit(url=str(doc.url), title=doc.title, snippet=doc.content[:160], score=round(overlap, 3))
+                )
         hits.sort(key=lambda h: (-h.score, h.url))
         logger.debug("search %r -> %d hits", query, len(hits))
         return hits[:limit]
@@ -109,7 +111,11 @@ SOLID_STATE_CORPUS: tuple[Document, ...] = (
         "Dendrite penetration at high charging rates remains the dominant failure mode in cells with lithium metal anodes. "
         "Stack pressure requirements of several megapascals complicate pack design for vehicles. "
         "Most published cycle-life results come from coin cells rather than automotive-format pouch cells.",
-        "solid-state", "battery", "electrolyte", "energy", "density",
+        "solid-state",
+        "battery",
+        "electrolyte",
+        "energy",
+        "density",
     ),
     _doc(
         "https://news.voltacore.example.com/press/2025-gigafactory",
@@ -120,7 +126,13 @@ SOLID_STATE_CORPUS: tuple[Document, ...] = (
         "VoltaCore will begin series production of solid-state battery cells in 2027 at its new gigafactory. "
         "The company says its cells deliver 50 percent more range than today's lithium-ion packs. "
         "VoltaCore expects automaker production timeline commitments to follow its pilot deliveries.",
-        "solid-state", "battery", "automaker", "production", "timeline", "announced", "manufacturing",
+        "solid-state",
+        "battery",
+        "automaker",
+        "production",
+        "timeline",
+        "announced",
+        "manufacturing",
     ),
     _doc(
         "https://www.solidionmotors.example.com/blog/roadmap",
@@ -130,7 +142,12 @@ SOLID_STATE_CORPUS: tuple[Document, ...] = (
         date(2025, 9, 20),
         "Solidion Motors plans to ship solid-state battery packs in a premium sedan by 2028. "
         "The company describes its production timeline as on track after successful sample validation.",
-        "solid-state", "battery", "automaker", "production", "timeline", "announced",
+        "solid-state",
+        "battery",
+        "automaker",
+        "production",
+        "timeline",
+        "announced",
     ),
     _doc(
         "https://nel.example.gov/reports/ssb-cost-2025",
@@ -141,7 +158,11 @@ SOLID_STATE_CORPUS: tuple[Document, ...] = (
         "Modeled solid-state battery manufacturing cost is 40 to 90 percent higher per kWh than lithium-ion at current scale. "
         "Cost parity before 2032 requires dry-room free electrolyte processing and yields above 90 percent. "
         "Scale-up of thin lithium metal foil production is a critical bottleneck for solid-state manufacturing.",
-        "solid-state", "battery", "manufacturing", "cost", "scale",
+        "solid-state",
+        "battery",
+        "manufacturing",
+        "cost",
+        "scale",
     ),
     _doc(
         "https://autoweekly.example.com/2026/01/solid-state-delays",
@@ -152,7 +173,14 @@ SOLID_STATE_CORPUS: tuple[Document, ...] = (
         "At least three automakers have moved their solid-state battery production timeline from 2027 to 2029 or later. "
         "Engineers cite low pilot-line yields and the difficulty of maintaining stack pressure in large-format cells. "
         "Independent analysis of supplier filings shows pilot volumes below one percent of stated capacity.",
-        "solid-state", "battery", "automaker", "production", "timeline", "delays", "independent", "analysis",
+        "solid-state",
+        "battery",
+        "automaker",
+        "production",
+        "timeline",
+        "delays",
+        "independent",
+        "analysis",
     ),
     _doc(
         "https://marketlens.example.com/research/ssb-forecast-2030",
@@ -163,7 +191,11 @@ SOLID_STATE_CORPUS: tuple[Document, ...] = (
         "Solid-state batteries are forecast to reach 2 to 4 percent of global EV battery demand by 2030. "
         "The forecast assumes premium vehicles adopt first and that semi-solid designs capture early volume. "
         "Downside scenarios with continued yield problems put the 2030 market share below 1 percent.",
-        "solid-state", "battery", "market", "share", "forecast",
+        "solid-state",
+        "battery",
+        "market",
+        "share",
+        "forecast",
     ),
     _doc(
         "https://journals.example.org/battery-safety/thermal-runaway-ssb",
@@ -174,7 +206,11 @@ SOLID_STATE_CORPUS: tuple[Document, ...] = (
         "Solid-state cells with oxide electrolytes showed delayed thermal runaway onset compared with liquid-electrolyte cells. "
         "Sulfide electrolytes can release hydrogen sulfide when exposed to moisture, creating a distinct safety hazard. "
         "The authors caution that safety advantages measured in small cells have not been verified at pack scale.",
-        "solid-state", "battery", "safety", "thermal", "runaway",
+        "solid-state",
+        "battery",
+        "safety",
+        "thermal",
+        "runaway",
     ),
     _doc(
         "https://evfanblog.example.net/posts/ssb-hype",
@@ -184,10 +220,16 @@ SOLID_STATE_CORPUS: tuple[Document, ...] = (
         date(2019, 4, 1),
         "Solid-state batteries will make every gas car obsolete by 2027 because they charge in five minutes. "
         "Range anxiety will disappear once solid-state packs reach showrooms.",
-        "solid-state", "battery", "hype",
+        "solid-state",
+        "battery",
+        "hype",
     ),
 )
 
 
-def build_mock_tools(*, failing_urls: Iterable[str] = (), min_match: float = 0.75) -> tuple[MockSearchTool, MockFetchTool]:
-    return MockSearchTool(SOLID_STATE_CORPUS, min_match=min_match), MockFetchTool(SOLID_STATE_CORPUS, failing_urls=failing_urls)
+def build_mock_tools(
+    *, failing_urls: Iterable[str] = (), min_match: float = 0.75
+) -> tuple[MockSearchTool, MockFetchTool]:
+    return MockSearchTool(SOLID_STATE_CORPUS, min_match=min_match), MockFetchTool(
+        SOLID_STATE_CORPUS, failing_urls=failing_urls
+    )

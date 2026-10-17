@@ -199,6 +199,7 @@ class StateGraph:
         sleep: Callable[[float], None] = time.sleep,
     ) -> CompiledGraph:
         """Validate the topology and freeze it into an executable graph."""
+        interrupt_before, interrupt_after = tuple(interrupt_before), tuple(interrupt_after)
         known = set(self._nodes)
         if START not in self._edges and START not in self._conditional:
             raise GraphDefinitionError("no entry point: call set_entry_point() or add_edge(START, ...)")

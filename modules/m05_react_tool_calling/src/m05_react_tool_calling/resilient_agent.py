@@ -198,7 +198,7 @@ class ResilientToolAgent:
             cycles.append(self._log_cycle(run_id, step, turn, actions, retries))
 
             if loop_abort:
-                looped = next(a for a in actions if a.error_kind == "duplicate_call" and a.loop_count >= cfg.loop_abort_threshold)
+                looped = max(actions, key=lambda a: a.loop_count)
                 return finish(
                     TerminationReason.LOOP_DETECTED,
                     detail=f"tool {looped.tool!r} called {looped.loop_count}x with identical arguments",
@@ -224,7 +224,12 @@ class ResilientToolAgent:
             except (RateLimitedError, TransientBackendError) as exc:
                 if attempt >= cfg.max_backend_retries:
                     log_event(
-                        logger, "backend_retries_exhausted", logging.ERROR, run_id=run_id, step=step, attempts=attempt + 1
+                        logger,
+                        "backend_retries_exhausted",
+                        logging.ERROR,
+                        run_id=run_id,
+                        step=step,
+                        attempts=attempt + 1,
                     )
                     raise
                 delay = self._delay(exc, attempt)

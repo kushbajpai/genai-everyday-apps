@@ -166,7 +166,10 @@ class RawStdioMCPClient:
         frame = WireFrame(direction=direction, message=message)
         self.frames.append(frame)
         if self.on_frame is not None:
-            self.on_frame(frame)
+            try:
+                self.on_frame(frame)
+            except Exception:  # an observer bug must never break the transport
+                logger.exception("on_frame callback failed")
 
     def _send(self, message: dict[str, Any]) -> None:
         if self._proc is None or self._proc.stdin is None or self._proc.poll() is not None:

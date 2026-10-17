@@ -216,7 +216,11 @@ class SQLiteMemoryStore:
         self._connections_lock = threading.Lock()
         self._closed = False
         self.fault_hook = fault_hook
-        self._init_schema()
+        try:
+            self._init_schema()
+        except BaseException:
+            self.close()  # do not leak the connection opened for the failed migration
+            raise
 
     # ------------------------------------------------------------------ #
     # connection & transaction plumbing

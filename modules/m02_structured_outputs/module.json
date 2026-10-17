@@ -1,0 +1,20 @@
+{
+  "id": "m02",
+  "number": 2,
+  "slug": "m02_structured_outputs",
+  "title": "Prompt Engineering as Software Design & Deterministic Structured Outputs",
+  "tier": 1,
+  "tier_name": "Foundations & Core GenAI",
+  "summary": "Treat prompts as versioned interfaces and model output as untrusted input. You will learn how constrained decoding works (JSON-schema modes, grammar masking, logit bias), what Claude exposes natively (output_config.format, strict tools), and build a self-healing extractor that feeds parser and business-rule errors back to the model, recovers from truncation and refusals, and dead-letters what it cannot fix.",
+  "learning_objectives": [
+    "Design prompts as versioned software interfaces using few-shot ICL, chain-of-thought (and its relationship to adaptive thinking), and directional stimulus hints",
+    "Explain how constrained decoding works and distinguish what hosted Claude exposes (structured outputs, strict tools) from open-weight runtime controls (logit bias, GBNF grammars, Outlines)",
+    "Catalogue the failure modes of unstructured output and JSON parsing drift, and the stop_reason cases (max_tokens, refusal) that structured outputs do not remove",
+    "Implement a schema-constrained extractor with Pydantic v2, exact Decimal money math and cross-field business rules",
+    "Build a reflective retry loop that turns validation errors into precise repair prompts, bounds retries, detects stalls and emits typed dead-letter payloads",
+    "Test an LLM pipeline fully offline with a scripted fake model that reproduces truncated JSON, wrong types, sum mismatches, bad dates, refusals and truncation"
+  ],
+  "prerequisites": ["m01"],
+  "estimated_hours": 7,
+  "run_tests": "pytest modules/m02_structured_outputs/tests"
+}

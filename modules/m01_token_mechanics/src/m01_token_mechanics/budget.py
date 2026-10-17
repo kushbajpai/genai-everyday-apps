@@ -373,7 +373,11 @@ class TokenBudgetManager:
                 new_text = self._shrink_to(text, max(have - overflow, 0))
                 overflow -= have - self._count(new_text)
                 blocks[b] = self._with_text(block, new_text)
-            new_messages[idx] = Message(role=msg.role, content=blocks)
+            # Preserve the caller's shape: shorthand string content stays a string.
+            if isinstance(msg.content, str) and isinstance(blocks[0], TextBlock):
+                new_messages[idx] = Message(role=msg.role, content=blocks[0].text)
+            else:
+                new_messages[idx] = Message(role=msg.role, content=blocks)
         new_cost = sum(self._message_tokens(m) for m in new_messages[unit.start:unit.end])
         if new_cost > allowed:
             raise OversizedTurnError(new_cost, allowed)

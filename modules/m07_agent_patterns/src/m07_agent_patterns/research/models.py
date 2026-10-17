@@ -213,7 +213,16 @@ class ResearchReport(BaseModel):
 
     def to_markdown(self) -> str:
         r = self.report
-        lines = [f"# {r.title}", "", f"_Question:_ {self.research_question}", "", "## Executive summary", "", r.executive_summary, ""]
+        lines = [
+            f"# {r.title}",
+            "",
+            f"_Question:_ {self.research_question}",
+            "",
+            "## Executive summary",
+            "",
+            r.executive_summary,
+            "",
+        ]
         lines += ["## Key findings", ""]
         citation_numbers: dict[str, int] = {}
         for finding in r.key_findings:

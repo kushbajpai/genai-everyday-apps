@@ -1,0 +1,21 @@
+{
+  "id": "m08",
+  "number": 8,
+  "slug": "m08_graph_orchestration",
+  "title": "Graph-Based Agent Orchestration, State Machines & Human-in-the-Loop",
+  "tier": 3,
+  "tier_name": "Multi-Agent Systems & Production LLMOps",
+  "summary": "Move from linear LLM chains to cyclical, typed state machines: nodes, conditional routers driven by structured LLM classifications, and per-channel reducers. Build a pure-Python graph engine with a SQLite checkpointer, interrupt/resume across processes, state editing and time-travel replay, then use it to ship a human-gated database migration agent and an idempotent CustomerRefundGraph.",
+  "learning_objectives": [
+    "Explain why linear chains fail for agentic workflows and model a workflow as a cyclical state machine with explicit exit conditions",
+    "Design typed state schemas (TypedDict + Annotated reducers) and partial-update nodes that are safe to checkpoint and replay",
+    "Route control flow with conditional edges driven by structured LLM outputs (claude-opus-5-5 via messages.parse) behind a testable Protocol, with deterministic guardrails that override the model",
+    "Implement durable per-step checkpointing in SQLite with optimistic concurrency, and resume a paused run in a fresh process",
+    "Apply human-in-the-loop patterns: interrupt-before gates, dynamic interrupts, approval/rejection with feedback loops, and state editing before continuation",
+    "Use time-travel replay for debugging and recovery while guaranteeing exactly-once side effects with idempotency keys",
+    "Map the custom engine's concepts onto LangGraph (StateGraph, reducers, interrupt/Command, checkpointers, get_state_history)"
+  ],
+  "prerequisites": ["m07"],
+  "estimated_hours": 10,
+  "run_tests": "pytest modules/m08_graph_orchestration/tests"
+}

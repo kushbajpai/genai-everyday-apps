@@ -1,0 +1,22 @@
+{
+  "id": "m09",
+  "number": 9,
+  "slug": "m09_multi_agent_mcp",
+  "title": "Multi-Agent Collaboration Systems & Model Context Protocol (MCP)",
+  "tier": 3,
+  "tier_name": "Multi-Agent Systems & Production LLMOps",
+  "summary": "Design multi-agent systems that stay debuggable: hierarchical supervisors versus peer-to-peer choreography, shared memory versus isolated typed message passing, and deterministic routing with hop budgets, cycle detection and timeouts. Build a standards-compliant MCP server (diagnostics, read-only SQL, root-confined repo reading) with the official Python SDK, inspect its raw JSON-RPC 2.0 wire frames with a from-scratch client, and bridge MCP tools into Claude's tool-use loop. The capstone is a four-agent SoftwareBugTriager swarm that turns a GitHub issue into a reviewed, red/green-tested patch.",
+  "learning_objectives": [
+    "Choose between hierarchical supervisor and peer-to-peer (consensus/debate) topologies based on task structure, cost and debuggability",
+    "Contrast shared-memory blackboards with isolated message-passing boundaries and implement typed Pydantic v2 envelopes with discriminated-union payloads",
+    "Implement a Supervisor/DataEngineer/ReportWriter team with bounded self-correction against a read-only, parameterized SQLite executor",
+    "Explain MCP's host/client/server architecture, its primitives (tools, resources, prompts) and transports (stdio, Streamable HTTP, legacy SSE)",
+    "Build an MCP server with the official mcp Python SDK and drive it with a hand-written JSON-RPC 2.0 stdio client that prints every wire frame",
+    "Bridge MCP tool listings into Claude tool definitions, run a manual tool-use loop, and configure the Claude API MCP connector for remote servers",
+    "Engineer deadlock-safe orchestration: deterministic routing tables, max hops, cycle fingerprints, per-agent and total timeouts",
+    "Gate LLM-written patches mechanically: style on changed lines, public-API stability, test-contract preservation and red/green sandbox test runs"
+  ],
+  "prerequisites": ["m08"],
+  "estimated_hours": 10,
+  "run_tests": "pytest modules/m09_multi_agent_mcp/tests"
+}

@@ -12,7 +12,7 @@ SLIDING_WINDOW_MAX = AlgorithmProblem(
         "is empty or k > len(nums). Target O(n) time using a monotonic deque of indices."
     ),
     entrypoints=["sliding_window_max"],
-    acceptance_tests='''\
+    acceptance_tests="""\
 import pytest
 
 from solution import sliding_window_max
@@ -55,7 +55,7 @@ def test_long_ascending_input() -> None:
     result = sliding_window_max(list(range(10_000)), 100)
     assert len(result) == 9_901
     assert result[0] == 99 and result[-1] == 9_999
-''',
+""",
 )
 
 MERGE_INTERVALS = AlgorithmProblem(
@@ -67,7 +67,7 @@ MERGE_INTERVALS = AlgorithmProblem(
         "Do not mutate the input."
     ),
     entrypoints=["merge_intervals"],
-    acceptance_tests='''\
+    acceptance_tests="""\
 import copy
 
 import pytest
@@ -105,7 +105,7 @@ def test_input_not_mutated() -> None:
     snapshot = copy.deepcopy(data)
     merge_intervals(data)
     assert data == snapshot
-''',
+""",
 )
 
 PROBLEMS: dict[str, AlgorithmProblem] = {p.name: p for p in (SLIDING_WINDOW_MAX, MERGE_INTERVALS)}

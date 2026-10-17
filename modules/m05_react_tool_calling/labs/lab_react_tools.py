@@ -60,7 +60,10 @@ def scripted_backend() -> ScriptedBackend:
                 tool_call("read_file", {"path": "policies/procurement_policy.md"}),
             ),
             turn(
-                thought("Request: 3x SKU-1001, 2x SKU-1002. Policy: 8.25% tax, approval above $1,000. Fetch live prices."),
+                thought(
+                    "Request: 3x SKU-1001, 2x SKU-1002. Policy: 8.25% tax, approval above $1,000. "
+                    "Fetch live prices."
+                ),
                 tool_call("get_product", {"sku": "SKU-1001"}),
                 tool_call("get_product", {"sku": "SKU-1002"}),
             ),

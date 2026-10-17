@@ -162,6 +162,20 @@ def squared_euclidean_matrix(query: ArrayLike, matrix: ArrayLike) -> FloatArray:
     return np.maximum(d2, 0.0)
 
 
+def matvec(matrix: NDArray[np.float32], vector: NDArray[np.float32]) -> NDArray[np.float32]:
+    """Row-wise dot products ``matrix @ vector`` without multi-threaded BLAS.
+
+    ``matrix @ vector`` dispatches to BLAS ``sgemv``, which OpenBLAS/MKL run on
+    every core. For a single query that is a few hundred microseconds of work, and
+    on a busy host (other services, parallel test workers) the thread hand-off
+    *oversubscribes* the CPU: we measured a 10k x 1024 mat-vec go from 0.5 ms
+    to 8 ms under load. ``np.vecdot`` is a SIMD ufunc that runs on the calling
+    thread only: ~1.7 ms in both conditions. Predictable tail latency beats a
+    faster best case, and request-level parallelism belongs to the web server.
+    """
+    return np.vecdot(matrix, vector)
+
+
 def top_k_indices(scores: NDArray[np.floating], k: int, *, largest: bool = True) -> NDArray[np.intp]:
     """Indices of the ``k`` best scores, sorted best-first, in O(n + k log k).
 

@@ -1,0 +1,7 @@
+# Core (required by src/, labs and tests)
+numpy>=2.0          # np.vecdot (single-threaded SIMD mat-vec) requires NumPy 2.x
+pydantic>=2.6
+pytest>=8.0
+# Optional real embedders (imported lazily; never needed by tests)
+httpx>=0.27         # VoyageEmbedder (VOYAGE_API_KEY); tests use httpx.MockTransport if installed
+# sentence-transformers>=3.0   # SentenceTransformerEmbedder; pulls in PyTorch (~1 GB), install on demand
