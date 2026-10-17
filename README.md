@@ -50,6 +50,11 @@ python -m course_app                  # http://127.0.0.1:8000
 
 ## The course app
 
+| Ask the tutor (per topic) | Reinforce (per topic) |
+|---|---|
+| ![Tutor](docs/tutor.png) | ![Quiz](docs/quiz.png) |
+
+
 - **Roadmap & lessons** — tiers, modules, the five lessons per module, rendered with syntax highlighting.
 - **💬 Ask (per topic)** — every H2 topic has an *Ask* button that opens a tutor chat grounded in that
   topic's text. Answers stream from Claude (`claude-opus-5-5`, adaptive thinking, prompt-cached topic
@@ -79,6 +84,6 @@ In Claude Code, the bundled skill answers course questions, quizzes you and grad
 ## Tests
 
 ```bash
-python -m pytest                                  # app + every module (offline, no API key)
+python -m pytest                                  # app + all 10 modules: 946 tests, offline, no API key
 python -m pytest modules/m03_vector_search/tests  # one module
 ```
