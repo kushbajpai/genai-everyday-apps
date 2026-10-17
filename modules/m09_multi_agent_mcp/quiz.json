@@ -1,0 +1,329 @@
+{
+  "module": "m09",
+  "questions": [
+    {
+      "id": "m09-q01",
+      "lesson": "01_theory",
+      "topic": "Why Multi-Agent Systems Exist (and When They Don't)",
+      "type": "mcq",
+      "question": "Which is the strongest justification for splitting a task across multiple agents, even when all of them use the same model?",
+      "options": [
+        "Mirroring the human org chart (CEO, CTO, QA) makes prompts easier to write",
+        "Context isolation: workers get a focused sub-task and return a compact result, keeping the coordinator's context small",
+        "More agents always increase answer accuracy through redundancy",
+        "Sequential sub-tasks run faster when given to separate agents"
+      ],
+      "answer": 1,
+      "explanation": "Context isolation reduces cost and distraction regardless of model. Org-chart splits add hand-offs without benefit, redundancy only helps with independent, comparable answers, and dependent steps don't parallelise."
+    },
+    {
+      "id": "m09-q02",
+      "lesson": "01_theory",
+      "topic": "Hierarchical Supervisor Topology (Router/Dispatcher)",
+      "type": "mcq",
+      "question": "In a Router/Dispatcher supervisor as implemented in this module, what decides which agent receives the next message?",
+      "options": [
+        "Workers broadcast to all peers and the first to answer wins",
+        "A routing table keyed on the payload's type, with only a boolean (reviewer approved?) depending on content",
+        "A random choice weighted by each agent's past success rate",
+        "The supervisor LLM samples the next agent's name each turn"
+      ],
+      "answer": 1,
+      "explanation": "Deterministic routing uses the message type (payload.kind) as the key. The LLM may plan or produce content, but it doesn't pick hops, which keeps runs replayable and testable."
+    },
+    {
+      "id": "m09-q03",
+      "lesson": "01_theory",
+      "topic": "Peer-to-Peer Choreography: Consensus and Debate",
+      "type": "open",
+      "question": "Contrast consensus and debate as peer-to-peer patterns. When does each work well, and what is the main termination and cost risk of choreography?",
+      "reference_answer": "Consensus samples N independent answers and aggregates them (vote or median). It works when answers are comparable or verifiable and errors are uncorrelated. Debate lets agents critique each other over rounds. It helps mainly when agents bring different evidence or tools; with identical models and context it converges on correlated errors. Choreography has no single owner of termination, so you need max rounds, budgets and cycle checks, and cost grows roughly as agents × rounds × growing context.",
+      "rubric": [
+        "consensus = independent answers + aggregation; needs comparable answers",
+        "debate = iterative critique; useful with diverse evidence, risk of correlated convergence",
+        "termination is a distributed problem needing explicit bounds",
+        "multiplicative/quadratic token cost"
+      ]
+    },
+    {
+      "id": "m09-q04",
+      "lesson": "01_theory",
+      "topic": "Shared Memory Space vs. Isolated Message Passing",
+      "type": "mcq",
+      "question": "Which risk is specific to a shared blackboard that isolated, typed message passing prevents?",
+      "options": [
+        "Pydantic validation slows every hand-off",
+        "JSON serialization overhead",
+        "A worker processing untrusted input can write text into shared state that a privileged agent later reads as instructions",
+        "Agents can't run on different machines"
+      ],
+      "answer": 2,
+      "explanation": "Blackboards leak across trust boundaries and create implicit coupling. Explicit envelopes choose exactly what crosses each boundary and validate it."
+    },
+    {
+      "id": "m09-q05",
+      "lesson": "01_theory",
+      "topic": "MCP Transports: stdio, Streamable HTTP and Legacy SSE",
+      "type": "mcq",
+      "question": "Over the stdio transport, which statement is correct?",
+      "options": [
+        "Messages are length-prefixed binary frames on a Unix socket",
+        "The server may freely print debug output to stdout because the client ignores non-JSON lines",
+        "Each JSON-RPC message is one line of UTF-8 JSON; client->server on stdin, server->client on stdout, stderr for logs",
+        "stdio requires the Mcp-Session-Id header on every message"
+      ],
+      "answer": 2,
+      "explanation": "stdio is newline-delimited JSON over the child's stdin/stdout. Stray stdout output corrupts the stream. Session headers belong to Streamable HTTP."
+    },
+    {
+      "id": "m09-q06",
+      "lesson": "01_theory",
+      "topic": "MCP Primitives: Tools, Resources and Prompts",
+      "type": "open",
+      "question": "Explain who controls each of MCP's three server primitives and give one example of each from this module's server. Also explain the difference between a JSON-RPC error and a tool result with isError: true.",
+      "reference_answer": "Tools are model-controlled: the model decides to call query_database, read_repo_file, etc. Resources are application-controlled, URI-addressed context loaded by the host (diag://health, db://schema). Prompts are user-controlled templates (triage_bug). A JSON-RPC error object means the request itself failed at the protocol level (e.g. -32601 Method not found) and is aimed at the client developer. isError: true is a successful response whose tool operation failed (e.g. a rejected DROP TABLE), and its text should be shown to the model so it can self-correct.",
+      "rubric": [
+        "tools: model-controlled + example",
+        "resources: application-controlled, URI + example",
+        "prompts: user-controlled + example",
+        "protocol error vs tool error distinction and audience"
+      ]
+    },
+    {
+      "id": "m09-q07",
+      "lesson": "01_theory",
+      "topic": "Model Context Protocol: Architecture and the Client-Server Model",
+      "type": "mcq",
+      "question": "In the handshake-based MCP lifecycle, what must the client send after receiving the initialize result and before normal requests?",
+      "options": [
+        "ping",
+        "Another initialize with the negotiated version",
+        "tools/list",
+        "A notifications/initialized notification (no id)"
+      ],
+      "answer": 3,
+      "explanation": "The client acknowledges the handshake with notifications/initialized, a notification with no id that gets no response. Only then does normal operation begin."
+    },
+    {
+      "id": "m09-q08",
+      "lesson": "01_theory",
+      "topic": "Orchestration vs. Integration: The Communication Diagram",
+      "type": "mcq",
+      "question": "Which statement best describes the relationship between hierarchical orchestration and MCP?",
+      "options": [
+        "MCP requires that every agent be exposed as an MCP server",
+        "MCP is a multi-agent framework that replaces the supervisor",
+        "They're alternative ways to do the same thing; pick one",
+        "Orchestration governs agent-to-agent control flow with your own typed messages; MCP standardises agent-to-capability calls via JSON-RPC, and they compose at different layers"
+      ],
+      "answer": 3,
+      "explanation": "The supervisor never speaks MCP; agents use MCP through a ToolCaller to reach tools. MCP standardises the call, not the collaboration."
+    },
+    {
+      "id": "m09-q09",
+      "lesson": "02_code",
+      "topic": "The StructuredLLM Protocol and the Anthropic Implementation",
+      "type": "mcq",
+      "question": "Why does AnthropicStructuredLLM never send temperature, and how does it treat stop_reason == 'max_tokens'?",
+      "options": [
+        "claude-opus-5-5 rejects sampling parameters with a 400; max_tokens raises LLMTruncatedError instead of parsing partial JSON",
+        "temperature is deprecated but harmless; max_tokens output is parsed anyway",
+        "temperature is set via output_config; max_tokens triggers an automatic retry with prefill",
+        "temperature is only sent in streaming mode; max_tokens is ignored"
+      ],
+      "answer": 0,
+      "explanation": "Sampling params are rejected on this model, and a truncated structured output must never be treated as complete. Assistant prefill is also rejected on this model."
+    },
+    {
+      "id": "m09-q10",
+      "lesson": "02_code",
+      "topic": "The Read-Only Query Executor",
+      "type": "mcq",
+      "question": "In ReadOnlyQueryExecutor.execute, why is sqlite3.ProgrammingError caught before sqlite3.DatabaseError?",
+      "options": [
+        "ProgrammingError is a subclass of DatabaseError, so catching DatabaseError first would swallow it and misclassify multi-statement or bad-binding errors",
+        "Python requires alphabetical ordering of except clauses",
+        "DatabaseError never occurs with mode=ro",
+        "ProgrammingError is raised only by the authorizer"
+      ],
+      "answer": 0,
+      "explanation": "Except clauses match in order and subclasses must come first. Multi-statement strings and parameter-count mismatches are ProgrammingErrors that should become QueryRejectedError."
+    },
+    {
+      "id": "m09-q11",
+      "lesson": "02_code",
+      "topic": "The Hierarchical Team: Bus, Workers and Supervisor",
+      "type": "open",
+      "question": "Describe how DataEngineerAgent implements bounded self-correction and why it returns failures as data rather than raising.",
+      "reference_answer": "It loops at most max_sql_attempts times. Each attempt asks the LLM for a SQLDraft, executes it through the read-only executor, and on QueryError feeds the failed SQL and exact error back into the next prompt. An LLMError breaks out immediately. When the budget is exhausted it returns a DataFinding with error set. Returning failure as data lets the supervisor continue other sub-tasks, lets the writer report what couldn't be determined, and lets the supervisor refuse to write a report when every analysis failed.",
+      "rubric": [
+        "bounded attempts",
+        "error message fed back",
+        "LLMError breaks immediately",
+        "DataFinding.error instead of exception",
+        "supervisor/writer can degrade gracefully"
+      ]
+    },
+    {
+      "id": "m09-q12",
+      "lesson": "02_code",
+      "topic": "Bridging MCP Tools into Claude's Tool-Use Loop",
+      "type": "mcq",
+      "question": "When Claude's response contains three tool_use blocks, how must ClaudeMCPToolLoop respond?",
+      "options": [
+        "Force tool_choice={'type':'any'} on the next request",
+        "Send three separate user messages, one tool_result each",
+        "Execute only the first tool and ignore the rest",
+        "Append the assistant content verbatim, execute all three tools, and return all three tool_result blocks in a single user message (errors as is_error)"
+      ],
+      "answer": 3,
+      "explanation": "All results go back in one user message, which preserves parallel tool use. The assistant turn is appended verbatim, including thinking blocks. Forced tool_choice returns a 400 on claude-opus-5-5."
+    },
+    {
+      "id": "m09-q13",
+      "lesson": "02_code",
+      "topic": "The MCP Server with the Official Python SDK",
+      "type": "open",
+      "question": "List three design decisions in build_server/main that make the MCP server safe and correct to run over stdio.",
+      "reference_answer": "(1) Logging goes to stderr only, because stdout is the JSON-RPC channel, and startup errors exit with code 2 without writing to stdout. (2) Tools are registered only when backed (no --db means no SQL tools), with readOnlyHint annotations, while read-only enforcement still lives in the executor because annotations are just hints. (3) Anticipated failures raise ToolError so they become isError results the model can read, while unexpected exceptions are masked. Also: uses mcp 2.x MCPServer (FastMCP renamed), Pydantic return types give outputSchema/structuredContent, and a non-loopback HTTP bind logs a warning.",
+      "rubric": [
+        "stdout reserved for protocol / stderr logging",
+        "conditional registration + annotations as hints",
+        "ToolError vs masked exceptions",
+        "mcp 2.x MCPServer API or structured output"
+      ]
+    },
+    {
+      "id": "m09-q14",
+      "lesson": "02_code",
+      "topic": "A From-Scratch JSON-RPC 2.0 stdio Client",
+      "type": "mcq",
+      "question": "Why does RawStdioMCPClient run a dedicated thread that continuously drains the server's stderr?",
+      "options": [
+        "Because a child process that fills its stderr pipe buffer blocks on its next write, deadlocking the session",
+        "Because the MCP spec requires clients to echo stderr",
+        "To measure server latency",
+        "To parse JSON-RPC responses that servers send on stderr"
+      ],
+      "answer": 0,
+      "explanation": "Unread pipes fill, and the child blocks writing logs. Draining keeps the server alive, and the retained tail helps diagnose crashes."
+    },
+    {
+      "id": "m09-q15",
+      "lesson": "03_lab",
+      "topic": "Step 1: Raw JSON-RPC Handshake over stdio",
+      "type": "mcq",
+      "question": "In Lab 1, sending tools/call with {'sql': 'DROP TABLE orders'} produces which frame?",
+      "options": [
+        "No response; the server exits",
+        "A result with isError false and zero rows",
+        "A JSON-RPC error with code -32601",
+        "A JSON-RPC result whose isError is true and whose text explains only read-only SELECT is allowed"
+      ],
+      "answer": 3,
+      "explanation": "The request is valid JSON-RPC, so it gets a result; the tool operation failed, so isError is true. -32601 appeared only for the unknown method tools/destroy."
+    },
+    {
+      "id": "m09-q16",
+      "lesson": "03_lab",
+      "topic": "Step 2: The Same Server Through the Official SDK (stdio and HTTP)",
+      "type": "mcq",
+      "question": "Why did Lab 2 report protocol 2025-11-25 over stdio but 2026-07-28 over Streamable HTTP?",
+      "options": [
+        "The version is chosen randomly per session",
+        "The HTTP server is a different program",
+        "The stdio client used mode='legacy' (initialize handshake) while the HTTP client used mode='auto', which discovered the newer stateless revision the server supports",
+        "stdio can't carry newer revisions"
+      ],
+      "answer": 2,
+      "explanation": "Version negotiation depends on the client mode. The same server supports both the handshake revisions and 2026-07-28."
+    },
+    {
+      "id": "m09-q17",
+      "lesson": "03_lab",
+      "topic": "Debugging Notes and Common Failures",
+      "type": "open",
+      "question": "Your stdio MCP server works when you run it by hand, but the host reports 'server exited while waiting for initialize' with ModuleNotFoundError in stderr. Explain the cause and two fixes.",
+      "reference_answer": "The host spawns the server as a subprocess without your shell environment (PYTHONPATH, virtualenv activation), so the package isn't importable in the child. Fixes: pass an explicit env (e.g. launch.server_env(), which sets PYTHONPATH), use the absolute interpreter path of the right virtualenv (sys.executable), or install the package into that interpreter. Check the stderr tail to confirm.",
+      "rubric": [
+        "host does not forward shell environment",
+        "explicit env / PYTHONPATH",
+        "correct interpreter path or install",
+        "use stderr tail to diagnose"
+      ]
+    },
+    {
+      "id": "m09-q18",
+      "lesson": "04_assignment",
+      "topic": "Constraints: Typed Payloads, Deterministic Routing, Deadlock Handling",
+      "type": "mcq",
+      "question": "The Patch Agent resubmits exactly the patch the reviewer just rejected (only the revision number differs). What should the supervisor do?",
+      "options": [
+        "Detect the repeated fingerprint (recipient + payload minus revision) and end the run as deadlock before delivering it",
+        "Increase max_revisions automatically",
+        "Ask an LLM whether the swarm is stuck",
+        "Deliver it to the reviewer again; it might pass this time"
+      ],
+      "answer": 0,
+      "explanation": "Cycle detection fingerprints the message about to be sent, excluding volatile fields, and stops the duplicate before delivery."
+    },
+    {
+      "id": "m09-q19",
+      "lesson": "04_assignment",
+      "topic": "Edge Cases You Must Handle",
+      "type": "open",
+      "question": "The traceback reports /srv/app/inventory/pricing.py line 30, but on main that line now contains different code. What should the Code Analysis Agent do, and why not just trust the line number?",
+      "reference_answer": "Stack traces come from deployed code that may lag the repository. The agent reads the file via MCP and compares the reported line's code with the frame's code. If it differs, it searches for a unique exact match and uses that line (lower confidence). If there's no unique match, it fails with 'deployed source differs' instead of analysing the wrong code. Trusting a stale line number leads to confidently patching the wrong code.",
+      "rubric": [
+        "deploy skew explanation",
+        "verify line content via MCP read",
+        "relocate by unique exact match with reduced confidence",
+        "fail loudly otherwise"
+      ]
+    },
+    {
+      "id": "m09-q20",
+      "lesson": "05_solution",
+      "topic": "Mechanical Review Gates",
+      "type": "mcq",
+      "question": "Why does the reviewer run the test suite twice in a sandbox, once with only the new tests and once with tests plus fix?",
+      "options": [
+        "To compare execution time before and after",
+        "To measure flakiness",
+        "The first run must fail (proving the test reproduces the bug) and the second must pass (proving the fix works); a test that passes on unpatched code tests nothing new",
+        "pytest needs a warm-up run"
+      ],
+      "answer": 2,
+      "explanation": "Red-before-green is the mechanical proof that the regression test targets the bug (TST002)."
+    },
+    {
+      "id": "m09-q21",
+      "lesson": "05_solution",
+      "topic": "The Deterministic Supervisor and Deadlock Guards",
+      "type": "mcq",
+      "question": "What happens to an agent's worker thread when SwarmSupervisor's per-agent timeout fires?",
+      "options": [
+        "The thread is killed immediately",
+        "The supervisor stops waiting and returns a timeout outcome; the thread keeps running until the agent returns, so hard isolation needs subprocesses",
+        "The supervisor retries the same agent indefinitely",
+        "Python raises KeyboardInterrupt in the thread"
+      ],
+      "answer": 1,
+      "explanation": "Python threads can't be killed. future.result(timeout=...) only bounds waiting, and executor.shutdown(wait=False) lets the supervisor return promptly."
+    },
+    {
+      "id": "m09-q22",
+      "lesson": "05_solution",
+      "topic": "Typed Swarm Payloads",
+      "type": "open",
+      "question": "Why does the supervisor build a RevisionRequest (analysis + previous proposal + verdict) instead of letting the Patch Agent remember its earlier attempt?",
+      "reference_answer": "A self-contained message keeps the Patch Agent stateless: any replica can handle it, it can be retried, and the transcript alone explains why revision N looks the way it does. It also makes reviewer findings explicit input that tests can assert reached the prompt, and it avoids hidden conversational memory that could leak or drift.",
+      "rubric": [
+        "stateless agent / any replica",
+        "replayable, self-explaining transcript",
+        "findings explicitly passed and testable",
+        "no hidden memory"
+      ]
+    }
+  ]
+}

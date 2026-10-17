@@ -12,7 +12,11 @@ from m04_enterprise_rag.query_transform import (
     QueryTransformer,
     StepBackTransformer,
 )
-from m04_enterprise_rag.schemas import HypotheticalDocuments, QueryVariants, StepBackQuestion
+from m04_enterprise_rag.schemas import (
+    HypotheticalDocuments,
+    QueryVariants,
+    StepBackQuestion,
+)
 
 
 def test_identity() -> None:

@@ -1,0 +1,319 @@
+{
+  "module": "m06",
+  "questions": [
+    {
+      "id": "m06-q01",
+      "lesson": "01_theory",
+      "topic": "A Taxonomy of Agent Memory",
+      "type": "mcq",
+      "question": "A user says 'I moved to Denver' three months after saying 'I live in Austin'. Which memory tier is designed to represent this as a replacement rather than an addition?",
+      "options": [
+        "Conversation buffer",
+        "Rolling summary memory",
+        "Semantic entity memory with single-valued predicates",
+        "Short-term scratchpad"
+      ],
+      "answer": 2,
+      "explanation": "Semantic entity memory stores addressable (subject, predicate, object) triples; a single-valued predicate like location is replaced (with history). Buffers and summaries append narrative and cannot reliably retract the old value; the scratchpad only lives for one task."
+    },
+    {
+      "id": "m06-q02",
+      "lesson": "01_theory",
+      "topic": "Trigger, Target and Hysteresis: When to Compact",
+      "type": "mcq",
+      "question": "Why does the policy compact down to a 50% target when the trigger is at 80%, instead of compacting just below 80%?",
+      "options": [
+        "Because Claude rejects requests above 50% of the context window",
+        "To create hysteresis so compaction does not re-trigger on the very next message",
+        "Because summaries must always be exactly half the budget",
+        "To keep token counting exact"
+      ],
+      "answer": 1,
+      "explanation": "The gap between trigger and target means several turns pass before the next compaction. Compacting just below the trigger would cause a summarization call on nearly every turn. The other options are not real constraints."
+    },
+    {
+      "id": "m06-q03",
+      "lesson": "01_theory",
+      "topic": "Context Window Compaction Strategies",
+      "type": "open",
+      "question": "Compare rolling summaries and entity extraction as compaction strategies. Why does a production agent typically use both?",
+      "reference_answer": "Rolling summaries fold old turns into one bounded narrative, preserving gist, decisions and open tasks at O(1) prompt overhead, but every fold is lossy and errors compound (drift), so specific facts can disappear. Entity extraction stores durable facts as addressable triples that can be updated, queried and injected cheaply, but loses narrative and reasoning. Using both gives the model the session story (summary) plus reliable long-term facts (entities) that survive summary drift and session boundaries.",
+      "rubric": [
+        "Summary preserves narrative/gist with bounded size",
+        "Summaries drift / are lossy over repeated folds",
+        "Entities are structured, updatable, cheap to inject",
+        "Entities lose narrative context",
+        "Combination covers both session context and durable facts"
+      ]
+    },
+    {
+      "id": "m06-q04",
+      "lesson": "01_theory",
+      "topic": "State Serialization Across Distributed Sessions",
+      "type": "mcq",
+      "question": "Worker 1 crashed while a 'reserve hotel' tool call node was in status 'running'. What makes it safe for worker 2 to retry the call?",
+      "options": [
+        "Pickling the whole agent object before every step",
+        "An idempotency key persisted in the node payload before the side effect and passed to the external API",
+        "Setting SQLite synchronous=FULL",
+        "Re-running the whole plan from the root node"
+      ],
+      "answer": 1,
+      "explanation": "Durable state only tells worker 2 the call might have happened. An idempotency key stored before the attempt lets the external system deduplicate the retry. Pickles are version-fragile and unsafe; synchronous=FULL affects durability, not exactly-once semantics; replaying from the root repeats every side effect."
+    },
+    {
+      "id": "m06-q05",
+      "lesson": "01_theory",
+      "topic": "Self-Managed Memory vs Claude's Server-Side Compaction and Memory Tool",
+      "type": "mcq",
+      "question": "Which statement about Claude's memory tool (memory_20250818) is correct?",
+      "options": [
+        "Anthropic stores the memory files server-side indefinitely",
+        "It is client-side: Claude issues file-operation tool calls and your application implements the storage",
+        "It replaces the need to resend message history",
+        "It only works when server-side compaction is enabled"
+      ],
+      "answer": 1,
+      "explanation": "The memory tool is executed by your application: Claude emits tool calls (view/create/edit/delete) against a /memories directory that you back with real storage. It does not change how messages are resent, and it is independent of compaction."
+    },
+    {
+      "id": "m06-q06",
+      "lesson": "01_theory",
+      "topic": "Self-Managed Memory vs Claude's Server-Side Compaction and Memory Tool",
+      "type": "open",
+      "question": "Your team needs memory for a single long chat session that must never overflow the window, and separately a cross-session customer profile that compliance can delete row by row. Which mechanisms would you choose for each and why?",
+      "reference_answer": "For the single long session, Claude's server-side compaction (beta compact-2026-01-12, context_management edit compact_20260112) is the least code: the API summarizes earlier context near the trigger and the client appends the full response content including compaction blocks. For the cross-session customer profile, a self-managed entity store is appropriate: structured triples in your own database give queryable profiles, deterministic conflict resolution, atomicity with application data, latency control, and row-level deletion for compliance (forget_user). The two can coexist.",
+      "rubric": [
+        "Server-side compaction for window overflow in one conversation",
+        "Must append full response.content including compaction blocks",
+        "Self-managed store for structured cross-session profile",
+        "Row-level deletion/compliance and determinism as reasons",
+        "Notes they can be combined"
+      ]
+    },
+    {
+      "id": "m06-q07",
+      "lesson": "02_code",
+      "topic": "Connections, WAL and Transactions",
+      "type": "mcq",
+      "question": "Why does the store open write transactions with BEGIN IMMEDIATE rather than the default deferred BEGIN?",
+      "options": [
+        "IMMEDIATE disables the WAL so writes are faster",
+        "It acquires the write lock up front, avoiding SQLITE_BUSY failures when two transactions try to upgrade from read to write mid-transaction",
+        "It makes reads see uncommitted data",
+        "It is required for foreign keys to work"
+      ],
+      "answer": 1,
+      "explanation": "With deferred transactions two connections can both read and then both try to upgrade to a write lock, so one fails mid-transaction. BEGIN IMMEDIATE takes the reserved lock at the start. It does not affect WAL, isolation of reads, or foreign keys."
+    },
+    {
+      "id": "m06-q08",
+      "lesson": "02_code",
+      "topic": "Connections, WAL and Transactions",
+      "type": "open",
+      "question": "Explain the store's concurrency model: why one connection per thread, why WAL mode, and why an in-process lock in addition to SQLite's own locking.",
+      "reference_answer": "The stdlib sqlite3 driver is safe when each thread uses its own connection, so connections are created lazily in threading.local and never shared concurrently (check_same_thread=False only allows close() at shutdown). WAL mode lets readers proceed during a write and gives each reader a consistent snapshot, so recall and context building are not blocked by compaction commits. SQLite allows only one writer per file; the in-process RLock queues writers in Python instead of having them spin in the busy handler, and busy_timeout covers writers in other processes. Explicit BEGIN IMMEDIATE/COMMIT with isolation_level=None keeps transaction boundaries explicit.",
+      "rubric": [
+        "threading.local per-thread connections",
+        "WAL: readers don't block writer and see snapshots",
+        "Single writer per SQLite file",
+        "RLock serializes in-process writers; busy_timeout for other processes",
+        "Explicit transaction control"
+      ]
+    },
+    {
+      "id": "m06-q09",
+      "lesson": "02_code",
+      "topic": "Optimistic Compaction Commits",
+      "type": "mcq",
+      "question": "commit_compaction receives expected_summary_id. What happens if another worker installed a new summary for the session after the snapshot was taken?",
+      "options": [
+        "The new summary is merged with the other worker's summary",
+        "ConcurrentCompactionError is raised and nothing is written",
+        "Both summaries are kept and the newest wins at read time",
+        "Messages are deleted but the summary is skipped"
+      ],
+      "answer": 1,
+      "explanation": "This is optimistic concurrency control: the transaction checks the active summary id and aborts if it changed, so stale work is discarded atomically. No merge or partial write occurs."
+    },
+    {
+      "id": "m06-q10",
+      "lesson": "02_code",
+      "topic": "The Background Condenser",
+      "type": "mcq",
+      "question": "While a compaction task is summarizing session S (LLM call in flight), the user sends two more messages. What happens to them?",
+      "options": [
+        "They are blocked until compaction finishes",
+        "A second compaction task is scheduled immediately",
+        "They are stored with higher message ids and are not touched by the in-flight compaction, which only retires ids up to its snapshot cut-off",
+        "They are summarized into the in-flight summary"
+      ],
+      "answer": 2,
+      "explanation": "The condenser is single-flight per session and commits by id range (id <= through_message_id), so messages appended during the LLM call survive in the live buffer. Appends are never blocked on the LLM."
+    },
+    {
+      "id": "m06-q11",
+      "lesson": "02_code",
+      "topic": "The MemoryManager Facade",
+      "type": "open",
+      "question": "Why does build_context perform an 'emergency trim', and why does it trim only the view and not the database?",
+      "reference_answer": "Compaction runs in the background and can lag or fail (slow model, outage). If usage exceeds 100% of the budget at prompt-assembly time, sending the full buffer would produce an invalid or overflowing request. The emergency trim drops the oldest live messages from the returned ContextWindow so the request fits, and logs a warning. It does not delete rows because the condenser may still summarize them later; trimming the database would be silent data loss. It is a circuit breaker, not the primary mechanism.",
+      "rubric": [
+        "Compaction may lag/fail",
+        "Request must stay within the budget",
+        "Drops oldest messages from the view only",
+        "Database untouched so compaction can still summarize them",
+        "Logged/alerted as a circuit breaker"
+      ]
+    },
+    {
+      "id": "m06-q12",
+      "lesson": "02_code",
+      "topic": "The Claude Summarizer and Extractor",
+      "type": "mcq",
+      "question": "Which call shape does AnthropicMemoryLLM use for claude-opus-5-5?",
+      "options": [
+        "messages.create(..., temperature=0) and json.loads on the text",
+        "messages.parse(..., output_format=PydanticModel, output_config={'effort': 'low'}) and checks stop_reason before using parsed_output",
+        "messages.create with an assistant prefill of '{'",
+        "messages.create with tool_choice={'type': 'tool'} to force JSON"
+      ],
+      "answer": 1,
+      "explanation": "Structured outputs via messages.parse return a validated model. On claude-opus-5-5 temperature is rejected, assistant prefill is rejected, and forced tool_choice any/tool returns 400."
+    },
+    {
+      "id": "m06-q13",
+      "lesson": "03_lab",
+      "topic": "Step 3: Read the Compaction Trace",
+      "type": "mcq",
+      "question": "In the lab's rolling summary, the bullet 'my name is Priya Raman' has been condensed away, yet the new session still knows the user's name. Why?",
+      "options": [
+        "The summary is re-expanded from archived messages",
+        "The name was extracted into the facts table as a triple when the message was first observed",
+        "The assistant reply repeated the name",
+        "The vector index caches raw messages"
+      ],
+      "answer": 1,
+      "explanation": "Facts are extracted and committed with the source message, independent of the lossy summary. With retention='delete' the raw messages are gone, so only the fact store can carry the name."
+    },
+    {
+      "id": "m06-q14",
+      "lesson": "03_lab",
+      "topic": "Debugging Notes",
+      "type": "mcq",
+      "question": "Running the interview lab with --no-drain prints a slightly different trace on each run. What is the correct interpretation?",
+      "options": [
+        "A race condition corrupts the database",
+        "Background compaction races the next write, so the snapshot contents vary; correctness invariants still hold",
+        "The rule-based extractor is non-deterministic",
+        "SQLite WAL mode reorders commits"
+      ],
+      "answer": 1,
+      "explanation": "Without draining, which messages land in the compaction snapshot depends on thread scheduling. That is expected production behaviour; the store's range-based, optimistic commit keeps state consistent."
+    },
+    {
+      "id": "m06-q15",
+      "lesson": "03_lab",
+      "topic": "Step 5: Latency, Rollback and Crash Recovery",
+      "type": "open",
+      "question": "In Part B of the reliability lab, the fault hook raises at 'turn.after_facts'. Describe exactly what state exists before and after, and why the in-memory index is also unchanged.",
+      "reference_answer": "Before: one message and two facts (name=Ana, location=porto), index size 2. The faulting observe writes the message, supersedes porto with madrid and adds an allergy inside one transaction; the hook raises before COMMIT, so the transaction context manager issues ROLLBACK and re-raises. After: still one message, the same two facts, index size 2. The index is unchanged because the vault only calls index.apply after commit_turn returns successfully; the exception skips publication.",
+      "rubric": [
+        "Single transaction for message and facts",
+        "Exception before COMMIT triggers ROLLBACK",
+        "All rows including supersession rolled back",
+        "Index updated only after successful commit",
+        "Counts identical before/after"
+      ]
+    },
+    {
+      "id": "m06-q16",
+      "lesson": "04_assignment",
+      "topic": "Edge Cases You Must Handle",
+      "type": "mcq",
+      "question": "The extractor raises MemoryLLMError (rate limited) on a user turn. What must AgentMemoryVault.observe do?",
+      "options": [
+        "Raise and store nothing",
+        "Retry forever until extraction succeeds",
+        "Store the message without facts and report extraction_error in the result",
+        "Store the facts from the previous turn again"
+      ],
+      "answer": 2,
+      "explanation": "Losing the user's message is worse than missing facts from it; the vault degrades gracefully and surfaces the error for monitoring. Storage failures, by contrast, must propagate."
+    },
+    {
+      "id": "m06-q17",
+      "lesson": "04_assignment",
+      "topic": "Non-Functional Constraints",
+      "type": "open",
+      "question": "NF-3 requires that caches never expose rolled-back data. Describe a design that satisfies this and a subtle ordering bug it must also prevent.",
+      "reference_answer": "Compute embeddings before the transaction, commit message and facts in one SQLite transaction, and only publish the committed rows to the in-memory index after COMMIT succeeds (an exception skips publication). The subtle bug: two in-process writers can commit in one order and publish in the other, leaving a superseded single-valued fact (e.g. austin after denver) in the cache. Holding one lock across commit and publish (commit-then-publish) keeps publication order equal to commit order; the index's apply step must also be serialized so concurrent read-modify-write of snapshots doesn't lose updates.",
+      "rubric": [
+        "Publish to cache only after successful commit",
+        "Exception path skips publication",
+        "Ordering race between commit and publish across writers",
+        "Lock spanning commit+publish",
+        "Serialized snapshot updates"
+      ]
+    },
+    {
+      "id": "m06-q18",
+      "lesson": "05_solution",
+      "topic": "The Copy-On-Write Vector Index",
+      "type": "mcq",
+      "question": "Warm recall had a ~0.01 ms median but ~4 ms p95 on a busy machine when scores were computed with matrix @ q. What was the cause and fix?",
+      "options": [
+        "SQLite reads on every query; fixed by caching",
+        "OpenBLAS waking its worker threads, which wait for a scheduler tick under contention; fixed with a single-threaded einsum kernel for small matrices",
+        "Python garbage collection; fixed by gc.disable()",
+        "Pydantic validation; fixed by using dicts"
+      ],
+      "answer": 1,
+      "explanation": "numpy dispatches the mat-vec to multithreaded OpenBLAS; on a contended host the threads wait for a timer tick (~4 ms). np.einsum without optimize stays single-threaded with a flat tail. BLAS is still used for very large matrices."
+    },
+    {
+      "id": "m06-q19",
+      "lesson": "05_solution",
+      "topic": "Embedding Facts Offline: The Hashing Embedder",
+      "type": "mcq",
+      "question": "Why does the solution embed each fact together with a predicate gloss (e.g. location -> 'lives live living city based home where')?",
+      "options": [
+        "To make vectors longer",
+        "Because a lexical embedder cannot match 'where does the user live' to 'location denver' without shared tokens; the gloss adds the words people use when asking",
+        "To encrypt the fact",
+        "Because SQLite requires text longer than 20 characters"
+      ],
+      "answer": 1,
+      "explanation": "This is document expansion for lexical retrieval. It raised top-1 accuracy on the labelled set from 7/12 to 11/12 but can cause false positives (e.g. 'language'). Semantic embedders make it unnecessary."
+    },
+    {
+      "id": "m06-q20",
+      "lesson": "05_solution",
+      "topic": "Testing Concurrency, Rollback and Latency",
+      "type": "open",
+      "question": "Why does the latency test take the best p95 of three rounds instead of a single measurement, and why is that not hiding real regressions?",
+      "reference_answer": "Timing tests on shared CI runners are disturbed by noisy neighbours and scheduler preemption, which can inflate one round's tail without any code problem, making the test flaky. A real regression (e.g. a database query per lookup, a Python loop over all facts, or BLAS thread wake-ups) affects every round, so all three fail and the test still catches it. Best-of-N filters environmental noise while keeping the assertion meaningful.",
+      "rubric": [
+        "Shared runner noise / preemption",
+        "Flaky tests erode trust",
+        "Genuine regressions fail every round",
+        "Best-of-N keeps assertion meaningful"
+      ]
+    },
+    {
+      "id": "m06-q21",
+      "lesson": "05_solution",
+      "topic": "The Test Harness Design",
+      "type": "mcq",
+      "question": "What is the purpose of the autouse _no_api_key fixture in conftest.py?",
+      "options": [
+        "It speeds up tests by caching the API key",
+        "It removes ANTHROPIC_API_KEY so any accidental construction of the real Claude client fails instead of making a network call",
+        "It configures the fake client",
+        "It sets the model to a cheaper one"
+      ],
+      "answer": 1,
+      "explanation": "The suite must run offline. With the key removed, AnthropicMemoryLLM refuses to construct without an injected client, so a test can never silently hit the network."
+    }
+  ]
+}

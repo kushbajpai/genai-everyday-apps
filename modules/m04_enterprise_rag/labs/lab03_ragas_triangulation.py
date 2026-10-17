@@ -10,9 +10,18 @@ import argparse
 
 from _bootstrap import POLICY_PATH, configure_logging
 
-from m04_enterprise_rag.chunking import Chunker, FixedSizeChunker, MarkdownStructureChunker
+from m04_enterprise_rag.chunking import (
+    Chunker,
+    FixedSizeChunker,
+    MarkdownStructureChunker,
+)
 from m04_enterprise_rag.enterprise import EnterpriseRAGConfig, EnterpriseRAGPipeline
-from m04_enterprise_rag.evaluation import EvalReport, EvalSample, RagasEvaluator, SyntheticTestsetGenerator
+from m04_enterprise_rag.evaluation import (
+    EvalReport,
+    EvalSample,
+    RagasEvaluator,
+    SyntheticTestsetGenerator,
+)
 from m04_enterprise_rag.factory import build_components
 from m04_enterprise_rag.ingestion import load_markdown
 from m04_enterprise_rag.judges import LexicalEntailmentJudge

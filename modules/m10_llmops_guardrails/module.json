@@ -1,0 +1,22 @@
+{
+  "id": "m10",
+  "number": 10,
+  "slug": "m10_llmops_guardrails",
+  "title": "Production LLMOps, Security Guardrails & Agent Observability",
+  "tier": 3,
+  "tier_name": "Multi-Agent Systems & Production LLMOps",
+  "summary": "The course capstone: harden, observe and continuously evaluate agents in production. You attack an unguarded tool-using agent with a fixture suite of classic jailbreaks and indirect injections, then deploy dual-layer guardrails (injection detection, PII redaction, tool-output quarantine, output integrity checks, least-privilege approvals) and trace every step with OpenTelemetry GenAI semantic conventions. The assignment builds a multi-tenant ProductionAgentGateway with token-bucket rate limits, monthly token budgets, full span trees and a 20-fixture LLM-as-a-judge regression benchmark, all under 15 ms of overhead.",
+  "learning_objectives": [
+    "Map agent attack surfaces to the OWASP Top 10 for LLM Applications (prompt injection, sensitive information disclosure, improper output handling, excessive agency, system prompt leakage, unbounded consumption)",
+    "Explain why direct and indirect prompt injection cannot be fully solved by filters, and design defense in depth that limits what a compromised model can do",
+    "Implement an input guardrail with Unicode normalisation, decoding views and weighted, explainable injection rules, plus checksum-validated PII and secret redaction",
+    "Implement an output guardrail enforcing schema integrity, canary and system-prompt leakage detection, URL allowlists, unauthorized tool references and secret/PII leakage policies",
+    "Instrument agent runs with OpenTelemetry spans and metrics using GenAI semantic conventions (gen_ai.request.model, gen_ai.usage.input_tokens, ...), track cost per call, and export to an OTLP backend such as Langfuse",
+    "Build a multi-tenant gateway with token-bucket rate limiting, reserve/commit monthly token budgets and a hard per-request token cap against denial of wallet",
+    "Evaluate agents with structured-output LLM-as-a-judge and offline heuristic judges, and gate CI on a regression benchmark of benign and attack fixtures",
+    "Measure guardrail false-positive rates and gateway overhead (p95) and reason honestly about residual risk"
+  ],
+  "prerequisites": ["m09"],
+  "estimated_hours": 10,
+  "run_tests": "pytest modules/m10_llmops_guardrails/tests"
+}

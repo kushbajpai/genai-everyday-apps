@@ -241,8 +241,7 @@ This is a sandbox for *cooperative-but-buggy* code. If you accept code from untr
 Here is the whole lesson in one contrast. A naive self-correcting code generator looks like this:
 
 ```python
-# NAIVE - do not ship
-code = llm("Write sliding_window_max")
+code = llm("Write sliding_window_max")              # NAIVE - do not ship
 for _ in range(10):
     review = llm(f"Is this code correct? {code}")      # model grades itself
     if "yes" in review.lower():                          # string-matching free text

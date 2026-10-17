@@ -5,10 +5,10 @@ from __future__ import annotations
 import numpy as np
 import pytest
 
+from m04_enterprise_rag.chunking import MarkdownStructureChunker
 from m04_enterprise_rag.embeddings import Embedder, HashingEmbedder
 from m04_enterprise_rag.errors import VectorStoreError
 from m04_enterprise_rag.ingestion import IngestionPipeline
-from m04_enterprise_rag.chunking import MarkdownStructureChunker
 from m04_enterprise_rag.models import Chunk, Document
 from m04_enterprise_rag.vectorstore import InMemoryVectorStore, VectorStore
 

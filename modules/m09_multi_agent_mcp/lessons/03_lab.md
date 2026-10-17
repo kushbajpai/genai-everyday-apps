@@ -26,9 +26,12 @@ You can also run the server by hand to see that it really is a standalone progra
 ```bash
 PYTHONPATH=src python -m m09_multi_agent_mcp.mcp_server --db /tmp/sales.db --seed-db \
     --repo-root labs/sample_repo
-# It now waits silently on stdin. Paste one line and press Enter:
+```
+
+It now waits silently on stdin. Paste this line and press Enter; one JSON line comes back on stdout. Ctrl-D closes stdin, and the server exits.
+
+```json
 {"jsonrpc":"2.0","id":1,"method":"initialize","params":{"protocolVersion":"2025-11-25","capabilities":{},"clientInfo":{"name":"me","version":"0"}}}
-# ...one JSON line comes back on stdout. Ctrl-D closes stdin, and the server exits.
 ```
 
 ## Step 1: Raw JSON-RPC Handshake over stdio

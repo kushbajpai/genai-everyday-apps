@@ -7,7 +7,12 @@ import pytest
 from m04_enterprise_rag.chunking import MarkdownStructureChunker
 from m04_enterprise_rag.embeddings import HashingEmbedder
 from m04_enterprise_rag.errors import LLMError
-from m04_enterprise_rag.evaluation import EvalSample, RagasEvaluator, SyntheticTestsetGenerator, triangulate
+from m04_enterprise_rag.evaluation import (
+    EvalSample,
+    RagasEvaluator,
+    SyntheticTestsetGenerator,
+    triangulate,
+)
 from m04_enterprise_rag.heuristic_llm import HeuristicLLM
 from m04_enterprise_rag.judges import LexicalEntailmentJudge, LLMEntailmentJudge
 from m04_enterprise_rag.llm import ScriptedLLM

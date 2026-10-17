@@ -12,7 +12,11 @@ import argparse
 
 from _bootstrap import POLICY_PATH, configure_logging
 
-from m04_enterprise_rag.enterprise import EnterpriseRAGConfig, EnterpriseRAGPipeline, EnterpriseRAGResponse
+from m04_enterprise_rag.enterprise import (
+    EnterpriseRAGConfig,
+    EnterpriseRAGPipeline,
+    EnterpriseRAGResponse,
+)
 from m04_enterprise_rag.factory import build_components
 from m04_enterprise_rag.ingestion import load_markdown
 from m04_enterprise_rag.llm import AnthropicLLM

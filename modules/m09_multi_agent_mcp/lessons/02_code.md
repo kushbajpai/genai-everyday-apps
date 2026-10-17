@@ -566,11 +566,12 @@ Notes:
 The tools live in a transport-agnostic class. Here are the database and repository methods:
 
 ```python
-# ------------------------------------------------------------------ database
 def list_tables(self) -> DatabaseSchema:
     """List every table in the analytics database with its columns and row count."""
     return self._require_db().describe()
+```
 
+```python
 def query_database(self, sql: str, params: list[SqlParam] | None = None) -> QueryResult:
     """Run ONE read-only SQLite SELECT statement. Put every literal value in `params` and
     reference it with a `?` placeholder; never inline user-supplied values in `sql`.
@@ -579,15 +580,18 @@ def query_database(self, sql: str, params: list[SqlParam] | None = None) -> Quer
         return self._require_db().execute(sql, params or [])
     except QueryError as exc:
         raise ToolError(f"{type(exc).__name__}: {exc}") from exc
+```
 
-# ---------------------------------------------------------------- repository
+```python
 def list_repo_files(self, glob: str = "**/*.py") -> FileList:
     """List files in the repository (relative POSIX paths) matching a glob such as '**/*.py'."""
     try:
         return self._require_repo().list_files(glob)
     except RepoAccessError as exc:
         raise ToolError(str(exc)) from exc
+```
 
+```python
 def read_repo_file(self, path: str, start_line: int = 1, end_line: int | None = None) -> FileSlice:
     """Read a UTF-8 text file from the repository. `path` is relative to the repository
     root; lines are 1-based and inclusive. `numbered` carries line-numbered text."""
@@ -595,11 +599,15 @@ def read_repo_file(self, path: str, start_line: int = 1, end_line: int | None = 
         return self._require_repo().read_file(path, start_line, end_line)
     except RepoAccessError as exc:
         raise ToolError(str(exc)) from exc
+```
 
+```python
 def search_repo(self, pattern: str, glob: str = "**/*.py", regex: bool = False) -> SearchResult:
     """Search repository files for a literal string (or a Python regex when regex=true)."""
     try:
         return self._require_repo().search(pattern, glob, regex=regex)
+    except RepoAccessError as exc:
+        raise ToolError(str(exc)) from exc
 ```
 
 The **docstring is the tool description** the model reads, and the **type hints are the input schema**. `query_database`'s docstring tells the model to use `?` placeholders, which is prompt engineering placed where every MCP host will pick it up. Anticipated failures raise `ToolError`. The SDK turns that into `isError: true` with our message, so the model can self-correct. Any *other* exception is masked as `Error executing tool X`, and the traceback goes to the server log.

@@ -9,8 +9,19 @@ from m04_enterprise_rag.chunking import FixedSizeChunker, MarkdownStructureChunk
 from m04_enterprise_rag.embeddings import HashingEmbedder
 from m04_enterprise_rag.errors import RerankError
 from m04_enterprise_rag.ingestion import IngestionPipeline
-from m04_enterprise_rag.models import Chunk, Document, QueryTransformation, RetrievedChunk, ScoredChunk
-from m04_enterprise_rag.rerank import CohereReranker, LexicalCrossScorer, Reranker, rerank
+from m04_enterprise_rag.models import (
+    Chunk,
+    Document,
+    QueryTransformation,
+    RetrievedChunk,
+    ScoredChunk,
+)
+from m04_enterprise_rag.rerank import (
+    CohereReranker,
+    LexicalCrossScorer,
+    Reranker,
+    rerank,
+)
 from m04_enterprise_rag.retrieval import TwoStageRetriever, reciprocal_rank_fusion
 from m04_enterprise_rag.retrieval_eval import measure_hit_rate
 from m04_enterprise_rag.vectorstore import InMemoryVectorStore

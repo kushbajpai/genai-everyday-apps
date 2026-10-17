@@ -207,8 +207,8 @@ Sample output (the Part A timings depend on your machine and load; Parts B and C
 
 ```text
 == Part A: recall latency over 1000 facts ==
-cold load (SQLite -> numpy): 17.5 ms
-warm recall  p50=0.255 ms  p95=0.360 ms  p99=0.444 ms  mean=0.261 ms
+cold load (SQLite -> numpy): 31.4 ms
+warm recall  p50=0.266 ms  p95=0.363 ms  p99=0.413 ms  mean=0.268 ms
 budget check : p95 < 5 ms -> PASS
 
 == Part B: rollback on injected failure ==
@@ -227,7 +227,7 @@ worker-2 resumes 'reserve' with idempotency_key=rsv-7-1
 resumable after recovery: []
 ```
 
-**Part A** seeds 1,000 facts, invalidates the index to simulate a fresh process, and times the cold load (SQLite rows -> numpy matrix) separately from warm recall. Cold load is a one-off cost per user per process (or per TTL expiry); warm recall is what sits in your request path, and it is two orders of magnitude under the 5 ms budget. Try `--facts 5000 --queries 2000`: warm recall scales linearly with fact count (one mat-vec), so expect roughly 1 ms at 5,000 facts.
+**Part A** seeds 1,000 facts, invalidates the index to simulate a fresh process, and times the cold load (SQLite rows -> numpy matrix) separately from warm recall. Cold load is a one-off cost per user per process (or per TTL expiry); warm recall is what sits in your request path, and it sits more than an order of magnitude under the 5 ms budget. Try `--facts 5000 --queries 2000`: warm recall scales linearly with fact count (one mat-vec), so expect roughly 1 ms at 5,000 facts.
 
 **Part B** installs a fault hook that raises inside the turn's transaction *after* the message and facts were written but *before* commit. The observe call raises, and the before/after snapshots of message count, profile and index size are identical: the message, the `location=madrid` fact, the supersession of `porto` and the new allergy all rolled back together, and the in-memory index never saw them because it is only updated after a successful commit.
 

@@ -931,8 +931,9 @@ Argument models use `extra="forbid"` and tight patterns (`order_id` must match `
 
 Attribute names are constants. Typos in attribute keys are silent bugs that only show up when a dashboard stays empty:
 
+GenAI semantic-convention names (the `gen_ai.*` namespace):
+
 ```python
-# GenAI semantic-convention attribute names (opentelemetry semconv, gen_ai.* namespace).
 GEN_AI_OPERATION_NAME = "gen_ai.operation.name"
 GEN_AI_PROVIDER_NAME = "gen_ai.provider.name"
 GEN_AI_REQUEST_MODEL = "gen_ai.request.model"
@@ -948,8 +949,11 @@ GEN_AI_TOOL_NAME = "gen_ai.tool.name"
 GEN_AI_TOOL_CALL_ID = "gen_ai.tool.call.id"
 GEN_AI_TOOL_TYPE = "gen_ai.tool.type"
 GEN_AI_TOKEN_TYPE = "gen_ai.token.type"
+```
 
-# Application-specific attributes live under our own namespace.
+Application-specific attributes live under our own `app.*` namespace, so they can never collide with a future semconv name:
+
+```python
 APP_COST_USD = "app.cost.usd"
 APP_TENANT_ID = "app.tenant.id"
 APP_LLM_LATENCY_MS = "app.llm.latency_ms"

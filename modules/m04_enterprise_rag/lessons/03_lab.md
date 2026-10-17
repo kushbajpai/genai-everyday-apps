@@ -9,7 +9,7 @@ From the repository root:
 ```bash
 pip install -r modules/m04_enterprise_rag/requirements.txt   # chromadb, anthropic, numpy, pydantic, httpx
 cd modules/m04_enterprise_rag
-python -m pytest tests -q                                      # 91 tests, offline, about 5 s
+python -m pytest tests -q                                      # 93 tests, offline, about 5 s
 ```
 
 The labs run in two modes:

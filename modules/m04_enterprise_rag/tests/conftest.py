@@ -12,12 +12,12 @@ SRC = MODULE_DIR / "src"
 if str(SRC) not in sys.path:
     sys.path.insert(0, str(SRC))
 
-from m04_enterprise_rag.chunking import MarkdownStructureChunker  # noqa: E402
-from m04_enterprise_rag.embeddings import HashingEmbedder  # noqa: E402
-from m04_enterprise_rag.ingestion import load_markdown  # noqa: E402
-from m04_enterprise_rag.models import Chunk, Document  # noqa: E402
-from m04_enterprise_rag.retrieval_eval import RetrievalProbe, load_probes  # noqa: E402
-from m04_enterprise_rag.vectorstore import InMemoryVectorStore  # noqa: E402
+from m04_enterprise_rag.chunking import MarkdownStructureChunker
+from m04_enterprise_rag.embeddings import HashingEmbedder
+from m04_enterprise_rag.ingestion import load_markdown
+from m04_enterprise_rag.models import Chunk, Document
+from m04_enterprise_rag.retrieval_eval import RetrievalProbe, load_probes
+from m04_enterprise_rag.vectorstore import InMemoryVectorStore
 
 POLICY_PATH = MODULE_DIR / "labs" / "data" / "aldermoor_travel_expense_policy.md"
 PROBES_PATH = MODULE_DIR / "labs" / "data" / "policy_probes.json"

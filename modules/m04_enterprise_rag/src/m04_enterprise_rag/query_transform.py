@@ -12,7 +12,12 @@ from typing import Protocol, runtime_checkable
 from .errors import LLMError
 from .llm import LLMClient
 from .models import QueryTransformation
-from .prompts import QUERY_REWRITE_SYSTEM, hyde_prompt, multi_query_prompt, step_back_prompt
+from .prompts import (
+    QUERY_REWRITE_SYSTEM,
+    hyde_prompt,
+    multi_query_prompt,
+    step_back_prompt,
+)
 from .schemas import HypotheticalDocuments, QueryVariants, StepBackQuestion
 
 logger = logging.getLogger(__name__)

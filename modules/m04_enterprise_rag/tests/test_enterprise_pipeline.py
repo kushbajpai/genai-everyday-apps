@@ -5,7 +5,11 @@ from __future__ import annotations
 import pytest
 
 from m04_enterprise_rag.embeddings import HashingEmbedder
-from m04_enterprise_rag.enterprise import EnterpriseRAGConfig, EnterpriseRAGPipeline, EnterpriseRAGResponse
+from m04_enterprise_rag.enterprise import (
+    EnterpriseRAGConfig,
+    EnterpriseRAGPipeline,
+    EnterpriseRAGResponse,
+)
 from m04_enterprise_rag.errors import LLMError
 from m04_enterprise_rag.heuristic_llm import HeuristicLLM
 from m04_enterprise_rag.judges import LexicalEntailmentJudge
@@ -252,3 +256,29 @@ def test_confidence_formula() -> None:
     # 0.5 * 0.8 + 0.5 * (1/2 * 1.0) = 0.65
     assert pipeline.compute_confidence(kept, total_claims=2, context=ctx) == pytest.approx(0.65)
     assert pipeline.compute_confidence([], total_claims=2, context=ctx) == 0.0
+
+
+def test_empty_store_refuses_with_no_context() -> None:
+    emb = HashingEmbedder()
+    pipeline = EnterpriseRAGPipeline(
+        embedder=emb,
+        store=InMemoryVectorStore(emb.dimension),
+        reranker=LexicalCrossScorer(),
+        llm=ScriptedLLM([hyde()]),
+    )
+    r = pipeline.answer("What is the mileage rate?")
+    assert r.refused and r.refusal_reason is RefusalReason.NO_CONTEXT
+
+
+def test_shared_citation_reuses_marker(policy_doc: Document) -> None:
+    claims = [
+        CitedClaim(text="In Tier 1 cities the Lodging cap G7-G9 is $325.", chunk_ids=[PER_DIEM]),
+        CitedClaim(text="In Tier 1 cities the Lodging cap G10+ is $410.", chunk_ids=[PER_DIEM]),
+    ]
+    llm = ScriptedLLM([hyde(), CitedAnswer(answerable=True, claims=claims, insufficient_context_reason="")])
+    pipeline = build(llm, policy_doc)
+    r = pipeline.answer("What is the nightly lodging cap for a G7-G9 employee in a Tier 1 city such as London?")
+    assert len(r.citations) == 1
+    assert [c.markers for c in r.claims] == [[1], [1]]
+    assert r.answer.count("[1]") == 2
+    assert_citations_valid(r, pipeline)

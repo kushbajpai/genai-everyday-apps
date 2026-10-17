@@ -24,8 +24,16 @@ from m04_enterprise_rag.embeddings import HashingEmbedder
 from m04_enterprise_rag.ingestion import load_markdown
 from m04_enterprise_rag.models import Chunk
 from m04_enterprise_rag.rerank import LexicalCrossScorer
-from m04_enterprise_rag.retrieval_eval import load_probes, measure_hit_rate, oracle_hit_rate
-from m04_enterprise_rag.vectorstore import ChromaVectorStore, InMemoryVectorStore, VectorStore
+from m04_enterprise_rag.retrieval_eval import (
+    load_probes,
+    measure_hit_rate,
+    oracle_hit_rate,
+)
+from m04_enterprise_rag.vectorstore import (
+    ChromaVectorStore,
+    InMemoryVectorStore,
+    VectorStore,
+)
 
 
 def show(title: str, chunk: Chunk | None, limit: int = 420) -> None:
