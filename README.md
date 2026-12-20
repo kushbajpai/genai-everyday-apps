@@ -1,4 +1,4 @@
-# playground: GenAI apps for everyday problems
+# genai-everyday-apps: GenAI apps for everyday problems
 
 Production-minded apps that use Claude to solve problems people have every day, built for
 India (amounts in ₹). Two run as servers (Python and Java); four run directly in Claude.
