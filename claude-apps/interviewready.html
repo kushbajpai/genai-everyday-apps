@@ -1,0 +1,466 @@
+<title>Interview Ready</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Schibsted+Grotesk:wght@600;800&family=Public+Sans:wght@400;500;600;700&family=Red+Hat+Mono:wght@400;500&display=swap">
+<style>
+/* Layout: a prep desk on graph paper — the target job and readiness on the left rail, today's practice and the mock room on the right. */
+:root {
+  --bg: #f7f7f4;
+  --grid: #e9e9e3;
+  --card: #ffffff;
+  --ink: #15171c;
+  --muted: #5e6370;
+  --rule: #dfe0da;
+  --accent: #2346d8;      /* interview-marker cobalt */
+  --accent-soft: #e6ebfd;
+  --hi: #f2b233;          /* highlighter */
+  --good: #18794e;
+  --mid: #a35f00;
+  --bad: #c0362c;
+  --display: "Schibsted Grotesk", "Segoe UI", system-ui, sans-serif;
+  --body: "Public Sans", system-ui, -apple-system, "Segoe UI", sans-serif;
+  --mono: "Red Hat Mono", ui-monospace, Menlo, monospace;
+}
+@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) {
+  --bg: #111318; --grid: #1a1d24; --card: #181b22; --ink: #e9ebf0; --muted: #a0a5b2; --rule: #2a2e38;
+  --accent: #8aa2ff; --accent-soft: #1f2747; --hi: #f5c25a; --good: #5fd39a; --mid: #f0b657; --bad: #f2857b; color-scheme: dark; } }
+:root[data-theme="dark"] {
+  --bg: #111318; --grid: #1a1d24; --card: #181b22; --ink: #e9ebf0; --muted: #a0a5b2; --rule: #2a2e38;
+  --accent: #8aa2ff; --accent-soft: #1f2747; --hi: #f5c25a; --good: #5fd39a; --mid: #f0b657; --bad: #f2857b; color-scheme: dark; }
+
+* { box-sizing: border-box; }
+body { background: var(--bg); color: var(--ink); font: 15.5px/1.55 var(--body);
+  background-image: linear-gradient(var(--grid) 1px, transparent 1px), linear-gradient(90deg, var(--grid) 1px, transparent 1px);
+  background-size: 24px 24px; }
+.wrap { max-width: 1140px; margin: 0 auto; padding: 24px 16px 60px; display: grid; gap: 18px; }
+header { display: flex; justify-content: space-between; align-items: end; flex-wrap: wrap; gap: 12px; }
+h1 { font: 800 30px/1.05 var(--display); margin: 0; letter-spacing: -0.02em; }
+h1 mark { background: linear-gradient(transparent 58%, var(--hi) 58%); color: inherit; padding: 0 2px; }
+header p { margin: 4px 0 0; color: var(--muted); max-width: 60ch; }
+h2 { font: 800 18px/1.25 var(--display); margin: 0; }
+h3 { font: 700 16px/1.4 var(--body); margin: 0; text-wrap: balance; }
+.layout { display: grid; grid-template-columns: minmax(0, 340px) minmax(0, 1fr); gap: 18px; align-items: start; }
+@media (max-width: 880px) { .layout { grid-template-columns: minmax(0, 1fr); } }
+.rail, .main { display: grid; gap: 18px; min-width: 0; }
+.card { background: var(--card); border: 1px solid var(--rule); border-radius: 12px; padding: 18px; display: grid; gap: 12px; min-width: 0; }
+.label { font: 700 11.5px/1 var(--body); letter-spacing: .09em; text-transform: uppercase; color: var(--muted); }
+.row { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
+.between { justify-content: space-between; }
+.btn { appearance: none; border: 0; border-radius: 8px; padding: 9px 15px; font: 700 14px var(--body); background: var(--accent); color: #fff; cursor: pointer; }
+:root[data-theme="dark"] .btn, .btn { }
+.btn.ghost { background: transparent; color: var(--ink); border: 1px solid var(--rule); }
+.btn[disabled] { opacity: .45; cursor: default; }
+button:focus-visible, textarea:focus-visible, input:focus-visible, select:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+textarea, select, input[type=text] { width: 100%; border: 1px solid var(--rule); background: var(--bg); color: var(--ink); border-radius: 8px; padding: 9px 11px; font: 14.5px/1.5 var(--body); }
+textarea { resize: vertical; min-height: 110px; }
+.chips { display: flex; flex-wrap: wrap; gap: 6px; }
+.chip { border: 1px solid var(--rule); background: transparent; color: var(--ink); border-radius: 999px; padding: 5px 11px; font: 600 13px var(--body); cursor: pointer; }
+.chip[aria-pressed="true"] { background: var(--accent); border-color: var(--accent); color: #fff; }
+.example { font: 700 10.5px/1 var(--body); letter-spacing: .1em; text-transform: uppercase; color: var(--mid); border: 1px solid currentColor; border-radius: 4px; padding: 4px 6px; }
+.muted { color: var(--muted); } .small { font-size: 13.5px; }
+.err { color: var(--bad); }
+.skill { display: grid; grid-template-columns: minmax(0, 1fr) 44px; gap: 4px 10px; align-items: center; }
+.skill .bar { grid-column: 1 / -1; height: 6px; border-radius: 3px; background: var(--grid); overflow: hidden; }
+.skill .bar i { display: block; height: 100%; border-radius: 3px; }
+.skill .pct { font: 500 13px var(--mono); text-align: right; font-variant-numeric: tabular-nums; }
+.skill .name { font-size: 14px; overflow-wrap: anywhere; }
+.rounds { margin: 0; padding-left: 18px; display: grid; gap: 4px; font-size: 14px; }
+.stats { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; }
+.stat b { display: block; font: 800 24px/1.1 var(--display); font-variant-numeric: tabular-nums; }
+.stat span { font-size: 12.5px; color: var(--muted); }
+.qnav { display: flex; gap: 6px; flex-wrap: wrap; }
+.qdot { width: 34px; height: 34px; border-radius: 8px; border: 1px solid var(--rule); background: transparent; color: var(--ink); font: 700 14px var(--mono); cursor: pointer; }
+.qdot[aria-current="true"] { border-color: var(--accent); box-shadow: 0 0 0 1px var(--accent); }
+.qdot.s-good { background: color-mix(in srgb, var(--good) 18%, transparent); }
+.qdot.s-mid { background: color-mix(in srgb, var(--mid) 18%, transparent); }
+.qdot.s-bad { background: color-mix(in srgb, var(--bad) 16%, transparent); }
+.tag { font: 600 12px/1 var(--body); padding: 5px 8px; border-radius: 999px; background: var(--accent-soft); color: var(--accent); }
+.question { font: 600 18px/1.45 var(--body); }
+.grade { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 14px; align-items: start; }
+.score { font: 800 34px/1 var(--display); font-variant-numeric: tabular-nums; }
+.score small { font-size: 15px; color: var(--muted); }
+.s-good-t { color: var(--good); } .s-mid-t { color: var(--mid); } .s-bad-t { color: var(--bad); }
+.fb { display: grid; gap: 8px; }
+.fb ul { margin: 2px 0 0; padding-left: 18px; }
+details { border-top: 1px dotted var(--rule); padding-top: 10px; }
+summary { cursor: pointer; font-weight: 700; }
+.model { white-space: pre-wrap; margin-top: 8px; }
+.chat { display: grid; gap: 10px; max-height: 460px; overflow-y: auto; padding-right: 4px; }
+.msg { padding: 10px 12px; border-radius: 10px; max-width: 70ch; white-space: pre-wrap; }
+.msg.ai { background: var(--bg); border: 1px solid var(--rule); }
+.msg.me { background: var(--accent-soft); justify-self: end; }
+.verdict { border-left: 4px solid var(--accent); padding-left: 12px; white-space: pre-wrap; }
+.foot { font-size: 12.5px; color: var(--muted); }
+</style>
+
+<div class="wrap">
+  <header>
+    <div>
+      <h1>Interview <mark>Ready</mark></h1>
+      <p>Paste the job you want. Practise five questions a day, get each answer graded, and watch your weak spots turn into strengths.</p>
+    </div>
+    <div class="stats" style="min-width:280px">
+      <div class="stat"><b id="stStreak">0</b><span>day streak</span></div>
+      <div class="stat"><b id="stDone">0</b><span>answered</span></div>
+      <div class="stat"><b id="stAvg">–</b><span>avg score</span></div>
+    </div>
+  </header>
+  <div id="banner" class="small muted" hidden></div>
+
+  <div class="layout">
+    <div class="rail">
+      <section class="card" aria-labelledby="job-h">
+        <div class="row between"><h2 id="job-h">Target job</h2><button class="btn ghost" id="editJob" type="button">Change</button></div>
+        <div id="jobView"></div>
+        <div id="jobForm" class="row" hidden style="display:grid;gap:10px">
+          <div class="label">Quick pick</div>
+          <div class="chips" id="rolePresets"></div>
+          <label class="small muted" for="jd">Or paste the job description</label>
+          <textarea id="jd" placeholder="Paste the full job description from Naukri, LinkedIn or the company site…"></textarea>
+          <label class="small muted" for="exp">Your experience</label>
+          <select id="exp"><option>0-2 years</option><option selected>3-5 years</option><option>6-10 years</option><option>10+ years</option></select>
+          <div class="row"><button class="btn" id="analyse" type="button">Analyse and plan</button><span class="small" id="jobStatus"></span></div>
+        </div>
+      </section>
+      <section class="card" aria-labelledby="ready-h">
+        <div class="row between"><h2 id="ready-h">Readiness</h2><span id="readyEx"></span></div>
+        <div id="skills" style="display:grid;gap:12px"></div>
+      </section>
+    </div>
+
+    <div class="main">
+      <section class="card" aria-labelledby="today-h">
+        <div class="row between"><h2 id="today-h">Today's practice</h2><div class="qnav" id="qnav"></div></div>
+        <div id="practice"></div>
+      </section>
+      <section class="card" aria-labelledby="mock-h">
+        <div class="row between"><h2 id="mock-h">Mock interview</h2><span class="small muted">6 questions · live follow-ups</span></div>
+        <div id="mock"></div>
+      </section>
+    </div>
+  </div>
+  <p class="foot">Your job, answers and scores are saved privately to your account. Questions, grading and the mock interviewer are Claude on your own account. Scores are practice feedback, not a prediction of any real interview.</p>
+</div>
+
+<script>
+const $ = (id) => document.getElementById(id);
+function el(tag, attrs = {}, ...kids) {
+  const n = document.createElement(tag);
+  for (const [k, v] of Object.entries(attrs)) {
+    if (k === "class") n.className = v; else if (k === "style") n.setAttribute("style", v);
+    else if (k.startsWith("aria-")) n.setAttribute(k, v); else n[k] = v;
+  }
+  for (const k of kids.flat()) if (k != null && k !== false) n.append(k);
+  return n;
+}
+const pad = (n) => String(n).padStart(2, "0");
+const localISO = (d = new Date()) => `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
+const TODAY = localISO();
+const addDays = (iso, n) => { const d = new Date(iso + "T12:00:00"); d.setDate(d.getDate() + n); return localISO(d); };
+const str = (v, max = 1000) => (typeof v === "string" ? v.slice(0, max) : "");
+const band = (x) => (x >= 7.5 ? "good" : x >= 5 ? "mid" : "bad");
+
+const PRESETS = {
+  "Java backend": "Backend Engineer (Java). Build and scale microservices with Java 17+, Spring Boot, REST, Kafka, PostgreSQL and Redis on AWS. Own design, code reviews and production support. Strong in data structures, concurrency, JVM tuning and system design.",
+  "Python developer": "Python Developer. Build APIs with FastAPI/Django, write clean tested Python, work with PostgreSQL, Celery, Docker and AWS. Good grasp of async, data structures and SQL.",
+  "GenAI engineer": "GenAI Engineer. Build LLM-powered features: prompt design, RAG with vector databases, tool use and agents, evaluation, guardrails and cost/latency optimisation. Python, APIs, cloud deployment.",
+  "Full-stack": "Full-stack Engineer. React + TypeScript frontend, Node.js or Java backend, REST/GraphQL APIs, SQL and NoSQL databases, CI/CD, testing and performance.",
+  "Engineering manager": "Engineering Manager. Lead a team of 6-10 engineers: hiring, 1:1s, delivery planning, stakeholder management, technical direction and system design reviews.",
+};
+
+/* ---------- Example state (until you set your own job) ---------- */
+const EXAMPLE_JOB = {
+  title: "Senior Backend Engineer (Java), fintech", experience: "3-5 years",
+  skills: [
+    { name: "Java & concurrency", weight: 3 }, { name: "Spring Boot & REST APIs", weight: 3 }, { name: "System design", weight: 3 },
+    { name: "SQL & data modelling", weight: 2 }, { name: "Kafka & messaging", weight: 2 }, { name: "Behavioural (STAR)", weight: 2 }],
+  rounds: ["Online coding test (DSA, 60-90 min)", "Java & Spring deep-dive", "System design (e.g. UPI payments, ledger)", "Hiring manager / behavioural"],
+  focus: "Fintech roles probe idempotency, consistency and failure handling, so practise designing payment flows.",
+};
+const EXAMPLE_DAY = {
+  date: TODAY,
+  questions: [
+    { skill: "Java & concurrency", type: "Technical", q: "What is the difference between synchronized and ReentrantLock, and when would you choose ReentrantLock?" },
+    { skill: "System design", type: "System design", q: "Design an idempotent payment API so a retried UPI request never charges the customer twice." },
+    { skill: "Spring Boot & REST APIs", type: "Technical", q: "How does @Transactional work in Spring, and why might it silently not apply?" },
+    { skill: "Behavioural (STAR)", type: "Behavioural", q: "Tell me about a production incident you handled. What did you do and what changed afterwards?" },
+    { skill: "Kafka & messaging", type: "Technical", q: "How do you guarantee ordering of events for one customer in Kafka?" },
+  ],
+  answers: {
+    2: { text: "It uses a proxy. If you call a @Transactional method from another method in the same class it doesn't go through the proxy so no transaction starts.",
+      grade: { score: 6, strengths: ["Correctly identifies proxy-based AOP", "Names the self-invocation pitfall"],
+        gaps: ["Doesn't mention that only public methods are proxied by default", "Misses rollback rules: only unchecked exceptions roll back by default", "No mention of propagation (REQUIRED vs REQUIRES_NEW)"],
+        model: "Spring wraps the bean in a proxy that opens a transaction before the method and commits or rolls back after. It silently doesn't apply when: (1) the method is called from inside the same class (self-invocation bypasses the proxy), (2) the method isn't public, (3) a checked exception is thrown (no rollback unless rollbackFor is set), or (4) the exception is caught inside the method. Fixes: move the method to another bean, use TransactionTemplate, or set rollbackFor.",
+        followUp: "How would you make one step commit even if the outer transaction rolls back?" } },
+  },
+};
+
+/* ---------- State ---------- */
+let job = null, days = [], today = { date: TODAY, questions: [], answers: {} };
+let db = null, userId = null, sample = null;
+let qi = 0, busy = false;
+const curJob = () => job || EXAMPLE_JOB;
+const curDay = () => (job ? today : EXAMPLE_DAY);
+const isExample = () => !job;
+const refs = {
+  job: () => db.doc(`data/users/${userId}/prep`),
+  day: (d) => db.doc(`data/users/${userId}/prep/days/${d}`),
+  days: () => db.collection(`data/users/${userId}/prep/days`),
+};
+function persistDay() { if (db && userId && job) refs.day(TODAY).set(JSON.parse(JSON.stringify(today))).catch(() => banner("Couldn't save your progress just now.")); }
+function banner(m) { const b = $("banner"); b.hidden = false; b.textContent = m; }
+function errCopy(e) {
+  return { not_granted: "Claude wasn't allowed for this page. Allow it from the page's permissions.", rate_limited: "You've hit a Claude usage limit. Try again in a while.",
+    refused: "Claude declined that request. Try rephrasing.", invalid_json: "The answer came back in an unexpected format. Please try again.",
+    prompt_too_large: "That's too long. Shorten the job description." }[e?.code] || "Something went wrong reaching Claude. Please try again.";
+}
+
+/* ---------- Scores ---------- */
+function allGraded() {
+  const ds = job ? [...days.filter((d) => d.date !== TODAY), today] : [EXAMPLE_DAY];
+  return ds.flatMap((d) => Object.entries(d.answers || {}).filter(([, a]) => a?.grade).map(([i, a]) => ({ skill: d.questions?.[i]?.skill, score: a.grade.score, date: d.date })));
+}
+function skillScores() {
+  const g = allGraded(), out = {};
+  for (const x of g) (out[x.skill] ||= []).push(x.score);
+  return out;
+}
+function streak() {
+  const answered = new Set((job ? [...days.filter((d) => d.date !== TODAY), today] : []).filter((d) => Object.values(d.answers || {}).some((a) => a?.grade)).map((d) => d.date));
+  let n = 0, cur = answered.has(TODAY) ? TODAY : addDays(TODAY, -1);
+  while (answered.has(cur)) { n++; cur = addDays(cur, -1); }
+  return n;
+}
+
+/* ---------- Claude calls ---------- */
+async function analyseJob() {
+  const jd = $("jd").value.trim(), exp = $("exp").value;
+  if (jd.length < 40) { setJobStatus("Paste a job description or pick a role first.", true); return; }
+  if (!sample) { setJobStatus("Claude isn't available in this view.", true); return; }
+  $("analyse").disabled = true; setJobStatus("Reading the job…");
+  try {
+    const r = await sample.json(`You are an expert technical recruiter in India. Analyse this job description for a candidate with ${exp} of experience.
+Reply with only a JSON object: {"title": short job title with domain, "skills": [5-7 objects {"name": short skill area to practise, "weight": 1-3 importance}] (always include one behavioural skill named "Behavioural (STAR)"), "rounds": [3-5 likely interview rounds at Indian product/service companies for this role], "focus": one sentence on what to prioritise}.
+
+Job description:
+"""
+${jd.slice(0, 12000)}
+"""`);
+    const skills = (Array.isArray(r?.skills) ? r.skills : []).slice(0, 7).map((s) => ({ name: str(s?.name, 60), weight: Math.min(3, Math.max(1, Number(s?.weight) || 2)) })).filter((s) => s.name);
+    if (!skills.length) throw { code: "invalid_json" };
+    job = { title: str(r.title, 100) || "Your target role", experience: exp, jd: jd.slice(0, 12000), skills,
+      rounds: (Array.isArray(r.rounds) ? r.rounds : []).slice(0, 5).map((x) => str(x, 120)).filter(Boolean), focus: str(r.focus, 300) };
+    if (db && userId) await refs.job().set(job).catch(() => banner("Couldn't save your job."));
+    today = { date: TODAY, questions: [], answers: {} }; qi = 0;
+    $("jobForm").hidden = true; setJobStatus("");
+    renderAll(); makeQuestions();
+  } catch (e) { setJobStatus(errCopy(e), true); }
+  finally { $("analyse").disabled = false; }
+}
+function setJobStatus(m, err) { const s = $("jobStatus"); s.textContent = m; s.className = "small" + (err ? " err" : " muted"); }
+
+async function makeQuestions() {
+  if (!sample || !job || busy) return;
+  busy = true; renderPractice();
+  const scores = skillScores();
+  const weakness = job.skills.map((s) => { const xs = scores[s.name] || []; return `${s.name} (importance ${s.weight}, ${xs.length ? "avg " + (xs.reduce((a, b) => a + b, 0) / xs.length).toFixed(1) + "/10" : "not practised"})`; }).join("; ");
+  const asked = days.flatMap((d) => (d.questions || []).map((q) => q.q)).slice(-40);
+  try {
+    const r = await sample.json(`You are a senior interviewer preparing a candidate (${job.experience}) for: ${job.title}.
+Skill areas with the candidate's current scores: ${weakness}.
+Write 5 interview questions for today. Favour weak or unpractised high-importance skills, include exactly one behavioural question, and at most one system design question. Make them realistic for Indian tech interviews and specific (no generic "tell me about yourself"). Do not repeat: ${asked.join(" | ") || "none"}.
+Reply with only a JSON object: {"questions": [{"skill": exactly one of the skill names above, "type": "Technical" | "System design" | "Behavioural" | "Coding", "q": the question}]}`, { cache: { gcTime: 864e5 } });
+    const names = new Set(job.skills.map((s) => s.name));
+    const qs = (Array.isArray(r?.questions) ? r.questions : []).slice(0, 5).map((q) => ({ skill: names.has(q?.skill) ? q.skill : job.skills[0].name, type: str(q?.type, 30) || "Technical", q: str(q?.q, 600) })).filter((q) => q.q);
+    if (!qs.length) throw { code: "invalid_json" };
+    today = { date: TODAY, questions: qs, answers: {} }; qi = 0;
+    persistDay();
+  } catch (e) { banner(errCopy(e)); }
+  finally { busy = false; renderAll(); }
+}
+
+async function gradeAnswer(i, text) {
+  const q = curDay().questions[i];
+  busy = true; renderPractice();
+  try {
+    const r = await sample.json(`You are a fair but demanding interviewer for ${job.title} (${job.experience} experience level).
+Grade the candidate's answer. ${q.type === "Behavioural" ? "Judge it against the STAR method (situation, task, action, result) and ownership." : "Judge technical accuracy, depth for their level, and clarity."}
+Score 0-10 where 7 means it would pass a real interview at this level.
+
+Question (${q.skill}, ${q.type}): ${q.q}
+Candidate's answer:
+"""
+${text.slice(0, 6000)}
+"""
+
+Reply with only a JSON object: {"score": integer 0-10, "strengths": [1-3 short points], "gaps": [1-4 short, specific points of what was missing or wrong], "model": a strong answer in under 160 words, "followUp": one follow-up question an interviewer would ask next}`, { cache: false });
+    const score = Math.round(Math.min(10, Math.max(0, Number(r?.score))));
+    if (!Number.isFinite(score)) throw { code: "invalid_json" };
+    const list = (v) => (Array.isArray(v) ? v.slice(0, 4).map((x) => str(x, 240)).filter(Boolean) : []);
+    today.answers = { ...today.answers, [i]: { text: text.slice(0, 6000), grade: { score, strengths: list(r.strengths), gaps: list(r.gaps), model: str(r.model, 1600), followUp: str(r.followUp, 300) } } };
+    persistDay();
+  } catch (e) { banner(errCopy(e)); }
+  finally { busy = false; renderAll(); }
+}
+
+/* ---------- Rendering ---------- */
+function renderAll() { renderStats(); renderJob(); renderSkills(); renderPractice(); renderMock(); }
+function renderStats() {
+  const g = allGraded();
+  $("stStreak").textContent = String(streak());
+  $("stDone").textContent = String(g.length);
+  $("stAvg").textContent = g.length ? (g.reduce((a, x) => a + x.score, 0) / g.length).toFixed(1) : "–";
+}
+function renderJob() {
+  const j = curJob();
+  $("jobView").replaceChildren(
+    isExample() ? el("span", { class: "example" }, "Example") : null,
+    el("h3", {}, j.title), el("div", { class: "small muted" }, j.experience + " experience"),
+    j.rounds?.length ? el("div", {}, el("div", { class: "label", style: "margin:6px 0 6px" }, "Likely rounds"), el("ol", { class: "rounds" }, j.rounds.map((r) => el("li", {}, r)))) : null,
+    j.focus ? el("p", { class: "small", style: "margin:0" }, el("b", {}, "Focus: "), j.focus) : null);
+  $("rolePresets").replaceChildren(...Object.keys(PRESETS).map((k) => {
+    const c = el("button", { class: "chip", type: "button", "aria-pressed": String($("jd").value === PRESETS[k]) }, k);
+    c.onclick = () => { $("jd").value = PRESETS[k]; renderJob(); };
+    return c;
+  }));
+}
+function renderSkills() {
+  const sc = skillScores();
+  $("readyEx").replaceChildren(isExample() ? el("span", { class: "example" }, "Example") : "");
+  $("skills").replaceChildren(...curJob().skills.map((s) => {
+    const xs = sc[s.name] || [], avg = xs.length ? xs.reduce((a, b) => a + b, 0) / xs.length : null;
+    const pct = avg == null ? 0 : Math.round(avg * 10);
+    return el("div", { class: "skill" }, el("span", { class: "name" }, s.name, " ", el("span", { class: "muted small" }, "•".repeat(s.weight))),
+      el("span", { class: "pct" }, avg == null ? "new" : pct + "%"),
+      el("div", { class: "bar" }, el("i", { style: `width:${pct}%;background:var(--${avg == null ? "rule" : band(avg) === "good" ? "good" : band(avg) === "mid" ? "mid" : "bad"})` })));
+  }), el("p", { class: "small muted", style: "margin:0" }, "Dots show how much the job cares about each skill. Tomorrow's questions target your lowest bars."));
+}
+
+function renderPractice() {
+  const d = curDay(), box = $("practice");
+  $("qnav").replaceChildren(...d.questions.map((q, i) => {
+    const a = d.answers?.[i];
+    const b = el("button", { class: `qdot ${a?.grade ? "s-" + band(a.grade.score) : ""}`, type: "button", "aria-current": String(i === qi), "aria-label": `Question ${i + 1}` }, String(i + 1));
+    b.onclick = () => { qi = i; renderPractice(); };
+    return b;
+  }));
+  if (busy && !d.questions.length) { box.replaceChildren(el("p", { class: "muted" }, "Writing today's questions for your job…")); return; }
+  if (!d.questions.length) {
+    const b = el("button", { class: "btn", type: "button", disabled: !sample }, "Get today's 5 questions"); b.onclick = makeQuestions;
+    box.replaceChildren(el("p", { class: "muted", style: "margin:0" }, "Your questions for today aren't ready yet."), b); return;
+  }
+  const q = d.questions[qi], a = d.answers?.[qi];
+  const headRow = el("div", { class: "row" }, isExample() ? el("span", { class: "example" }, "Example") : null, el("span", { class: "tag" }, q.type), el("span", { class: "small muted" }, q.skill));
+  const nodes = [headRow, el("div", { class: "question" }, q.q)];
+  if (a?.grade) {
+    const g = a.grade, t = band(g.score);
+    nodes.push(el("details", {}, el("summary", {}, "Your answer"), el("p", { class: "model" }, a.text)),
+      el("div", { class: "grade" }, el("div", { class: `score s-${t}-t` }, String(g.score), el("small", {}, "/10")),
+        el("div", { class: "fb" },
+          g.strengths.length ? el("div", {}, el("b", { class: "s-good-t" }, "What worked"), el("ul", {}, g.strengths.map((x) => el("li", {}, x)))) : null,
+          g.gaps.length ? el("div", {}, el("b", { class: "s-bad-t" }, "What to add"), el("ul", {}, g.gaps.map((x) => el("li", {}, x)))) : null)),
+      el("details", { open: g.score < 7 }, el("summary", {}, "Model answer"), el("p", { class: "model" }, g.model)),
+      g.followUp ? el("p", { class: "small", style: "margin:0" }, el("b", {}, "Likely follow-up: "), g.followUp) : null);
+    const next = d.questions.findIndex((_, i) => !d.answers?.[i]?.grade);
+    if (next >= 0) { const n = el("button", { class: "btn ghost", type: "button" }, `Next question (${next + 1})`); n.onclick = () => { qi = next; renderPractice(); }; nodes.push(n); }
+    else nodes.push(el("p", { class: "small", style: "margin:0;font-weight:700" }, isExample() ? "Set your own target job to start practising." : "All 5 done for today. Come back tomorrow for new questions on your weakest skills."));
+  } else {
+    const ta = el("textarea", { id: "answer", placeholder: q.type === "Behavioural" ? "Answer using STAR: Situation, Task, Action, Result…" : "Type your answer as you'd say it in the interview…", "aria-label": "Your answer", style: "min-height:160px" });
+    const go = el("button", { class: "btn", type: "button", disabled: busy || isExample() || !sample }, busy ? "Grading…" : "Submit for feedback");
+    go.onclick = () => { const v = ta.value.trim(); if (v.length < 15) { ta.focus(); return; } gradeAnswer(qi, v); };
+    nodes.push(ta, el("div", { class: "row" }, go, isExample() ? el("span", { class: "small muted" }, "Set your target job to answer your own questions.") : el("span", { class: "small muted" }, "Tip: aim for 4–8 sentences, with a concrete example.")));
+  }
+  box.replaceChildren(...nodes);
+}
+
+/* ---------- Mock interview ---------- */
+let mock = { turns: [], verdict: "", running: false };
+const MOCK_QUESTIONS = 6;
+function mockRules() {
+  return `You are interviewing a candidate (${curJob().experience}) for: ${curJob().title}. Skills to cover: ${curJob().skills.map((s) => s.name).join(", ")}.
+Run a realistic interview: ask ONE question at a time, mixing technical, design and behavioural. When an answer is vague, ask one probing follow-up before moving on. Keep each message under 70 words, professional and friendly. Do not give feedback during the interview. After about ${MOCK_QUESTIONS} questions, say "That's all my questions." and stop.
+Start now with a one-line greeting and your first question.`;
+}
+async function mockSend(text) {
+  if (text) mock.turns.push({ role: "user", content: text });
+  mock.running = true; renderMock();
+  const bubble = $("mockLog")?.appendChild(el("div", { class: "msg ai" }, "…"));
+  try {
+    const input = [{ role: "user", content: mockRules() }, ...mock.turns];
+    const { text: reply } = await sample(input, { cache: false, onText: ({ text }) => { if (bubble) bubble.textContent = text; } });
+    mock.turns.push({ role: "assistant", content: reply });
+  } catch (e) { if (text) mock.turns.pop(); banner(errCopy(e)); }
+  finally { mock.running = false; renderMock(); }
+}
+async function mockFinish() {
+  mock.running = true; renderMock();
+  try {
+    const transcript = mock.turns.map((t) => `${t.role === "user" ? "Candidate" : "Interviewer"}: ${t.content}`).join("\n\n");
+    const { text } = await sample(`You were the interviewer for ${curJob().title} (${curJob().experience}). Here is the interview transcript.
+Give the candidate honest feedback in this format (plain text, no markdown headings):
+Verdict: Strong hire / Hire / Lean no / No hire, with one reason.
+Top 3 strengths.
+Top 3 things to improve, each with a concrete way to practise.
+One answer they should rehearse again.
+
+Transcript:
+${transcript.slice(0, 40000)}`, { cache: false });
+    mock.verdict = text;
+  } catch (e) { banner(errCopy(e)); }
+  finally { mock.running = false; renderMock(); }
+}
+function renderMock() {
+  const box = $("mock");
+  if (!sample) { box.replaceChildren(el("p", { class: "muted", style: "margin:0" }, "The mock interview needs Claude, which isn't available in this view.")); return; }
+  if (!mock.turns.length && !mock.running) {
+    const b = el("button", { class: "btn", type: "button" }, "Start mock interview"); b.onclick = () => mockSend("");
+    box.replaceChildren(el("p", { class: "muted", style: "margin:0" }, `A ${MOCK_QUESTIONS}-question interview for ${curJob().title}, with follow-ups when your answers are vague. You get a hire / no-hire verdict at the end.`), b);
+    return;
+  }
+  const log = el("div", { class: "chat", id: "mockLog", "aria-live": "polite" }, mock.turns.map((t) => el("div", { class: `msg ${t.role === "user" ? "me" : "ai"}` }, t.content)));
+  const asked = mock.turns.filter((t) => t.role === "user").length;
+  const nodes = [log];
+  if (mock.verdict) nodes.push(el("div", { class: "verdict" }, mock.verdict));
+  else {
+    const ta = el("textarea", { id: "mockAnswer", placeholder: "Your answer…", "aria-label": "Your answer", style: "min-height:90px" });
+    const send = el("button", { class: "btn", type: "button", disabled: mock.running }, mock.running ? "Interviewer is typing…" : "Send");
+    send.onclick = () => { const v = ta.value.trim(); if (v) mockSend(v); };
+    const end = el("button", { class: "btn ghost", type: "button", disabled: mock.running || asked < 2 }, "End and get verdict");
+    end.onclick = mockFinish;
+    nodes.push(ta, el("div", { class: "row" }, send, end, el("span", { class: "small muted" }, `${asked} answered`)));
+  }
+  const reset = el("button", { class: "btn ghost", type: "button", disabled: mock.running }, "New mock interview");
+  reset.onclick = () => { mock = { turns: [], verdict: "", running: false }; renderMock(); };
+  if (mock.verdict) nodes.push(reset);
+  box.replaceChildren(...nodes);
+  log.scrollTop = log.scrollHeight;
+}
+
+/* ---------- Wiring + boot ---------- */
+$("editJob").onclick = () => { const f = $("jobForm"); f.hidden = !f.hidden; f.style.display = f.hidden ? "none" : "grid"; if (!f.hidden && job?.jd) $("jd").value = job.jd; renderJob(); };
+$("jd").oninput = () => renderJob();
+$("analyse").onclick = analyseJob;
+$("jobForm").style.display = "none";
+renderAll();
+
+(async () => {
+  const use = (n) => window.claude?.use?.(n) ?? Promise.resolve(null);
+  const [dbNs, user, smp] = await Promise.all([use("db"), use("user"), use("sample")]);
+  sample = smp;
+  userId = user ? await user.id() : null;
+  if (dbNs && userId) {
+    db = dbNs;
+    try {
+      const [j, past] = await Promise.all([refs.job().get(), refs.days().orderBy("date", "desc").limit(90).get()]);
+      if (j.exists) job = j.data();
+      days = past.docs.map((d) => d.data());
+      const t = days.find((d) => d.date === TODAY);
+      if (t) today = { ...today, ...t };
+    } catch { banner("Couldn't load your saved progress."); }
+  } else if (sample) banner("Sign in to Claude to keep your progress. For now, it lasts until you close this page.");
+  if (!sample) banner("Claude isn't available in this view, so you're seeing an example.");
+  if (!job) { const f = $("jobForm"); f.hidden = false; f.style.display = "grid"; }
+  if (job) { const first = today.questions.findIndex((_, i) => !today.answers?.[i]?.grade); qi = first >= 0 ? first : 0; }
+  renderAll();
+  if (job && !today.questions.length && sample) makeQuestions();
+})();
+</script>

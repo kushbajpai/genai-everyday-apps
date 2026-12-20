@@ -1,0 +1,479 @@
+<title>SpendWise</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Familjen+Grotesk:wght@500;700&family=Figtree:wght@400;500;600&family=JetBrains+Mono:wght@400;500&display=swap">
+<style>
+/* Layout: a ledger workbench — import strip on top, month at a glance in a 3-column band, the ledger table below. */
+:root {
+  --ground: #f3f5f2;     /* faint green-grey, like ledger paper */
+  --card: #ffffff;
+  --ink: #17201b;
+  --muted: #5f6b63;
+  --rule: #dbe2dc;
+  --accent: #0f6e5a;     /* banknote green */
+  --accent-ink: #ffffff;
+  --bar: #2f9e83;
+  --bar-prev: #b9d8cf;
+  --up: #b4322a;         /* spending rose */
+  --down: #1d7a4f;
+  --warn: #9a5b00;
+  --tint: #e5efe9;
+  --display: "Familjen Grotesk", "Segoe UI", system-ui, sans-serif;
+  --body: "Figtree", system-ui, -apple-system, "Segoe UI", sans-serif;
+  --mono: "JetBrains Mono", ui-monospace, Menlo, monospace;
+}
+@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) {
+  --ground: #0f1412; --card: #171e1b; --ink: #e6ede8; --muted: #9aa8a0; --rule: #28322d;
+  --accent: #4fd1ae; --accent-ink: #082018; --bar: #3fbf9d; --bar-prev: #2c4a41; --up: #f08a80; --down: #6fd9a3;
+  --warn: #f1b85a; --tint: #1c2a24; color-scheme: dark; } }
+:root[data-theme="dark"] {
+  --ground: #0f1412; --card: #171e1b; --ink: #e6ede8; --muted: #9aa8a0; --rule: #28322d;
+  --accent: #4fd1ae; --accent-ink: #082018; --bar: #3fbf9d; --bar-prev: #2c4a41; --up: #f08a80; --down: #6fd9a3;
+  --warn: #f1b85a; --tint: #1c2a24; color-scheme: dark; }
+
+* { box-sizing: border-box; }
+body { background: var(--ground); color: var(--ink); font: 15px/1.5 var(--body); }
+.wrap { max-width: 1160px; margin: 0 auto; padding: 26px 16px 56px; display: grid; gap: 18px; }
+header { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: end; gap: 12px; }
+h1 { font: 700 30px/1.05 var(--display); margin: 0; letter-spacing: -0.015em; }
+header p { margin: 4px 0 0; color: var(--muted); max-width: 62ch; }
+.card { background: var(--card); border: 1px solid var(--rule); border-radius: 12px; padding: 18px; min-width: 0; }
+.label { font: 600 11.5px/1 var(--body); letter-spacing: .08em; text-transform: uppercase; color: var(--muted); margin: 0 0 12px; }
+.import { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 14px; align-items: stretch; }
+@media (max-width: 720px) { .import { grid-template-columns: minmax(0, 1fr); } }
+textarea { width: 100%; min-height: 96px; resize: vertical; border: 1px solid var(--rule); border-radius: 8px; padding: 10px 12px;
+  background: var(--ground); color: var(--ink); font: 13px/1.55 var(--mono); }
+textarea:focus, select:focus, input:focus, button:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+.actions { display: flex; flex-direction: column; gap: 8px; min-width: 190px; }
+@media (max-width: 720px) { .actions { flex-direction: row; flex-wrap: wrap; } }
+.btn { appearance: none; border: 0; border-radius: 8px; padding: 9px 14px; font: 600 14px var(--body);
+  background: var(--accent); color: var(--accent-ink); cursor: pointer; text-align: center; }
+.btn.ghost { background: transparent; border: 1px solid var(--rule); color: var(--ink); }
+.btn[disabled] { opacity: .5; cursor: default; }
+.status { font-size: 13.5px; color: var(--muted); margin: 8px 0 0; }
+.status.err { color: var(--up); }
+.band { display: grid; grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr) minmax(0, 1fr); gap: 18px; align-items: start; }
+@media (max-width: 960px) { .band { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); } .band > :first-child { grid-column: 1 / -1; } }
+@media (max-width: 620px) { .band { grid-template-columns: minmax(0, 1fr); } }
+.figure { font: 700 34px/1.05 var(--display); font-variant-numeric: tabular-nums; }
+.sub { color: var(--muted); font-size: 13.5px; margin-top: 4px; }
+.delta { font-weight: 600; } .delta.up { color: var(--up); } .delta.down { color: var(--down); }
+.cats { margin-top: 16px; display: grid; gap: 9px; }
+.cat { display: grid; grid-template-columns: 112px minmax(0, 1fr) 88px; gap: 10px; align-items: center; font-size: 13.5px; }
+.track { position: relative; height: 12px; }
+.track i { position: absolute; left: 0; top: 0; height: 12px; border-radius: 3px; background: var(--bar); }
+.track s { position: absolute; left: 0; top: 4px; height: 4px; border-radius: 2px; background: var(--bar-prev); text-decoration: none; }
+.track i { z-index: 1; opacity: .95; }
+.num { font: 500 13px var(--mono); font-variant-numeric: tabular-nums; text-align: right; white-space: nowrap; }
+.legend { display: flex; gap: 14px; font-size: 12px; color: var(--muted); margin-top: 10px; }
+.legend span::before { content: ""; display: inline-block; width: 10px; height: 10px; border-radius: 2px; margin-right: 5px; vertical-align: -1px; background: var(--bar); }
+.legend span.prev::before { height: 4px; vertical-align: 2px; background: var(--bar-prev); }
+.sub-list { display: grid; gap: 10px; margin-top: 12px; }
+.sub-item { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 2px 10px; padding-bottom: 10px; border-bottom: 1px dotted var(--rule); }
+.sub-item:last-child { border-bottom: 0; padding-bottom: 0; }
+.sub-item strong { font-weight: 600; overflow-wrap: anywhere; }
+.pill { font: 600 11px/1 var(--body); padding: 4px 7px; border-radius: 999px; border: 1px solid currentColor; color: var(--warn); margin-left: 6px; white-space: nowrap; }
+.tips { display: grid; gap: 12px; margin-top: 10px; }
+.tip strong { display: block; }
+.save { font: 500 12.5px var(--mono); color: var(--down); }
+.tablewrap { overflow-x: auto; }
+table { width: 100%; border-collapse: collapse; min-width: 560px; }
+th, td { text-align: left; padding: 8px 6px; border-bottom: 1px solid var(--rule); font-size: 14px; }
+th { font: 600 11.5px var(--body); letter-spacing: .06em; text-transform: uppercase; color: var(--muted); }
+td.amt { font: 500 13.5px var(--mono); text-align: right; font-variant-numeric: tabular-nums; white-space: nowrap; }
+td.amt.credit { color: var(--down); }
+td.date { font: 400 13px var(--mono); color: var(--muted); white-space: nowrap; }
+select, input[type=month] { background: var(--ground); color: var(--ink); border: 1px solid var(--rule); border-radius: 6px; padding: 5px 7px; font: 13.5px var(--body); }
+.x { border: 0; background: transparent; color: var(--muted); cursor: pointer; font-size: 16px; padding: 2px 6px; border-radius: 4px; }
+.x:hover { color: var(--up); }
+.example { display: inline-block; font: 600 11px/1 var(--body); letter-spacing: .08em; text-transform: uppercase; color: var(--warn);
+  border: 1px solid currentColor; border-radius: 4px; padding: 4px 6px; }
+.banner { display: flex; flex-wrap: wrap; gap: 8px 12px; align-items: center; background: var(--tint); border-radius: 10px; padding: 10px 14px; font-size: 14px; }
+.empty { color: var(--muted); font-size: 14px; }
+.toolbar { display: flex; justify-content: space-between; align-items: center; gap: 10px; flex-wrap: wrap; margin-bottom: 8px; }
+.foot { font-size: 12.5px; color: var(--muted); max-width: 75ch; }
+</style>
+
+<div class="wrap">
+  <header>
+    <div>
+      <h1>SpendWise</h1>
+      <p>Paste bank SMS, UPI and card alerts or e-mails, or add a bill photo. See where your rupees go and which subscriptions you're still paying for.</p>
+    </div>
+    <label>Month <input type="month" id="month"></label>
+  </header>
+
+  <div class="banner" id="banner" hidden></div>
+
+  <section class="card import" aria-labelledby="imp-h">
+    <div>
+      <p class="label" id="imp-h">Import</p>
+      <textarea id="text" aria-label="Messages to import" placeholder="Paste one or many messages, for example:
+Rs.649.00 debited from A/c XX1234 on 03-Oct-26 for NETFLIX. Avl bal Rs.12,040
+INR 249 spent on HDFC Card at SWIGGY on 2026-10-05
+Your OTP is 482913 (ignored)"></textarea>
+      <p class="status" id="status" role="status"></p>
+    </div>
+    <div class="actions">
+      <button class="btn" id="importText">Import messages</button>
+      <label class="btn ghost" id="receiptBtn" for="receipt">Add receipt photo
+        <input id="receipt" type="file" accept="image/jpeg,image/png,image/webp,image/gif" hidden></label>
+      <button class="btn ghost" id="fill">Paste sample SMS</button>
+    </div>
+  </section>
+
+  <div class="band">
+    <section class="card" aria-labelledby="sum-h">
+      <p class="label" id="sum-h">This month</p>
+      <div id="summary"></div>
+    </section>
+    <section class="card" aria-labelledby="subs-h">
+      <p class="label" id="subs-h">Recurring charges</p>
+      <div id="subs"></div>
+    </section>
+    <section class="card" aria-labelledby="coach-h">
+      <p class="label" id="coach-h">AI coach</p>
+      <div id="coach"><p class="empty">Get tips grounded in this month's numbers. Only totals are sent to Claude, never individual transactions.</p></div>
+      <button class="btn" id="coachBtn" style="margin-top:12px">Get tips</button>
+    </section>
+  </div>
+
+  <section class="card" aria-labelledby="tx-h">
+    <div class="toolbar"><p class="label" id="tx-h" style="margin:0">Transactions</p><span class="sub" id="txCount"></span></div>
+    <div class="tablewrap"><table>
+      <thead><tr><th>Date</th><th>Merchant</th><th>Category</th><th style="text-align:right">Amount</th><th><span class="sr" style="position:absolute;left:-9999px">Delete</span></th></tr></thead>
+      <tbody id="txs"></tbody>
+    </table></div>
+  </section>
+
+  <p class="foot">Your ledger is saved privately to your account on this page; nobody else who opens it can see it. Messages and receipts you import are sent to Claude on your own account to read them.</p>
+</div>
+
+<script>
+const $ = (id) => document.getElementById(id);
+function el(tag, attrs = {}, ...kids) {
+  const n = document.createElement(tag);
+  for (const [k, v] of Object.entries(attrs)) {
+    if (k === "class") n.className = v; else if (k === "style") n.setAttribute("style", v); else n[k] = v;
+  }
+  for (const k of kids.flat()) if (k != null && k !== false) n.append(k);
+  return n;
+}
+const CATS = ["GROCERIES","DINING","TRANSPORT","FUEL","SHOPPING","UTILITIES","RENT","EMI","SUBSCRIPTIONS","ENTERTAINMENT",
+  "HEALTH","EDUCATION","TRAVEL","INSURANCE","INVESTMENTS","TRANSFERS","INCOME","FEES","OTHER"];
+const pretty = (c) => (c === "EMI" ? "EMI" : c.charAt(0) + c.slice(1).toLowerCase());
+const INR = new Intl.NumberFormat("en-IN", { style: "currency", currency: "INR", maximumFractionDigits: 2 });
+const money = (v) => INR.format(Number(v));
+const DAY = 864e5;
+const todayISO = () => { const d = new Date(); return new Date(d.getTime() - d.getTimezoneOffset() * 6e4).toISOString().slice(0, 10); };
+const addDays = (iso, n) => new Date(Date.parse(iso + "T00:00:00Z") + n * DAY).toISOString().slice(0, 10);
+const daysBetween = (a, b) => Math.round((Date.parse(b + "T00:00:00Z") - Date.parse(a + "T00:00:00Z")) / DAY);
+const monthOf = (iso) => iso.slice(0, 7);
+const prevMonth = (ym) => { const [y, m] = ym.split("-").map(Number); return m === 1 ? `${y - 1}-12` : `${y}-${String(m - 1).padStart(2, "0")}`; };
+
+/* ---------- Merchant normaliser (ported from the Java app) ---------- */
+const NOISE = new Set(["INC","LLC","LTD","PVT","PRIVATE","LIMITED","CORP","CO","THE","PAYMENT","BILL"]);
+function merchantKey(m) {
+  if (!m || !m.trim()) return "UNKNOWN";
+  let s = m.toUpperCase().trim()
+    .replace(/^(POS|UPI|ACH|NEFT|IMPS|SQ|TST|PAYPAL|GOOGLE|APPLE\.COM\/BILL)\s*[*:/-]?\s*/, "")
+    .replace(/[*#].*$/, "").replace(/\.(COM|NET|IN|CO|IO|ORG)\b/g, " ").replace(/[^A-Z& ]+/g, " ");
+  const words = s.trim().split(/\s+/).filter((w) => w && !NOISE.has(w));
+  return words.length ? words.join(" ") : "UNKNOWN";
+}
+
+/* ---------- Validation of model output ---------- */
+async function fingerprint(t) {
+  const buf = await crypto.subtle.digest("SHA-256", new TextEncoder().encode([t.date, t.merchantKey, t.amount.toFixed(2), t.currency, t.type].join("|")));
+  return [...new Uint8Array(buf)].slice(0, 16).map((b) => b.toString(16).padStart(2, "0")).join("");
+}
+function toTx(e, today) {
+  const merchant = String(e?.merchant ?? "").trim().slice(0, 200);
+  if (!merchant) throw "Missing merchant";
+  const date = String(e?.date ?? "");
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(date) || isNaN(Date.parse(date))) throw `Invalid date "${date}" for ${merchant}`;
+  if (date > addDays(today, 1) || date < addDays(today, -5 * 366)) throw `Implausible date ${date} for ${merchant}`;
+  // Tolerate "Rs.1,25,000.50" / "₹1,250" style strings as well as plain numbers.
+  const rawAmount = typeof e?.amount === "string" ? e.amount.replace(/rs\.?|inr|₹|,|\s/gi, "") : e?.amount;
+  const amount = Math.round(Math.abs(Number(rawAmount)) * 100) / 100;
+  if (!Number.isFinite(amount) || amount <= 0 || amount > 1e8) throw `Implausible amount for ${merchant}`;
+  const currency = "INR";
+  const type = e?.type === "CREDIT" ? "CREDIT" : "DEBIT";
+  let category = CATS.includes(e?.category) ? e.category : "OTHER";
+  if (type === "CREDIT" && category === "OTHER") category = "INCOME";
+  return { date, merchant, merchantKey: merchantKey(merchant), amount, currency, category, type };
+}
+
+/* ---------- Analytics (ported) ---------- */
+function summarize(ym, all) {
+  const cur = all.filter((t) => monthOf(t.date) === ym), prev = all.filter((t) => monthOf(t.date) === prevMonth(ym));
+  const pool = cur.length ? cur : prev;
+  const counts = {}; for (const t of pool) counts[t.currency] = (counts[t.currency] || 0) + 1;
+  const currency = "INR";
+  const debit = (xs) => xs.filter((t) => t.currency === currency && t.type === "DEBIT");
+  const sum = (xs) => xs.reduce((a, t) => a + t.amount, 0);
+  const spend = debit(cur), prevSpend = debit(prev);
+  const spent = sum(spend), prevSpent = sum(prevSpend);
+  const income = sum(cur.filter((t) => t.currency === currency && t.type === "CREDIT"));
+  const byCat = (xs) => xs.reduce((m, t) => (m[t.category] = (m[t.category] || 0) + t.amount, m), {});
+  const c = byCat(spend), p = byCat(prevSpend);
+  const categories = Object.entries(c).map(([category, amount]) => ({ category, amount: +amount.toFixed(2),
+    sharePercent: spent ? +(amount * 100 / spent).toFixed(1) : 0, previousAmount: +(p[category] || 0).toFixed(2) }))
+    .sort((a, b) => b.amount - a.amount);
+  const merchants = Object.values(spend.reduce((m, t) => { (m[t.merchantKey] ||= { merchant: t.merchantKey, amount: 0, count: 0 }); m[t.merchantKey].amount += t.amount; m[t.merchantKey].count++; return m; }, {}))
+    .sort((a, b) => b.amount - a.amount).slice(0, 5).map((m) => ({ ...m, amount: +m.amount.toFixed(2) }));
+  return { month: ym, currency, totalSpent: +spent.toFixed(2), totalIncome: +income.toFixed(2), previousMonthSpent: +prevSpent.toFixed(2),
+    spendChangePercent: prevSpent ? +((spent - prevSpent) * 100 / prevSpent).toFixed(1) : null,
+    transactionCount: cur.length, categories, topMerchants: merchants };
+}
+
+const FREQ = [
+  { name: "Weekly", min: 5, max: 9, minOcc: 3, perMonth: 52 / 12 },
+  { name: "Monthly", min: 26, max: 35, minOcc: 3, perMonth: 1 },
+  { name: "Yearly", min: 350, max: 380, minOcc: 2, perMonth: 1 / 12 },
+];
+function detectSubscriptions(all, today) {
+  const groups = {};
+  for (const t of all) if (t.type === "DEBIT" && t.date >= addDays(today, -400)) (groups[t.merchantKey + "|" + t.currency] ||= []).push(t);
+  const out = [];
+  for (const g of Object.values(groups)) {
+    if (g.length < 2) continue;
+    g.sort((a, b) => a.date.localeCompare(b.date));
+    const gaps = g.slice(1).map((t, i) => daysBetween(g[i].date, t.date));
+    const median = [...gaps].sort((a, b) => a - b)[Math.floor(gaps.length / 2)];
+    const f = FREQ.find((f) => median >= f.min && median <= f.max);
+    if (!f || g.length < f.minOcc) continue;
+    if (gaps.filter((d) => d >= f.min && d <= f.max).length / gaps.length < 0.75) continue;
+    const amts = g.map((t) => t.amount).sort((a, b) => a - b), mid = amts[Math.floor(amts.length / 2)];
+    if (!mid || amts.some((a) => Math.abs(a - mid) / mid > 0.25)) continue;
+    const last = g[g.length - 1], next = addDays(last.date, median);
+    if (today > addDays(next, Math.round((f.min + f.max) / 2))) continue;  // long overdue: likely cancelled
+    out.push({ merchant: last.merchantKey, frequency: f.name, currentAmount: last.amount, currency: last.currency, occurrences: g.length,
+      lastCharged: last.date, nextExpected: next, monthlyCost: +(last.amount * f.perMonth).toFixed(2),
+      priceIncreased: last.amount > g[g.length - 2].amount });
+  }
+  return out.sort((a, b) => b.monthlyCost - a.monthlyCost);
+}
+
+/* ---------- Example ledger (shown only while the real ledger is empty) ---------- */
+function exampleLedger() {
+  const t = todayISO(), m = (d) => addDays(t, -d), rows = [];
+  const push = (date, merchant, amount, category, type = "DEBIT") => rows.push({ id: "ex" + rows.length, date, merchant, merchantKey: merchantKey(merchant), amount, currency: "INR", category, type });
+  for (const [i, d] of [[0, 9], [1, 39], [2, 69], [3, 99]]) push(m(d), "NETFLIX.COM*" + (8270 + i), i === 0 ? 549 : 499, "SUBSCRIPTIONS");
+  for (const d of [4, 34, 64]) push(m(d), "Spotify India", 119, "SUBSCRIPTIONS");
+  for (const d of [6, 36, 66]) push(m(d), "Jio Fiber", 999, "UTILITIES");
+  for (const d of [5, 35, 65]) push(m(d), "HDFC Bank Car Loan EMI", 12450, "EMI");
+  push(m(1), "BigBasket", 2140.5, "GROCERIES"); push(m(8), "Blinkit", 684, "GROCERIES"); push(m(15), "BigBasket", 1876, "GROCERIES");
+  push(m(38), "BigBasket", 2310, "GROCERIES"); push(m(45), "DMart", 1595, "GROCERIES");
+  push(m(2), "UPI/Swiggy", 412, "DINING"); push(m(3), "Zomato", 586, "DINING"); push(m(11), "UPI/Swiggy", 349, "DINING");
+  push(m(13), "Chaayos", 260, "DINING"); push(m(17), "Zomato", 728, "DINING"); push(m(41), "UPI/Swiggy", 395, "DINING");
+  push(m(7), "Ola Cabs", 318, "TRANSPORT"); push(m(14), "Uber India", 452, "TRANSPORT"); push(m(20), "Indian Oil Petrol Pump", 2500, "FUEL");
+  push(m(50), "Indian Oil Petrol Pump", 2200, "FUEL");
+  push(m(10), "Electricity Bill Payment", 1927.4, "UTILITIES"); push(m(40), "Electricity Bill Payment", 1412, "UTILITIES");
+  push(m(1), "Rent to Ramesh Kumar", 22000, "RENT"); push(m(31), "Rent to Ramesh Kumar", 22000, "RENT");
+  push(m(12), "Groww SIP", 5000, "INVESTMENTS"); push(m(42), "Groww SIP", 5000, "INVESTMENTS");
+  push(m(9), "Myntra", 1899, "SHOPPING");
+  push(m(1), "ACME Technologies Salary", 85000, "INCOME", "CREDIT"); push(m(31), "ACME Technologies Salary", 85000, "INCOME", "CREDIT");
+  return rows;
+}
+const SAMPLE_SMS = () => {
+  const t = todayISO(), d = (n) => addDays(t, -n);
+  const dm = (iso) => iso.slice(8, 10) + "-" + iso.slice(5, 7) + "-" + iso.slice(2, 4);   // Indian SMS style DD-MM-YY
+  return `Rs.649.00 debited from A/c XX1234 on ${dm(d(2))} for NETFLIX. Avl bal Rs.12,040.55
+INR 249.00 spent on Bank Card XX9876 at SWIGGY on ${dm(d(3))}.
+Your OTP for login is 482913. Do not share it with anyone.
+Rs.1,250 debited via UPI to ELECTRICITY BILL PAYMENT on ${dm(d(5))}. Ref 4412098812.
+Salary of INR 85,000.00 credited to A/c XX1234 on ${dm(d(6))} by ACME TECHNOLOGIES.
+Sent Rs.500.00 from A/c XX1234 to RAVI SHARMA via UPI on ${dm(d(4))}.
+Get 50% off on your next order with code SAVE50!`;
+};
+
+/* ---------- State + storage ---------- */
+let ledger = [];          // real transactions (from db, or memory when db is unavailable)
+let showingExample = true;
+let db = null, col = null, sample = null;
+const rows = () => (showingExample ? exampleLedger() : ledger);
+
+async function connect() {
+  const [dbNs, user, s] = await Promise.all([window.claude?.use?.("db"), window.claude?.use?.("user"), window.claude?.use?.("sample")]);
+  sample = s ?? null;
+  if (!sample) { $("importText").disabled = true; $("coachBtn").disabled = true; $("receiptBtn").hidden = true;
+    banner("Claude isn't available in this view, so new messages can't be read. You're looking at example data."); }
+  else { const lim = await sample.limits().catch(() => null); if (!lim?.images) $("receiptBtn").hidden = true; }
+  const id = user ? await user.id() : null;
+  if (dbNs && id) {
+    db = dbNs; col = db.collection(`data/users/${id}/tx`);
+    col.onSnapshot((snap) => {
+      ledger = snap.docs.map((d) => ({ id: d.id, ...d.data() }));
+      showingExample = ledger.length === 0;
+      renderAll();
+    }, () => banner("Your saved ledger couldn't be loaded. New imports will last only until you close this page."));
+  } else if (sample) {
+    banner("Sign in to Claude to keep your ledger. For now, imports last only until you close this page.");
+  }
+  renderAll();
+}
+function banner(msg) { const b = $("banner"); b.hidden = false; b.replaceChildren(msg); }
+
+async function saveAll(txs) {
+  const known = new Set(ledger.map((t) => t.id));
+  const fresh = [];
+  for (const t of txs) { const id = await fingerprint(t); if (!known.has(id)) { known.add(id); fresh.push({ id, ...t }); } }
+  if (col) {
+    for (const t of fresh) { const { id, ...body } = t; await col.doc(id).set(body); }
+  } else {
+    ledger = [...ledger, ...fresh]; showingExample = false; renderAll();
+  }
+  return fresh.length;
+}
+
+/* ---------- Import ---------- */
+function extractPrompt(text) {
+  return `You extract financial transactions from Indian bank SMS alerts, UPI and card notifications, e-mails, statements and receipt photos.
+
+Rules:
+- Only real money movements. Skip OTPs, balance-only alerts, promotions, and failed or declined payments.
+- One entry per transaction. A receipt is one transaction for its grand total.
+- Never invent values. If the year is missing, assume the most recent date that is not in the future.
+- Merchant: the business or person paid (or paying), not the bank.
+- All amounts are in Indian rupees: "Rs.", "Rs", "INR" and "₹" all mean rupees. Report the plain number (Rs.1,25,000.50 is 125000.5) with currency "INR".
+- Indian messages write dates day first: 03-10-26, 03/10/2026 and 03-Oct-26 all mean 3 October 2026.
+- "debited", "spent", "paid", "sent" are DEBIT; "credited", "received", "refund" are CREDIT.
+- For UPI payments the merchant is the payee named after "to" or "at" (e.g. "UPI/Swiggy" is Swiggy), not the VPA handle.
+- Category SUBSCRIPTIONS is for recurring digital services (OTT streaming, cloud, apps); UTILITIES for mobile recharge, broadband, electricity, gas and water; EMI for loan or card EMIs; INVESTMENTS for SIPs, mutual funds and stocks; TRANSFERS for money sent to people.
+- Today's date is ${todayISO()}.
+
+Reply with only a JSON object: {"transactions": [{"date": "YYYY-MM-DD", "merchant": string, "amount": positive number, "currency": "INR", "category": one of ${CATS.join("|")}, "type": "DEBIT" | "CREDIT"}]}. Use {"transactions": []} if there are none.
+${text ? `\nMessages:\n"""\n${text.slice(0, 20000)}\n"""` : "\nThe receipt is in the attached image."}`;
+}
+async function runImport(text, image) {
+  if (!sample) return;
+  setStatus("Reading… this can take up to a minute.");
+  $("importText").disabled = true;
+  try {
+    const raw = await sample.json(extractPrompt(text), image ? { images: image } : {});
+    const list = Array.isArray(raw?.transactions) ? raw.transactions : [];
+    const today = todayISO(), good = [], rejected = [];
+    for (const e of list) { try { good.push(toTx(e, today)); } catch (msg) { rejected.push(String(msg)); } }
+    const added = await saveAll(good);
+    const parts = [`Imported ${added}`];
+    if (good.length - added) parts.push(`${good.length - added} already in your ledger`);
+    if (rejected.length) parts.push(`${rejected.length} skipped (${rejected[0]})`);
+    if (!list.length) parts.splice(0, 1, "No transactions found in that text");
+    setStatus(parts.join(" · "));
+    if (added) { $("text").value = ""; const latest = good.map((t) => t.date).sort().pop(); if (latest) $("month").value = monthOf(latest); renderAll(); }
+  } catch (e) {
+    setStatus(errorCopy(e), true);
+  } finally { $("importText").disabled = !sample; }
+}
+function errorCopy(e) {
+  switch (e?.code) {
+    case "not_granted": return "Claude wasn't allowed for this page. Allow it from the page's permissions to import.";
+    case "rate_limited": return "You've reached a usage limit for now. Try again in a little while.";
+    case "refused": return "Claude declined to read this. Remove unrelated content and try again.";
+    case "image_rejected": return "That image couldn't be read. Try a clearer JPEG or PNG.";
+    case "prompt_too_large": return "That's too much at once. Import fewer messages at a time.";
+    case "invalid_json": return "The answer came back in an unexpected format. Please try again.";
+    default: return e?.code ? "Something went wrong reaching Claude. Please try again." : "Couldn't save to your ledger. Please try again.";
+  }
+}
+function setStatus(m, err = false) { const s = $("status"); s.textContent = m; s.className = "status" + (err ? " err" : ""); }
+
+/* ---------- Rendering ---------- */
+function renderAll() {
+  const all = rows(), ym = $("month").value;
+  const ex = showingExample ? el("span", { class: "example", style: "margin-left:8px" }, "Example") : null;
+  $("sum-h").replaceChildren("This month", ex);
+  $("subs-h").replaceChildren("Recurring charges", ex?.cloneNode(true));
+  $("tx-h").replaceChildren("Transactions", ex?.cloneNode(true));
+  renderSummary(summarize(ym, all));
+  renderSubs(detectSubscriptions(all, todayISO()));
+  renderTxs(all.filter((t) => monthOf(t.date) === ym).sort((a, b) => b.date.localeCompare(a.date)));
+}
+
+function renderSummary(s) {
+  const box = $("summary");
+  if (!s.transactionCount) { box.replaceChildren(el("p", { class: "empty" }, "Nothing in this month yet. Import some messages or pick another month.")); return; }
+  const delta = s.spendChangePercent == null ? null :
+    el("span", { class: `delta ${s.spendChangePercent > 0 ? "up" : "down"}` }, `${s.spendChangePercent > 0 ? "▲" : "▼"} ${Math.abs(s.spendChangePercent)}%`);
+  const max = Math.max(1, ...s.categories.map((c) => Math.max(c.amount, c.previousAmount)));
+  box.replaceChildren(
+    el("div", { class: "figure" }, money(s.totalSpent, s.currency)),
+    el("div", { class: "sub" }, "spent", delta ? " · " : "", delta, delta ? " vs last month" : "", s.totalIncome ? ` · ${money(s.totalIncome, s.currency)} in` : ""),
+    el("div", { class: "cats" }, s.categories.slice(0, 7).map((c) =>
+      el("div", { class: "cat" }, el("span", {}, pretty(c.category)),
+        el("div", { class: "track", title: `Last month: ${money(c.previousAmount, s.currency)}` },
+          el("s", { style: `width:${(c.previousAmount / max) * 100}%` }), el("i", { style: `width:${(c.amount / max) * 100}%` })),
+        el("span", { class: "num" }, money(c.amount, s.currency))))),
+    el("div", { class: "legend" }, el("span", {}, "This month"), el("span", { class: "prev" }, "Last month")));
+}
+
+function renderSubs(subs) {
+  const box = $("subs");
+  if (!subs.length) { box.replaceChildren(el("p", { class: "empty" }, "None found yet. Recurring charges show up after about three regular payments.")); return; }
+  const cur = subs[0].currency, total = subs.filter((s) => s.currency === cur).reduce((a, s) => a + s.monthlyCost, 0);
+  box.replaceChildren(el("div", { class: "figure" }, money(total, cur)), el("div", { class: "sub" }, "a month in recurring charges"),
+    el("div", { class: "sub-list" }, subs.map((s) => el("div", { class: "sub-item" },
+      el("strong", {}, s.merchant, s.priceIncreased ? el("span", { class: "pill" }, "price went up") : null),
+      el("span", { class: "num" }, money(s.currentAmount, s.currency)),
+      el("span", { class: "sub" }, `${s.frequency} · next around ${s.nextExpected}`),
+      el("span", { class: "sub", style: "text-align:right" }, `${s.occurrences}×`)))));
+}
+
+function renderTxs(txs) {
+  $("txCount").textContent = txs.length ? `${txs.length} in ${$("month").value}` : "";
+  if (!txs.length) { $("txs").replaceChildren(el("tr", {}, el("td", { colSpan: 5, class: "empty" }, "No transactions this month."))); return; }
+  $("txs").replaceChildren(...txs.map((t) => {
+    const sel = el("select", { ariaLabel: `Category for ${t.merchant}`, disabled: showingExample },
+      CATS.map((c) => el("option", { value: c, selected: c === t.category }, pretty(c))));
+    sel.onchange = () => updateTx(t, { category: sel.value });
+    const del = el("button", { class: "x", title: "Delete", ariaLabel: `Delete ${t.merchant}`, disabled: showingExample }, "×");
+    del.onclick = () => deleteTx(t);
+    return el("tr", {}, el("td", { class: "date" }, t.date), el("td", {}, t.merchant), el("td", {}, sel),
+      el("td", { class: `amt ${t.type === "CREDIT" ? "credit" : ""}` }, (t.type === "CREDIT" ? "+" : "−") + money(t.amount, t.currency)), el("td", {}, del));
+  }));
+}
+async function updateTx(t, patch) {
+  if (col) { const { id, ...body } = t; await col.doc(id).set({ ...body, ...patch }).catch(() => setStatus("Couldn't save that change.", true)); }
+  else { Object.assign(ledger.find((x) => x.id === t.id), patch); renderAll(); }
+}
+async function deleteTx(t) {
+  if (col) await col.doc(t.id).delete().catch(() => setStatus("Couldn't delete that transaction.", true));
+  else { ledger = ledger.filter((x) => x.id !== t.id); showingExample = ledger.length === 0; renderAll(); }
+}
+
+/* ---------- AI coach ---------- */
+async function coach() {
+  const box = $("coach"), ym = $("month").value, s = summarize(ym, rows());
+  if (!s.transactionCount) { box.replaceChildren(el("p", { class: "empty" }, "Import some transactions for this month first.")); return; }
+  $("coachBtn").disabled = true;
+  box.replaceChildren(el("p", { class: "empty" }, "Thinking…"));
+  const subs = detectSubscriptions(rows(), todayISO());
+  const prompt = `You are a practical, non-judgemental personal finance coach for everyday people. Here are one month's spending aggregates and the detected recurring subscriptions. Give 2-4 concrete tips tied to the actual numbers (e.g. "Dining was 32% of spending, up from 21%"). Prefer easy wins: unused or duplicate subscriptions, price increases, categories that jumped versus last month. Do not recommend specific financial products or investments.
+
+Reply with only a JSON object: {"headline": one friendly sentence, "tips": [{"title": string, "detail": at most two sentences, "estimatedMonthlySaving": number in rupees, 0 if unknown}]}
+The user lives in India: write amounts as ₹ with Indian digit grouping (₹1,25,000).
+
+Data:
+${JSON.stringify({ month: s, subscriptions: subs })}`;
+  try {
+    const r = await sample.json(prompt);
+    const tips = (Array.isArray(r?.tips) ? r.tips : []).slice(0, 4);
+    box.replaceChildren(el("p", { style: "margin:0;font-weight:600" }, String(r?.headline || "Here's what stands out.")),
+      el("div", { class: "tips" }, tips.map((t) => el("div", { class: "tip" }, el("strong", {}, String(t?.title || "")),
+        el("span", {}, String(t?.detail || "")),
+        Number(t?.estimatedMonthlySaving) > 0 ? el("div", { class: "save" }, `Save about ${money(Number(t.estimatedMonthlySaving), s.currency)} a month`) : null))));
+  } catch (e) {
+    box.replaceChildren(el("p", { class: "status err" }, errorCopy(e)));
+  } finally { $("coachBtn").disabled = !sample; }
+}
+
+/* ---------- Wiring ---------- */
+$("month").value = todayISO().slice(0, 7);
+$("month").onchange = renderAll;
+$("importText").onclick = () => { const t = $("text").value.trim(); if (!t) { setStatus("Paste at least one message first.", true); return; } runImport(t, null); };
+$("receipt").onchange = (e) => { const f = e.target.files[0]; e.target.value = ""; if (f) runImport("", f); };
+$("fill").onclick = () => { $("text").value = SAMPLE_SMS(); setStatus("Sample messages pasted. Press Import messages."); };
+$("coachBtn").onclick = coach;
+renderAll();
+connect();
+</script>

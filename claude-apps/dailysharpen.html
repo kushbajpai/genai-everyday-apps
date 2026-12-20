@@ -1,0 +1,1320 @@
+<title>Daily Sharpen</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Unbounded:wght@500;700&family=Nunito+Sans:opsz,wght@6..12,400;6..12,600;6..12,700&family=Fira+Code:wght@400;500&display=swap">
+<style>
+/* Layout: a morning routine — today's progress up top, then the day's cards in the order you'd do them: tip, brain, learn, news, reflect. */
+:root {
+  --bg: #f6f4ee;          /* early-morning paper */
+  --card: #ffffff;
+  --ink: #1d1b2e;         /* deep indigo ink */
+  --muted: #625f74;
+  --rule: #e2dfd6;
+  --accent: #c76a00;      /* marigold */
+  --accent-soft: #fbe9cf;
+  --indigo: #3e3a94;
+  --indigo-soft: #e7e6f6;
+  --good: #1f7a4d;
+  --bad: #b8322a;
+  --c-red: #c62828; --c-blue: #1e5bd8; --c-green: #1b7f3b; --c-amber: #b26a00;
+  --display: "Unbounded", "Segoe UI", system-ui, sans-serif;
+  --body: "Nunito Sans", system-ui, -apple-system, "Segoe UI", sans-serif;
+  --mono: "Fira Code", ui-monospace, Menlo, monospace;
+}
+@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) {
+  --bg: #121220; --card: #1b1b2c; --ink: #ecebf5; --muted: #a3a1b8; --rule: #2d2c42;
+  --accent: #f4a640; --accent-soft: #3a2a12; --indigo: #a9a5ff; --indigo-soft: #26254a; --good: #5fd39a; --bad: #f2857b;
+  --c-red: #ff6b6b; --c-blue: #6ea2ff; --c-green: #5cd68a; --c-amber: #f7b955; color-scheme: dark; } }
+:root[data-theme="dark"] {
+  --bg: #121220; --card: #1b1b2c; --ink: #ecebf5; --muted: #a3a1b8; --rule: #2d2c42;
+  --accent: #f4a640; --accent-soft: #3a2a12; --indigo: #a9a5ff; --indigo-soft: #26254a; --good: #5fd39a; --bad: #f2857b;
+  --c-red: #ff6b6b; --c-blue: #6ea2ff; --c-green: #5cd68a; --c-amber: #f7b955; color-scheme: dark; }
+
+* { box-sizing: border-box; }
+body { background: var(--bg); color: var(--ink); font: 16px/1.55 var(--body); }
+.wrap { max-width: 880px; margin: 0 auto; padding: 26px 16px 64px; display: grid; gap: 18px; }
+h1 { font: 700 26px/1.1 var(--display); margin: 0; letter-spacing: -0.01em; }
+h2 { font: 600 17px/1.3 var(--display); margin: 0; text-wrap: balance; }
+h3 { font: 700 17px/1.35 var(--body); margin: 0; text-wrap: balance; }
+.top { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 16px; align-items: center; }
+.date { color: var(--muted); margin-top: 4px; }
+.meter { display: flex; gap: 14px; align-items: center; }
+.ring { width: 64px; height: 64px; }
+.ring circle { fill: none; stroke-width: 7; }
+.ring .bg { stroke: var(--rule); }
+.ring .fg { stroke: var(--accent); stroke-linecap: round; transform: rotate(-90deg); transform-origin: 50% 50%; transition: stroke-dashoffset .5s; }
+.ring text { font: 700 15px var(--display); fill: var(--ink); }
+.streak { text-align: right; }
+.streak b { display: block; font: 700 22px/1 var(--display); color: var(--accent); }
+.streak span { font-size: 12.5px; color: var(--muted); }
+.card { background: var(--card); border: 1px solid var(--rule); border-radius: 14px; padding: 18px; min-width: 0; display: grid; gap: 12px; }
+.card-head { display: flex; justify-content: space-between; gap: 10px; align-items: center; flex-wrap: wrap; }
+.kicker { font: 700 11.5px/1 var(--body); letter-spacing: .1em; text-transform: uppercase; color: var(--indigo); }
+.btn { appearance: none; border: 0; border-radius: 999px; padding: 9px 16px; font: 700 14px var(--body); background: var(--ink); color: var(--bg); cursor: pointer; }
+.btn.accent { background: var(--accent); color: #fff; }
+.btn.ghost { background: transparent; color: var(--ink); border: 1px solid var(--rule); }
+.btn[disabled] { opacity: .45; cursor: default; }
+button:focus-visible, input:focus-visible, textarea:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+.done { display: inline-flex; gap: 6px; align-items: center; font: 700 13px var(--body); border: 1px solid var(--rule); background: transparent;
+  color: var(--muted); border-radius: 999px; padding: 6px 12px; cursor: pointer; }
+.done[aria-pressed="true"] { background: var(--good); border-color: var(--good); color: #fff; }
+.try { background: var(--accent-soft); border-radius: 10px; padding: 10px 12px; }
+.try b { color: var(--accent); }
+.example { font: 700 10.5px/1 var(--body); letter-spacing: .1em; text-transform: uppercase; color: var(--accent); border: 1px solid currentColor; border-radius: 4px; padding: 4px 6px; }
+.muted { color: var(--muted); } .small { font-size: 13.5px; }
+.status.err { color: var(--bad); }
+.setup { display: grid; gap: 12px; }
+.chips { display: flex; flex-wrap: wrap; gap: 8px; }
+.chip { border: 1px solid var(--rule); background: transparent; color: var(--ink); border-radius: 999px; padding: 6px 12px; font: 600 14px var(--body); cursor: pointer; }
+.chip[aria-pressed="true"] { background: var(--indigo); border-color: var(--indigo); color: var(--bg); }
+.row { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+input[type=text], textarea { border: 1px solid var(--rule); background: var(--bg); color: var(--ink); border-radius: 10px; padding: 9px 12px; font: 15px var(--body); }
+textarea { width: 100%; min-height: 70px; resize: vertical; }
+.tabs { display: flex; gap: 6px; flex-wrap: wrap; border-bottom: 1px solid var(--rule); padding-bottom: 8px; }
+.tab { border: 0; background: transparent; color: var(--muted); font: 700 14px var(--body); padding: 6px 12px; border-radius: 999px; cursor: pointer; }
+.tab[aria-selected="true"] { background: var(--indigo-soft); color: var(--indigo); }
+.tab .tick { color: var(--good); margin-left: 4px; }
+pre { margin: 0; background: var(--bg); border: 1px solid var(--rule); border-radius: 10px; padding: 12px; overflow-x: auto; font: 13px/1.55 var(--mono); }
+.word { font: 700 24px/1.1 var(--display); }
+.quiz { display: grid; gap: 8px; }
+.opt { text-align: left; border: 1px solid var(--rule); background: transparent; color: var(--ink); border-radius: 10px; padding: 9px 12px; font: 15px var(--body); cursor: pointer; }
+.opt.right { border-color: var(--good); background: color-mix(in srgb, var(--good) 14%, transparent); }
+.opt.wrong { border-color: var(--bad); background: color-mix(in srgb, var(--bad) 12%, transparent); }
+.opt[disabled] { cursor: default; }
+.game { display: grid; gap: 12px; justify-items: center; text-align: center; padding: 10px 0; }
+.big { font: 700 44px/1.1 var(--display); min-height: 56px; letter-spacing: .06em; }
+.stroop-btns { display: flex; gap: 8px; flex-wrap: wrap; justify-content: center; }
+.stroop-btns button { min-width: 84px; }
+.score { font: 600 14px var(--body); color: var(--muted); }
+.news { display: grid; gap: 12px; }
+.paper { display: grid; gap: 4px; padding-bottom: 12px; border-bottom: 1px dotted var(--rule); }
+.paper:last-child { border-bottom: 0; padding-bottom: 0; }
+.paper a { color: var(--ink); font-weight: 700; text-decoration-color: var(--accent); text-underline-offset: 3px; }
+.up { font: 500 12px var(--mono); color: var(--muted); }
+.foot { font-size: 12.5px; color: var(--muted); }
+.grid { display: grid; gap: 6px; width: min(100%, 280px); }
+.cell { aspect-ratio: 1; border-radius: 8px; border: 1px solid var(--rule); background: var(--bg); cursor: pointer; padding: 0; }
+.cell[disabled] { cursor: default; }
+.cell.lit { background: var(--indigo); border-color: var(--indigo); }
+.cell.hit { background: var(--good); border-color: var(--good); }
+.cell.miss { background: var(--bad); border-color: var(--bad); }
+.wordlist { display: flex; flex-wrap: wrap; gap: 6px; justify-content: center; max-width: 100%; }
+.tool { font: 700 12px/1 var(--body); padding: 5px 9px; border-radius: 999px; background: var(--indigo-soft); color: var(--indigo); }
+.promptbox { display: grid; gap: 8px; }
+.prompt { white-space: pre-wrap; font: 13.5px/1.55 var(--mono); }
+ol.steps { margin: 0; padding-left: 22px; display: grid; gap: 4px; }
+/* Grid and flex children default to min-width:auto, so one long code line can widen a whole card. */
+.card > *, .session > *, .lesson > *, .problem > *, .gradebox > *, .solution > *, .quiz > *, .digest > *, .syllabus > * { min-width: 0; max-width: 100%; }
+.card h3, .card p, .card li, .card dd { overflow-wrap: anywhere; }
+pre { max-width: 100%; }
+.problem > pre { white-space: pre-wrap; overflow-wrap: anywhere; }  /* examples are prose, not code */
+.rankrow { display: flex; justify-content: space-between; align-items: end; gap: 12px; flex-wrap: wrap; }
+.rank { font: 700 20px/1.1 var(--display); color: var(--indigo); }
+.meterbar { height: 8px; border-radius: 4px; background: var(--rule); overflow: hidden; }
+.meterbar i { display: block; height: 100%; background: var(--accent); border-radius: 4px; }
+.pips { display: inline-flex; gap: 3px; vertical-align: middle; }
+.pips i { width: 9px; height: 9px; border-radius: 50%; border: 1.5px solid var(--indigo); }
+.pips i.on { background: var(--indigo); }
+.session, .lesson, .problem, .syllabus { display: grid; gap: 10px; min-width: 0; }
+.lesson { background: var(--indigo-soft); border-radius: 10px; padding: 14px; }
+.lesson ul, .gradebox ul, .solution ul { margin: 4px 0 0; padding-left: 20px; }
+.lesson dl.facts { display: grid; grid-template-columns: minmax(100px, max-content) minmax(0, 1fr); gap: 4px 12px; margin: 0; }
+.lesson dt { font-weight: 700; } .lesson dd { margin: 0; }
+.tablewrap { overflow-x: auto; max-width: 100%; }
+table.trade { border-collapse: collapse; width: 100%; min-width: 420px; font-size: 14px; }
+table.trade th, table.trade td { text-align: left; padding: 6px 8px; border-bottom: 1px solid var(--rule); vertical-align: top; }
+.gradebox { display: grid; gap: 8px; border: 1px solid var(--rule); border-radius: 10px; padding: 14px; }
+.gscore { font: 700 26px/1 var(--display); }
+.lv-good { color: var(--good); } .lv-medium { color: var(--accent); } .lv-high { color: var(--bad); }
+.diff-easy { color: var(--good); } .diff-medium { color: var(--accent); } .diff-hard { color: var(--bad); }
+.solution summary, .map summary { cursor: pointer; font-weight: 700; }
+.maplist { display: grid; gap: 2px; margin-top: 8px; }
+.maprow { display: grid; grid-template-columns: 26px minmax(0, 1fr) auto 92px; gap: 10px; align-items: center; text-align: left; border: 0; background: transparent; color: var(--ink);
+  padding: 7px 6px; border-radius: 8px; font: 14px var(--body); cursor: pointer; }
+.maprow:hover:not([disabled]) { background: var(--bg); }
+.maprow[disabled] { cursor: default; }
+.maprow.current { background: var(--accent-soft); }
+.maprow .num, .sylrow .num { font: 500 12px var(--mono); color: var(--muted); }
+.maprow .due { font-size: 12px; color: var(--muted); text-align: right; }
+.sylrow { display: grid; grid-template-columns: 26px minmax(0, 1fr) auto auto auto auto; gap: 6px; align-items: center; }
+.sylrow input { min-width: 0; }
+.x { border: 1px solid var(--rule); background: transparent; color: var(--ink); border-radius: 6px; width: 30px; height: 30px; cursor: pointer; }
+.x[disabled] { opacity: .35; cursor: default; }
+@media (max-width: 560px) { .maprow { grid-template-columns: 22px minmax(0, 1fr) auto; } .maprow .due { grid-column: 2 / -1; text-align: left; } }
+.digest { display: grid; gap: 10px; background: var(--bg); border: 1px solid var(--rule); border-radius: 10px; padding: 14px; margin-top: 4px; }
+.tldr { margin: 0; font-weight: 700; font-size: 16px; }
+.digest .steps { margin: 4px 0 0; padding-left: 20px; display: grid; gap: 4px; }
+.digest dl.facts { display: grid; grid-template-columns: minmax(110px, max-content) minmax(0, 1fr); gap: 6px 12px; margin: 0; font-size: 14.5px; }
+.digest dt { font-weight: 700; color: var(--muted); }
+.digest dd { margin: 0; }
+@media (max-width: 560px) { .digest dl.facts { grid-template-columns: minmax(0, 1fr); } .digest dd { margin-bottom: 4px; } }
+.paper a, .digest a { color: var(--accent); }
+@media (max-width: 560px) { .top { grid-template-columns: minmax(0, 1fr); } .meter { justify-content: space-between; } .big { font-size: 36px; } }
+@media (prefers-reduced-motion: reduce) { .ring .fg { transition: none; } }
+</style>
+
+<div class="wrap">
+  <section class="top">
+    <div>
+      <h1>Daily Sharpen</h1>
+      <div class="date" id="today"></div>
+    </div>
+    <div class="meter">
+      <svg class="ring" viewBox="0 0 64 64" role="img" aria-labelledby="ringLabel">
+        <title id="ringLabel">Today's progress</title>
+        <circle class="bg" cx="32" cy="32" r="27"></circle>
+        <circle class="fg" id="ringFg" cx="32" cy="32" r="27" stroke-dasharray="169.6" stroke-dashoffset="169.6"></circle>
+        <text id="ringText" x="32" y="37" text-anchor="middle">0/7</text>
+      </svg>
+      <div class="streak"><b id="streak">0</b><span>day streak</span></div>
+    </div>
+  </section>
+
+  <section class="card" id="setupCard">
+    <div class="card-head"><h2>Your topics</h2><button class="btn ghost" id="toggleSetup" type="button">Edit</button></div>
+    <div id="topicSummary" class="small muted"></div>
+    <div class="setup" id="setup" hidden>
+      <div>
+        <div class="kicker" style="margin-bottom:8px">Topics you want to grow in</div>
+        <p class="small muted" style="margin:0 0 8px">Daily lessons and quiz questions come from these. Pick up to 8; if you pick more than 4, they take turns.</p>
+        <div class="chips" id="topicChips"></div>
+        <div class="row" style="margin-top:8px">
+          <input type="text" id="customTopic" placeholder="Add your own, e.g. Kubernetes or Stakeholder updates" aria-label="Add a topic">
+          <button class="btn ghost" id="addTopic" type="button">Add</button>
+        </div>
+      </div>
+      <div>
+        <div class="kicker" style="margin-bottom:8px">My level</div>
+        <div class="chips" id="levelChips"></div>
+      </div>
+      <div class="row"><button class="btn accent" id="saveSetup" type="button">Save and make today's plan</button><span class="status small" id="setupStatus"></span></div>
+    </div>
+  </section>
+
+  <div id="banner" class="small muted" hidden></div>
+
+  <section class="card" id="tipCard"></section>
+  <section class="card" id="brainCard"></section>
+  <section class="card" id="learnCard"></section>
+  <section class="card" id="masteryCard"></section>
+  <section class="card" id="vibeCard"></section>
+  <section class="card" id="newsCard"></section>
+  <section class="card" id="reflectCard"></section>
+
+  <p class="foot">Your plan, progress and notes are saved privately to your account. Lessons, tips and paper summaries are written by Claude on your own account; papers come from Hugging Face. Summaries can miss nuance, so read the full paper before relying on a result.</p>
+</div>
+
+<script>
+const $ = (id) => document.getElementById(id);
+function el(tag, attrs = {}, ...kids) {
+  const n = document.createElement(tag);
+  for (const [k, v] of Object.entries(attrs)) {
+    if (k === "class") n.className = v; else if (k === "style") n.setAttribute("style", v);
+    else if (k.startsWith("aria-")) n.setAttribute(k, v); else n[k] = v;
+  }
+  for (const k of kids.flat(Infinity)) if (k != null && k !== false) n.append(k);
+  return n;
+}
+const pad = (n) => String(n).padStart(2, "0");
+const localISO = (d = new Date()) => `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
+const TODAY = localISO();
+const addDays = (iso, n) => { const d = new Date(iso + "T12:00:00"); d.setDate(d.getDate() + n); return localISO(d); };
+const dayIndex = Math.floor(new Date(TODAY + "T12:00:00").getTime() / 864e5);
+
+const LEARN_TOPICS = ["English vocabulary", "Java", "Python", "GenAI", "System design", "SQL", "Data structures", "Cloud & DevOps"];
+const WORK_TOPICS = ["Communication", "Productivity", "Leadership", "Code review", "Career growth", "Time management",
+  "Giving feedback", "Meetings", "Negotiation", "Focus & deep work", "Interview skills", "Public speaking"];
+const LEVELS = ["Beginner", "Intermediate", "Advanced"];
+const ITEMS = ["tip", "brain", "learn", "mastery", "vibe", "news", "reflect"];
+const MAX_LESSONS = 4;
+const isEnglish = (t) => /english|vocab/i.test(t);
+
+/* Today's lesson topics: all of yours, or 4 that rotate daily if you picked more. */
+function todayTopics(topics = profile.topics) {
+  if (topics.length <= MAX_LESSONS) return [...topics];
+  const start = (dayIndex * MAX_LESSONS) % topics.length;
+  return Array.from({ length: MAX_LESSONS }, (_, i) => topics[(start + i) % topics.length]);
+}
+
+/* Vibe coding: one tool in the spotlight each day, in rotation. */
+const VIBE_TOOLS = ["Claude Code", "GitHub Copilot", "OpenAI Codex", "Cursor", "Claude (chat & Artifacts)", "Gemini CLI",
+  "Windsurf", "Lovable", "v0 by Vercel", "Replit Agent", "Aider", "JetBrains AI Assistant"];
+const vibeTool = () => VIBE_TOOLS[dayIndex % VIBE_TOOLS.length];
+
+/* ---------- Example day (shown until your own plan is made) ---------- */
+const EXAMPLE = {
+  tip: { topic: "Communication", title: "Lead with the answer", body: "When you update your manager or team, put the conclusion in the first sentence, then the reasons. Busy people often read only the first line of a message.", action: "Rewrite one message you send today so the decision or ask comes first." },
+  challenge: { title: "Wrong-hand morning", body: "Brush your teeth and drink your tea with your non-dominant hand. Doing a familiar task in an unfamiliar way makes your brain build new connections." },
+  vibe: { tool: "Claude Code", title: "Ask for a plan before any code", body: "Big one-shot requests produce big, hard-to-review diffs. Ask the agent to read the code and propose a plan first, agree on it, then let it implement one step at a time.",
+    steps: ["Describe the goal and the files that matter.", "Ask for a plan and the tests it will add, with no edits yet.", "Correct the plan, then approve one step at a time and review each diff."],
+    prompt: "Read the code in src/payments and propose a step-by-step plan to add idempotency keys to POST /payments. Don't change any files yet. List the files you'd touch and the tests you'd add.",
+    pitfall: "Accepting a 500-line change you haven't read. Keep steps small enough to review in two minutes." },
+  lessons: [
+    { topic: "English vocabulary", title: "Succinct", hindi: "संक्षिप्त (sankshipt)", body: "Said clearly in few words. Use it to praise brevity that keeps the meaning: 'short' only means small in length, 'succinct' means short and complete.", example: "Her succinct summary saved the meeting ten minutes.", code: "",
+      quiz: { q: "Which sentence uses 'succinct' correctly?", options: ["The succinct report was 40 pages long.", "He gave a succinct reply: 'Yes, by Friday.'", "She felt succinct after lunch.", "The road was succinct and narrow."], answer: 1, why: "A succinct reply is brief and complete; the others misuse the word." } },
+    { topic: "Java", title: "Records for data carriers", body: "A record is a compact class for immutable data. Java generates the constructor, accessors, equals, hashCode and toString for you.", example: "", code: "record Expense(String merchant, double amount) {}\n\nvar e = new Expense(\"Swiggy\", 249.0);\nSystem.out.println(e.amount()); // 249.0",
+      quiz: { q: "What does a Java record NOT generate automatically?", options: ["equals()", "toString()", "Setter methods", "Accessor methods"], answer: 2, why: "Record fields are final, so there are no setters." } },
+    { topic: "Python", title: "enumerate instead of range(len())", body: "When you need both the index and the item, enumerate is cleaner and avoids off-by-one mistakes.", example: "", code: "tasks = [\"email\", \"review\", \"deploy\"]\nfor i, task in enumerate(tasks, start=1):\n    print(i, task)",
+      quiz: { q: "What does enumerate(tasks, start=1) yield first?", options: ["(0, 'email')", "(1, 'email')", "'email'", "1"], answer: 1, why: "start=1 makes counting begin at 1, paired with the first item." } },
+    { topic: "GenAI", title: "What is RAG?", body: "Retrieval-augmented generation looks up relevant documents first and gives them to the model with your question, so answers are grounded in your data instead of only the model's memory.", example: "", code: "",
+      quiz: { q: "Why do teams use RAG?", options: ["To make the model smaller", "To ground answers in up-to-date or private documents", "To remove the need for prompts", "To train a new model from scratch"], answer: 1, why: "RAG supplies relevant context at question time without retraining." } },
+  ],
+};
+
+/* Plans saved before lessons followed your topics used fixed keys; convert them. */
+function normalise(c) {
+  if (!c || Array.isArray(c.lessons)) return c;
+  const names = { english: "English vocabulary", java: "Java", python: "Python", genai: "GenAI" };
+  return { ...c, lessons: Object.entries(c.lessons || {}).map(([k, x]) => ({ topic: names[k] || k, title: x.word || x.title || "", hindi: x.hindi || "",
+    body: [x.meaning, x.body].filter(Boolean).join(" "), example: x.example || "", code: x.code || "", quiz: x.quiz || null })) };
+}
+
+/* ---------- State ---------- */
+let profile = { topics: ["English vocabulary", "Java", "Python", "GenAI", "Communication", "Productivity"], level: "Intermediate" };
+let hasProfile = false;
+let day = { date: TODAY, content: null, done: {}, quiz: {}, scores: {}, note: "" };
+let history = [];          // past day docs (for streak + avoiding repeats)
+let db = null, userId = null, sample = null, mcp = null;
+let learnTab = 0;
+const content = () => normalise(day.content) || EXAMPLE;
+const isExample = () => !day.content;
+
+/* ---------- Storage ---------- */
+const store = {
+  // Even segment counts are documents, odd are collections.
+  profileRef: () => db.doc(`data/users/${userId}/sharpen`),
+  dayRef: (d) => db.doc(`data/users/${userId}/sharpen/days/${d}`),
+  days: () => db.collection(`data/users/${userId}/sharpen/days`),
+};
+let saveTimer = null;
+function saveDay() {
+  if (!db || !userId) return;
+  clearTimeout(saveTimer);
+  saveTimer = setTimeout(() => store.dayRef(TODAY).set(JSON.parse(JSON.stringify(day))).catch(() => banner("Couldn't save your progress just now.")), 400);
+}
+function banner(msg) { const b = $("banner"); b.hidden = false; b.textContent = msg; }
+
+/* ---------- Generation ---------- */
+function planPrompt() {
+  const lessonTopics = todayTopics();
+  const work = profile.topics.filter((t) => !LEARN_TOPICS.includes(t));
+  const recent = history.slice(0, 14).map((d) => normalise(d.content)).filter(Boolean)
+    .flatMap((c) => [c.tip?.title, c.challenge?.title && `challenge: ${c.challenge.title}`, c.vibe?.title && `${c.vibe.tool}: ${c.vibe.title}`,
+      ...(c.lessons || []).map((l) => `${l.topic}: ${l.title}`)]).filter(Boolean);
+  return `Create today's self-improvement plan for a working professional in India. Date: ${TODAY}. Level: ${profile.level}.
+Their topics: ${profile.topics.join(", ")}.
+Today's lesson topics, in this order: ${lessonTopics.join(", ")}.
+Avoid repeating these recent items: ${recent.join("; ") || "none"}.
+
+Write plainly and practically. Each lesson teaches ONE specific, useful idea about its topic (not a generic overview) and must be readable in under two minutes. The quiz must test exactly what that lesson taught. Code must be correct and runnable. Quiz questions need exactly 4 options with one correct answer.
+
+Reply with only a JSON object of this exact shape:
+{"tip": {"topic": ${work.length ? `one of: ${work.join(", ")}` : "one of their topics"}, "title": string (max 8 words), "body": 2-3 sentences, "action": one concrete thing to do today},
+ "challenge": {"title": string, "body": 2 sentences describing a small real-world neuroplasticity challenge for today (e.g. non-dominant hand, new route, learning a song's lyrics), and why it helps. It must differ from every recent challenge listed above},
+ "vibe": VIBE,
+ "lessons": [one object per lesson topic, same order: {"topic": the lesson topic exactly as written above,
+   "title": string (for an English vocabulary topic: the word itself, an advanced but useful word for work),
+   "hindi": for an English vocabulary topic its Hindi meaning in Devanagari with romanised form in brackets, otherwise "",
+   "body": 2-3 sentences,
+   "example": one real-world or workplace example sentence, or "",
+   "code": for programming or technical topics up to 10 lines of correct code (modern Java 17+ for Java, Python 3 for Python), otherwise "",
+   "quiz": {"q": string, "options": [4 strings], "answer": index 0-3, "why": one sentence}}]}
+where VIBE is ${VIBE_SPEC()}`;
+}
+function VIBE_SPEC() {
+  return `a vibe coding tip for today's tool, ${vibeTool()}: one smart, practical step that helps a developer (level: ${profile.level}) get more out of AI-assisted coding with that tool, such as planning first, giving context, writing tests first, reviewing diffs, project instruction files, or safe use of agents. Only mention features, commands or shortcuts you are confident exist in ${vibeTool()}; if unsure, frame it as a prompting or workflow technique instead of naming menu items.
+{"tool": "${vibeTool()}", "title": string (max 8 words), "body": 2 sentences, "steps": [2-4 short steps], "prompt": one ready-to-paste example prompt for the tool, "pitfall": one sentence on a common mistake}`;
+}
+const s = (v, max = 800) => (typeof v === "string" ? v.slice(0, max) : "");
+function cleanQuiz(q) {
+  const options = Array.isArray(q?.options) ? q.options.slice(0, 4).map((o) => s(o, 200)) : [];
+  const answer = Number(q?.answer);
+  if (options.length !== 4 || !Number.isInteger(answer) || answer < 0 || answer > 3) return null;
+  return { q: s(q.q, 300), options, answer, why: s(q.why, 300) };
+}
+function cleanPlan(p) {
+  if (!p?.tip || !Array.isArray(p?.lessons)) throw { code: "invalid_json" };
+  const wanted = todayTopics();
+  const lessons = p.lessons.slice(0, MAX_LESSONS).map((x, i) => ({
+    topic: s(x?.topic, 60) || wanted[i] || "Topic", title: s(x?.title, 120), hindi: s(x?.hindi, 120), body: s(x?.body),
+    example: s(x?.example, 400), code: s(x?.code, 1400), quiz: cleanQuiz(x?.quiz) })).filter((l) => l.title && l.body);
+  if (!lessons.length) throw { code: "invalid_json" };
+  return {
+    tip: { topic: s(p.tip.topic, 60), title: s(p.tip.title, 120), body: s(p.tip.body), action: s(p.tip.action, 300) },
+    challenge: { title: s(p.challenge?.title, 120), body: s(p.challenge?.body) },
+    vibe: cleanVibe(p.vibe),
+    lessons,
+  };
+}
+function cleanVibe(v) {
+  if (!v || !s(v.title)) return null;
+  return { tool: s(v.tool, 60) || vibeTool(), title: s(v.title, 120), body: s(v.body, 600),
+    steps: (Array.isArray(v.steps) ? v.steps : []).slice(0, 4).map((x) => s(x, 240)).filter(Boolean), prompt: s(v.prompt, 1200), pitfall: s(v.pitfall, 300) };
+}
+let generating = false;
+async function generate() {
+  if (!sample || generating) return;
+  generating = true;
+  $("tipCard").replaceChildren(el("div", { class: "kicker" }, "Work tip of the day"), el("p", { class: "muted" }, "Writing today's plan… this takes about a minute."));
+  try {
+    const plan = cleanPlan(await sample.json(planPrompt(), { cache: { gcTime: 864e5 } }));
+    day = { date: TODAY, content: plan, done: day.done?.mastery ? { mastery: true } : {}, quiz: {}, scores: day.scores || {}, note: day.note || "", mastery: day.mastery || {} };
+    saveDay();
+  } catch (e) {
+    banner(e?.code === "not_granted" ? "Claude wasn't allowed for this page, so you're seeing an example plan." :
+      e?.code === "rate_limited" ? "You've reached a Claude usage limit. Showing an example plan; try again later." :
+      "Couldn't make today's plan. Showing an example; reload to try again.");
+  } finally { generating = false; renderAll(); }
+}
+
+/* ---------- Progress ---------- */
+function toggleDone(item, value) { day.done = { ...day.done, [item]: value ?? !day.done[item] }; saveDay(); renderAll(); }
+const doneCount = (d) => ITEMS.filter((i) => d?.done?.[i]).length;
+function streak() {
+  const byDate = new Map(history.map((d) => [d.date, d]));
+  byDate.set(TODAY, day);
+  let n = 0, cur = doneCount(day) >= 3 ? TODAY : addDays(TODAY, -1);
+  while (doneCount(byDate.get(cur)) >= 3) { n++; cur = addDays(cur, -1); }
+  return n;
+}
+function doneBtn(item) {
+  const b = el("button", { class: "done", type: "button", "aria-pressed": String(!!day.done[item]) }, day.done[item] ? "✓ Done" : "Mark done");
+  b.onclick = () => toggleDone(item); return b;
+}
+function head(kicker, item, extra) {
+  return el("div", { class: "card-head" }, el("div", { class: "row" }, el("span", { class: "kicker" }, kicker), isExample() && !["news", "reflect", "mastery"].includes(item) ? el("span", { class: "example" }, "Example") : null, extra), doneBtn(item));
+}
+
+/* ---------- Rendering ---------- */
+function renderAll() {
+  $("today").textContent = new Date(TODAY + "T12:00:00").toLocaleDateString("en-IN", { weekday: "long", day: "numeric", month: "long" });
+  const n = doneCount(day);
+  $("ringFg").setAttribute("stroke-dashoffset", String(169.6 * (1 - n / ITEMS.length)));
+  $("ringText").textContent = `${n}/${ITEMS.length}`;
+  $("streak").textContent = String(streak());
+  $("topicSummary").textContent = (hasProfile ? "" : "Pick your topics to personalise your plan. ") + `${profile.topics.join(", ")} · ${profile.level} level · today's lessons: ${todayTopics().join(", ")}`;
+  renderSetup(); renderTip(); renderBrain(); renderLearn(); renderMastery(); renderVibe(); renderNews(); renderReflect();
+}
+
+function renderSetup() {
+  const chip = (t) => {
+    const on = profile.topics.includes(t);
+    const c = el("button", { class: "chip", type: "button", "aria-pressed": String(on) }, t);
+    c.onclick = () => {
+      if (!on && profile.topics.length >= 8) { $("setupStatus").textContent = "Pick at most 8 topics."; $("setupStatus").className = "status small err"; return; }
+      $("setupStatus").textContent = "";
+      profile.topics = on ? profile.topics.filter((x) => x !== t) : [...profile.topics, t]; renderSetup();
+    };
+    return c;
+  };
+  const custom = profile.topics.filter((t) => !LEARN_TOPICS.includes(t) && !WORK_TOPICS.includes(t));
+  $("topicChips").replaceChildren(
+    el("div", { class: "small muted", style: "width:100%" }, "Learn"), ...LEARN_TOPICS.map(chip),
+    el("div", { class: "small muted", style: "width:100%;margin-top:6px" }, "Work skills"), ...[...WORK_TOPICS, ...custom].map(chip));
+  $("levelChips").replaceChildren(...LEVELS.map((l) => {
+    const c = el("button", { class: "chip", type: "button", "aria-pressed": String(profile.level === l) }, l);
+    c.onclick = () => { profile.level = l; renderSetup(); };
+    return c;
+  }));
+}
+
+function renderTip() {
+  const t = content().tip;
+  $("tipCard").replaceChildren(head("Work tip of the day", "tip", t.topic ? el("span", { class: "small muted" }, "· " + t.topic) : null),
+    el("h3", {}, t.title), el("p", { style: "margin:0" }, t.body),
+    t.action ? el("div", { class: "try" }, el("b", {}, "Try today: "), t.action) : null);
+}
+
+/* ----- Brain games (deterministic, run in the page) ----- */
+const GAMES = [
+  { key: "digits", name: "Digit span", what: "Working memory: remember a growing string of digits." },
+  { key: "stroop", name: "Colour clash", what: "Attention control: tap the ink colour, not the word." },
+  { key: "math", name: "Mental maths sprint", what: "Processing speed: solve as many sums as you can in 60 seconds." },
+  { key: "pattern", name: "Pattern memory", what: "Visual memory: remember which squares lit up." },
+  { key: "nback", name: "N-back", what: "Working memory: tap Match when the letter equals the one N steps back." },
+  { key: "reverse", name: "Backwards spelling", what: "Mental manipulation: see a word, then type it backwards." },
+  { key: "words", name: "Word sprint", what: "Verbal fluency: type as many words in a category as you can in 60 seconds." },
+];
+let gameIdx = dayIndex % GAMES.length;
+let gameState = null;
+const clamp = (x, lo, hi) => Math.max(lo, Math.min(hi, x));
+const pick = (xs) => xs[Math.floor(Math.random() * xs.length)];
+/* Your all-time best per game: games start harder as you improve. */
+function bestEver(key) {
+  let b = null;
+  for (const d of [...history, day]) { const v = d?.scores?.[key]; if (typeof v === "number" && (b == null || v > b)) b = v; }
+  return b;
+}
+function levelInfo(key) {
+  const b = bestEver(key);
+  switch (key) {
+    case "digits": { const start = clamp((b ?? 4) - 1, 4, 9); return { start, label: `starts at ${start} digits` }; }
+    case "stroop": { const fast = (b ?? 0) >= 18; return { fast, label: fast ? "1.5 seconds per word" : "no time limit" }; }
+    case "math": { const lv = (b ?? 0) >= 20 ? 2 : (b ?? 0) >= 12 ? 1 : 0; return { lv, label: ["easy sums", "medium sums", "hard sums"][lv] }; }
+    case "pattern": { const big = (b ?? 0) >= 7, start = clamp((b ?? 3) - 1, 3, 10); return { big, start, label: `${big ? "5×5" : "4×4"} grid, starts at ${start} squares` }; }
+    case "nback": { const n = (b ?? 0) >= 80 ? 3 : 2; return { n, label: `${n}-back` }; }
+    case "reverse": { const len = (b ?? 0) >= 7 ? 7 : (b ?? 0) >= 5 ? 6 : 5; return { len, label: `${len}-letter words` }; }
+    case "words": { const hard = (b ?? 0) >= 15; return { hard, label: hard ? "tricky categories" : "everyday categories" }; }
+  }
+  return { label: "" };
+}
+function renderBrain() {
+  const g = GAMES[gameIdx], c = content().challenge, best = day.scores?.[g.key], ever = bestEver(g.key), lv = levelInfo(g.key);
+  // Keep a running game's board when other cards re-render.
+  const running = gameState && $("gameArea");
+  const area = running || el("div", { class: "game", id: "gameArea" });
+  const start = el("button", { class: "btn accent", type: "button" }, gameState ? "Restart" : "Start");
+  start.onclick = () => startGame(g.key);
+  const other = el("button", { class: "btn ghost", type: "button" }, "Try another game");
+  other.onclick = () => { stopGame(); gameIdx = (gameIdx + 1) % GAMES.length; renderBrain(); };
+  if (!running) area.append(el("div", { class: "score" }, g.what),
+    el("div", { class: "score" }, `Level: ${lv.label}` + (best != null ? ` · today's best ${best}` : "") + (ever != null && ever !== best ? ` · all-time best ${ever}` : "")),
+    el("div", { class: "row", style: "justify-content:center" }, start, other));
+  $("brainCard").replaceChildren(head("Brain exercise", "brain", el("span", { class: "small muted" }, `· game ${gameIdx + 1} of ${GAMES.length}`)), el("h3", {}, g.name), area,
+    c?.title ? el("div", { class: "try" }, el("b", {}, "Rewire challenge: " + c.title + ". "), c.body) : null);
+}
+function stopGame() { if (gameState) { gameState.stop?.(); gameState = null; } }
+function recordScore(key, score) {
+  const prev = day.scores?.[key];
+  if (prev == null || score > prev) day.scores = { ...day.scores, [key]: score };
+  if (!day.done.brain) day.done = { ...day.done, brain: true };
+  saveDay();
+}
+function finish(key, score, big, note) {
+  recordScore(key, score); gameState = null;
+  $("gameArea").replaceChildren(el("div", { class: "big" }, big), el("div", { class: "score" }, note), retry());
+  renderTopOnly();
+}
+function numInput(label, width = "8ch") {
+  return el("input", { type: "text", inputMode: "numeric", autocomplete: "off", "aria-label": label, style: `text-align:center;font:600 22px var(--mono);width:${width}` });
+}
+const WORDS = {
+  5: ["table", "cloud", "river", "plant", "mango", "spice", "train", "brick", "light", "smile", "chair", "dream", "frame", "glass", "honey", "pearl"],
+  6: ["garden", "silver", "pencil", "market", "bridge", "rocket", "window", "planet", "basket", "candle", "temple", "orange", "jacket", "forest", "letter"],
+  7: ["picture", "kitchen", "balance", "journey", "lantern", "harvest", "cabinet", "diamond", "freedom", "monsoon", "rainbow", "teacher", "village", "printer"],
+};
+const CATEGORIES = {
+  easy: ["Fruits", "Animals", "Indian cities", "Things in a kitchen", "Programming languages", "Colours", "Sports", "Vegetables"],
+  hard: ["Words ending in -tion", "Words starting with 'pr'", "Rivers of the world", "Cloud services or tools", "Five-letter words", "Words with double letters"],
+};
+function startGame(key) {
+  stopGame();
+  const area = () => $("gameArea");
+  const lv = levelInfo(key);
+  const timers = [];
+  const later = (fn, ms) => timers.push(setTimeout(fn, ms));
+  gameState = { stop: () => { timers.forEach(clearTimeout); gameState?.interval && clearInterval(gameState.interval); } };
+
+  if (key === "digits") {
+    let len = lv.start, strikes = 0;
+    const round = () => {
+      const seq = Array.from({ length: len }, () => Math.floor(Math.random() * 10)).join("");
+      const big = el("div", { class: "big", "aria-live": "polite" }, "");
+      area().replaceChildren(el("div", { class: "score" }, `Length ${len} · ${2 - strikes} lives left`), big);
+      [...seq].forEach((d, i) => { later(() => { big.textContent = d; }, i * 900); later(() => { big.textContent = ""; }, i * 900 + 650); });
+      later(() => {
+        const inp = numInput("Type the digits", "12ch");
+        const form = el("form", { class: "row", style: "justify-content:center" }, inp, el("button", { class: "btn", type: "submit" }, "Check"));
+        form.onsubmit = (e) => {
+          e.preventDefault();
+          if (inp.value.replace(/\D/g, "") === seq) { len++; round(); }
+          else if (++strikes >= 2) finish("digits", len - 1, String(len - 1), `digits remembered (answer was ${seq}). Most adults manage 6–8.`);
+          else { area().firstChild.textContent = `Not quite: it was ${seq}. Same length again.`; later(round, 1400); }
+        };
+        area().replaceChildren(el("div", { class: "score" }, "Type what you saw"), form); inp.focus();
+      }, len * 900 + 200);
+    };
+    round();
+  } else if (key === "stroop") {
+    const COLORS = [["Red", "--c-red"], ["Blue", "--c-blue"], ["Green", "--c-green"], ["Yellow", "--c-amber"]];
+    let trial = 0, correct = 0, t0 = 0, total = 0, answered = false; const N = 20;
+    const next = () => {
+      if (trial >= N) { finish("stroop", correct, `${correct}/${N}`, `correct · ${Math.round(total / N)} ms average`); return; }
+      const word = pick(COLORS); let ink = pick(COLORS);
+      if (Math.random() < 0.75) while (ink === word) ink = pick(COLORS);
+      answered = false;
+      const answer = (c) => { if (answered) return; answered = true; total += performance.now() - t0; if (c === ink) correct++; trial++; next(); };
+      area().replaceChildren(el("div", { class: "score" }, `Tap the INK colour · ${trial + 1}/${N}`),
+        el("div", { class: "big", style: `color:var(${ink[1]})` }, word[0].toUpperCase()),
+        el("div", { class: "stroop-btns" }, COLORS.map((c) => { const b = el("button", { class: "btn ghost", type: "button" }, c[0]); b.onclick = () => answer(c); return b; })));
+      t0 = performance.now();
+      if (lv.fast) { const mine = trial; later(() => { if (!answered && trial === mine) answer(null); }, 1500); }
+    };
+    next();
+  } else if (key === "math") {
+    let score = 0; const end = performance.now() + 60000;
+    const make = () => {
+      const r = (a, b) => a + Math.floor(Math.random() * (b - a + 1));
+      if (lv.lv === 0) return pick([() => { const a = r(10, 99), b = r(10, 99); return [`${a} + ${b}`, a + b]; }, () => { const a = r(2, 12), b = r(2, 12); return [`${a} × ${b}`, a * b]; }])();
+      if (lv.lv === 1) return pick([() => { const a = r(100, 999), b = r(10, 99); return [`${a} − ${b}`, a - b]; }, () => { const a = r(12, 49), b = r(3, 9); return [`${a} × ${b}`, a * b]; }])();
+      return pick([() => { const a = r(12, 25), b = r(11, 25); return [`${a} × ${b}`, a * b]; }, () => { const a = r(100, 999), b = r(100, 999); return [`${a} + ${b}`, a + b]; }])();
+    };
+    const q = () => {
+      const [text, ans] = make(), inp = numInput("Your answer");
+      const form = el("form", { class: "row", style: "justify-content:center" }, inp, el("button", { class: "btn", type: "submit" }, "Next"));
+      form.onsubmit = (e) => { e.preventDefault(); if (Number(inp.value) === ans) score++; q(); };
+      area().replaceChildren(el("div", { class: "score", id: "clock" }, `${Math.ceil((end - performance.now()) / 1000)}s · ${score} solved`), el("div", { class: "big" }, text), form);
+      inp.focus();
+    };
+    gameState.interval = setInterval(() => {
+      const left = Math.ceil((end - performance.now()) / 1000);
+      if (left <= 0) { clearInterval(gameState.interval); finish("math", score, String(score), "sums solved in 60 seconds"); }
+      else { const c = $("clock"); if (c) c.textContent = `${left}s · ${score} solved`; }
+    }, 250);
+    q();
+  } else if (key === "pattern") {
+    const size = lv.big ? 5 : 4; let count = lv.start, strikes = 0;
+    const round = () => {
+      const lit = new Set(); while (lit.size < count) lit.add(Math.floor(Math.random() * size * size));
+      const picked = new Set();
+      const cells = Array.from({ length: size * size }, (_, i) => el("button", { class: "cell" + (lit.has(i) ? " lit" : ""), type: "button", disabled: true, "aria-label": `Square ${i + 1}` }));
+      const grid = el("div", { class: "grid", style: `grid-template-columns:repeat(${size}, 1fr)` }, cells);
+      const status = el("div", { class: "score" }, `Remember ${count} squares · ${2 - strikes} lives left`);
+      area().replaceChildren(status, grid);
+      later(() => {
+        cells.forEach((c, i) => {
+          c.classList.remove("lit"); c.disabled = false;
+          c.onclick = () => {
+            if (picked.has(i)) return;
+            picked.add(i); c.classList.add(lit.has(i) ? "hit" : "miss");
+            if (!lit.has(i)) {
+              cells.forEach((x, j) => { x.disabled = true; if (lit.has(j) && !picked.has(j)) x.classList.add("lit"); });
+              if (++strikes >= 2) later(() => finish("pattern", count - 1, String(count - 1), "squares remembered. Keep going to beat it tomorrow."), 900);
+              else { status.textContent = "Missed one. Same size again."; later(round, 1200); }
+            } else if ([...lit].every((j) => picked.has(j))) { count++; later(round, 600); }
+          };
+        });
+        status.textContent = "Tap the squares that lit up";
+      }, 900 + count * 180);
+    };
+    round();
+  } else if (key === "nback") {
+    const n = lv.n, L = "BCDFGHKMPT", len = 20 + n, seq = [];
+    for (let i = 0; i < len; i++) seq.push(i >= n && Math.random() < 0.3 ? seq[i - n] : pick([...L]));
+    let i = 0, right = 0, judged = 0, tapped = false;
+    const big = el("div", { class: "big", "aria-live": "off" }, "");
+    const matchBtn = el("button", { class: "btn accent", type: "button" }, "Match");
+    const status = el("div", { class: "score" }, `Tap Match when the letter is the same as ${n} steps back`);
+    matchBtn.onclick = () => { if (i >= n) { tapped = true; matchBtn.disabled = true; } };
+    area().replaceChildren(status, big, matchBtn);
+    const step = () => {
+      if (i > 0 && i - 1 >= n) { judged++; const isMatch = seq[i - 1] === seq[i - 1 - n]; if (isMatch === tapped) right++; }
+      if (i >= len) { const pct = Math.round((right / judged) * 100); finish("nback", pct, pct + "%", `accuracy on ${n}-back. 80% or more unlocks the next level.`); return; }
+      tapped = false; matchBtn.disabled = i < n;
+      big.textContent = seq[i]; later(() => { big.textContent = ""; }, 1300);
+      status.textContent = `${i + 1}/${len} · tap Match when it equals the letter ${n} back`;
+      i++; later(step, 2000);
+    };
+    later(step, 600);
+  } else if (key === "reverse") {
+    const pool = [...WORDS[lv.len]].sort(() => Math.random() - 0.5).slice(0, 8);
+    let k = 0, correct = 0;
+    const round = () => {
+      if (k >= pool.length) { finish("reverse", correct, `${correct}/${pool.length}`, "words spelled backwards correctly"); return; }
+      const w = pool[k];
+      area().replaceChildren(el("div", { class: "score" }, `Word ${k + 1}/${pool.length} · memorise it`), el("div", { class: "big" }, w.toUpperCase()));
+      later(() => {
+        const inp = el("input", { type: "text", autocomplete: "off", autocapitalize: "off", spellcheck: false, "aria-label": "Type the word backwards", style: "text-align:center;font:600 22px var(--mono);width:12ch" });
+        const form = el("form", { class: "row", style: "justify-content:center" }, inp, el("button", { class: "btn", type: "submit" }, "Check"));
+        form.onsubmit = (e) => {
+          e.preventDefault();
+          const ok = inp.value.trim().toLowerCase() === [...w].reverse().join("");
+          if (ok) correct++;
+          area().replaceChildren(el("div", { class: "score" }, ok ? "Correct" : `It was ${[...w].reverse().join("").toUpperCase()}`));
+          k++; later(round, 900);
+        };
+        area().replaceChildren(el("div", { class: "score" }, "Type it backwards"), form); inp.focus();
+      }, 1800);
+    };
+    round();
+  } else if (key === "words") {
+    const cat = CATEGORIES[lv.hard ? "hard" : "easy"][dayIndex % CATEGORIES[lv.hard ? "hard" : "easy"].length];
+    const seen = new Set(); const end = performance.now() + 60000;
+    const list = el("div", { class: "wordlist" });
+    const inp = el("input", { type: "text", autocomplete: "off", autocapitalize: "off", spellcheck: false, "aria-label": "Type a word", style: "text-align:center;font:600 18px var(--body);width:16ch" });
+    const form = el("form", { class: "row", style: "justify-content:center" }, inp, el("button", { class: "btn", type: "submit" }, "Add"));
+    form.onsubmit = (e) => {
+      e.preventDefault();
+      const w = inp.value.trim().toLowerCase(); inp.value = "";
+      if (w.length >= 3 && /^[a-z][a-z\s'-]*$/.test(w) && !seen.has(w)) { seen.add(w); list.append(el("span", { class: "chip" }, w)); }
+      inp.focus();
+    };
+    area().replaceChildren(el("div", { class: "score", id: "clock" }, `60s · ${cat}`), el("div", { class: "big", style: "font-size:24px" }, cat), form, list);
+    inp.focus();
+    gameState.interval = setInterval(() => {
+      const left = Math.ceil((end - performance.now()) / 1000);
+      if (left <= 0) { clearInterval(gameState.interval); finish("words", seen.size, String(seen.size), `words for “${cat}” (honour system: only count real ones!)`); }
+      else { const c = $("clock"); if (c) c.textContent = `${left}s · ${seen.size} words`; }
+    }, 250);
+  }
+}
+function retry() { const b = el("button", { class: "btn ghost", type: "button" }, "Play again"); b.onclick = () => startGame(GAMES[gameIdx].key); return b; }
+function renderTopOnly() {
+  const n = doneCount(day);
+  $("ringFg").setAttribute("stroke-dashoffset", String(169.6 * (1 - n / ITEMS.length))); $("ringText").textContent = `${n}/${ITEMS.length}`; $("streak").textContent = String(streak());
+  const d = $("brainCard").querySelector(".done"); if (d) { d.setAttribute("aria-pressed", String(!!day.done.brain)); d.textContent = day.done.brain ? "✓ Done" : "Mark done"; }
+}
+
+/* ----- Mastery coach: DSA, system design and your own tracks ----- */
+const LEVEL_NAMES = ["New", "Learning", "Practising", "Solid", "Strong", "Expert"];
+const DEFAULT_TRACKS = {
+  dsa: { name: "DSA", kind: "dsa", topics: ["Arrays & hashing", "Two pointers", "Sliding window", "Stack & monotonic stack", "Binary search", "Linked lists",
+    "Trees & BST", "Heaps & priority queues", "Backtracking", "Tries", "Graphs: BFS & DFS", "Union-find", "Topological sort", "Shortest paths (Dijkstra)",
+    "Dynamic programming: 1D", "Dynamic programming: 2D & knapsack", "Intervals & greedy", "Bit manipulation", "Segment trees & Fenwick trees", "Advanced graphs (MST, SCC)"] },
+  sd: { name: "System design", kind: "sd", topics: ["Fundamentals: latency, throughput, availability", "Scaling & load balancing", "Caching", "Databases: SQL vs NoSQL & indexing",
+    "Replication & sharding", "Consistency, CAP & consensus", "Message queues & async processing", "API design & rate limiting", "Consistent hashing",
+    "IDs, clocks & idempotency", "Search & indexing", "Blob storage & CDN", "Observability & reliability", "Design: URL shortener", "Design: rate limiter",
+    "Design: chat app (WhatsApp)", "Design: news feed", "Design: UPI-style payments ledger", "Design: food delivery (Swiggy)", "Design: video streaming"] },
+};
+const slug = (x) => x.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "").slice(0, 40) + "-" + Math.random().toString(36).slice(2, 6);
+const newTopic = (name) => ({ id: slug(name), name, level: 0, interval: 0, due: null, attempts: 0, scores: [] });
+const makeTrack = (id, def) => ({ id, name: def.name, kind: def.kind, topics: def.topics.map(newTopic) });
+let mastery = { lang: "Java", tracks: [makeTrack("dsa", DEFAULT_TRACKS.dsa), makeTrack("sd", DEFAULT_TRACKS.sd)] };
+let masteryTab = 0, editingSyllabus = false, masteryBusy = {};
+const masteryRef = () => db.doc(`data/users/${userId}/sharpen/meta/mastery`);
+let masteryTimer = null;
+function saveMastery() {
+  if (!db || !userId) return;
+  clearTimeout(masteryTimer);
+  masteryTimer = setTimeout(() => masteryRef().set(JSON.parse(JSON.stringify(mastery))).catch(() => banner("Couldn't save your mastery progress.")), 400);
+}
+const avgLevel = (tr) => (tr.topics.length ? tr.topics.reduce((a, t) => a + t.level, 0) / tr.topics.length : 0);
+const rankOf = (tr) => { const a = avgLevel(tr); return a >= 4 ? "Expert" : a >= 2.5 ? "Advanced" : a >= 1 ? "Intermediate" : "Beginner"; };
+const difficultyFor = (t) => (t.level <= 1 ? "Easy" : t.level <= 3 ? "Medium" : "Hard");
+
+/* Which topic today: the most overdue review first, otherwise the next new topic in your syllabus. */
+function focusFor(tr) {
+  const sess = day.mastery?.[tr.id];
+  if (sess?.topicId) { const t = tr.topics.find((x) => x.id === sess.topicId); if (t) return { topic: t, mode: sess.mode }; }
+  const due = tr.topics.filter((t) => t.level > 0 && t.due && t.due <= TODAY).sort((a, b) => a.due.localeCompare(b.due) || a.level - b.level)[0];
+  if (due) return { topic: due, mode: "review" };
+  const fresh = tr.topics.find((t) => t.level === 0);
+  if (fresh) return { topic: fresh, mode: "learn" };
+  const weakest = [...tr.topics].sort((a, b) => a.level - b.level || (a.due || "").localeCompare(b.due || ""))[0];
+  return weakest ? { topic: weakest, mode: "review" } : null;
+}
+function setSession(trId, patch) {
+  day.mastery = { ...(day.mastery || {}), [trId]: { ...(day.mastery?.[trId] || {}), ...patch } };
+  const all = mastery.tracks.filter((t) => t.topics.length).every((t) => day.mastery?.[t.id]?.graded);
+  if (all && !day.done.mastery) day.done = { ...day.done, mastery: true };
+  saveDay();
+}
+/* Spaced repetition: strong answers push the next review further out and raise the level. */
+function applyScore(topic, score) {
+  if (score >= 8) { topic.level = Math.min(5, topic.level + 1); topic.interval = Math.max(2, Math.round((topic.interval || 1) * 2.5)); }
+  else if (score >= 6) { topic.level = Math.max(1, topic.level); topic.interval = Math.max(2, Math.round((topic.interval || 1) * 1.4)); }
+  else { topic.level = Math.max(1, topic.level - 1); topic.interval = 1; }
+  topic.due = addDays(TODAY, topic.interval);
+  topic.attempts = (topic.attempts || 0) + 1;
+  topic.scores = [...(topic.scores || []), score].slice(-10);
+  topic.lastSeen = TODAY;
+  saveMastery();
+}
+
+function sessionPrompt(tr, topic, mode) {
+  const done = history.flatMap((d) => Object.values(d.mastery || {}).map((s) => s?.content?.problem?.title)).filter(Boolean).slice(-40);
+  const level = `${LEVEL_NAMES[topic.level]} (${topic.level}/5)`;
+  const common = `Track: ${tr.name}. Topic: ${topic.name}. Mode: ${mode === "learn" ? "LEARN (first time on this topic)" : "REVIEW (spaced-repetition review)"}. Their mastery of this topic: ${level}.
+Practice difficulty: ${difficultyFor(topic)}. Do not reuse these problems they've already done: ${done.join(" | ") || "none"}.
+Be precise and correct; this is used to build real expertise over months.`;
+  const recall = mode === "review" ? `"recall": [3 {"q": a question testing deep understanding of ${topic.name} (not trivia), "options": [4 strings], "answer": 0-3, "why": one sentence}],` : `"recall": [],`;
+  if (tr.kind === "sd") return `You are a principal engineer coaching a ${profile.level} engineer in India towards expert-level system design (staff-level interviews and real architecture work).
+${common}
+Reply with only a JSON object:
+{${mode === "learn" ? `"lesson": {"title": string, "idea": 3-4 sentences of intuition, "concepts": [3-5 {"term": string, "meaning": one sentence}], "tradeoffs": [2-3 {"option": string, "pros": string, "cons": string}], "numbers": [2-4 useful back-of-envelope numbers or rules of thumb], "flow": [3-6 steps describing a reference architecture or request flow]},` : `"lesson": null,`}
+ ${recall}
+ "problem": {"title": string, "difficulty": "${difficultyFor(topic)}", "statement": a realistic design prompt with scale numbers (Indian-scale examples welcome), "requirements": functional and non-functional requirements as short text, "hints": [3 progressively stronger hints], "solution": {"approach": a strong reference design in under 180 words, "components": [4-8 key components with one-line roles], "bottlenecks": the main bottlenecks and how to handle them}}}`;
+  return `You are an expert ${tr.kind === "dsa" ? "DSA" : tr.name} coach taking a ${profile.level} engineer from India towards expert level (top product-company interviews and competitive problem solving). They code in Java and Python.
+${common}
+Reply with only a JSON object:
+{${mode === "learn" ? `"lesson": {"title": string, "idea": 3-4 sentences of intuition, "recognise": [2-4 signals in a problem that suggest this technique], "template": {"Java": a reusable code template in Java 17+ (max 20 lines), "Python": the same template in Python 3}, "complexity": typical time and space complexity, "pitfalls": [2-3 common mistakes]},` : `"lesson": null,`}
+ ${recall}
+ "problem": {"title": string, "difficulty": "${difficultyFor(topic)}", "statement": a clear original problem statement, "examples": 1-2 input/output examples with a short explanation, "constraints": string, "hints": [3 progressively stronger hints], "solution": {"approach": 2-4 sentences, "code": {"Java": a correct, clean solution in Java 17+ (max 35 lines), "Python": the same solution in Python 3}, "complexity": time and space}}}
+Keep each code line under 80 characters where you can.`;
+}
+const LANGS = ["Java", "Python"];
+/* Code arrives as {Java, Python}; older sessions stored one string in a single language. */
+function codeMap(v, max) {
+  if (typeof v === "string") { const c = s(v, max); return c ? { [guessLang(c)]: c } : {}; }
+  const out = {};
+  for (const l of LANGS) { const c = s(v?.[l] ?? v?.[l.toLowerCase()], max); if (c) out[l] = c; }
+  return out;
+}
+const guessLang = (code) => (/^\s*def |\bself\b|:\s*$|\belif\b|print\(/m.test(code) && !/;\s*$/m.test(code) ? "Python" : "Java");
+const strs = (v, n, m) => (Array.isArray(v) ? v.slice(0, n).map((x) => s(x, m)).filter(Boolean) : []);
+function cleanSession(r, kind) {
+  const p = r?.problem;
+  if (!p || !s(p.statement)) throw { code: "invalid_json" };
+  const L = r.lesson;
+  const lesson = L && s(L.idea) ? {
+    title: s(L.title, 120), idea: s(L.idea, 1000), recognise: strs(L.recognise, 4, 240), template: codeMap(L.template, 1600), complexity: s(L.complexity, 200),
+    pitfalls: strs(L.pitfalls, 3, 240), numbers: strs(L.numbers, 4, 200), flow: strs(L.flow, 6, 240),
+    concepts: (Array.isArray(L.concepts) ? L.concepts : []).slice(0, 5).map((c) => ({ term: s(c?.term, 80), meaning: s(c?.meaning, 260) })).filter((c) => c.term),
+    tradeoffs: (Array.isArray(L.tradeoffs) ? L.tradeoffs : []).slice(0, 3).map((t) => ({ option: s(t?.option, 80), pros: s(t?.pros, 240), cons: s(t?.cons, 240) })).filter((t) => t.option),
+  } : null;
+  const sol = p.solution || {};
+  return {
+    lesson, recall: (Array.isArray(r.recall) ? r.recall : []).map(cleanQuiz).filter(Boolean).slice(0, 3),
+    problem: { title: s(p.title, 160), difficulty: s(p.difficulty, 20), statement: s(p.statement, 2500), examples: s(p.examples, 1500), constraints: s(p.constraints, 600),
+      requirements: s(p.requirements, 1200), hints: strs(p.hints, 3, 400),
+      solution: { approach: s(sol.approach, 1500), code: codeMap(sol.code, 3000), complexity: s(sol.complexity, 200), components: strs(sol.components, 8, 240), bottlenecks: s(sol.bottlenecks, 800) } },
+  };
+}
+async function startSession(tr) {
+  const f = focusFor(tr);
+  if (!f || !sample || masteryBusy[tr.id]) return;
+  masteryBusy[tr.id] = "Preparing your session…"; renderMastery();
+  try {
+    const r = await sample.json(sessionPrompt(tr, f.topic, f.mode), { modelTier: "complex", cache: { gcTime: 864e5 } });
+    setSession(tr.id, { topicId: f.topic.id, mode: f.mode, content: cleanSession(r, tr.kind), recallAnswers: {}, hints: 0, peeked: false, answer: "", grade: null, graded: false });
+  } catch (e) { banner(e?.code === "rate_limited" ? "You've hit a Claude usage limit. Try the session later." : "Couldn't prepare the session. Please try again."); }
+  finally { delete masteryBusy[tr.id]; renderMastery(); }
+}
+/* Older sessions hold code in one language only: convert it the first time you switch. */
+const translating = {};
+function legacyMaps(sess) {
+  const c = sess.content;
+  if (c.lesson && typeof c.lesson.template === "string") c.lesson.template = codeMap(c.lesson.template, 1600);
+  if (typeof c.problem.solution.code === "string") c.problem.solution.code = codeMap(c.problem.solution.code, 3000);
+  return c;
+}
+async function ensureLang(tr) {
+  const sess = day.mastery?.[tr.id], lang = mastery.lang;
+  if (!sess?.content || !sample || translating[tr.id]) return;
+  const c = legacyMaps(sess), tpl = c.lesson?.template || {}, sol = c.problem.solution.code || {};
+  const needTpl = Object.keys(tpl).length && !tpl[lang], needSol = Object.keys(sol).length && !sol[lang];
+  if (!needTpl && !needSol) return;
+  const from = Object.keys(needTpl ? tpl : sol)[0];
+  translating[tr.id] = true; renderMastery();
+  try {
+    const r = await sample.json(`Translate these code snippets from ${from} into idiomatic ${lang === "Python" ? "Python 3" : "Java 17+"}. Keep the same algorithm, names in the target language's style, and comments. Keep lines under 80 characters.
+Reply with only a JSON object: {"template": translated template or "", "solution": translated solution or ""}
+
+Template:
+${needTpl ? tpl[from] : "(none)"}
+
+Solution:
+${needSol ? sol[from] : "(none)"}`, { modelTier: "quick", cache: { gcTime: 864e5 } });
+    if (needTpl && s(r?.template)) c.lesson.template = { ...tpl, [lang]: s(r.template, 1600) };
+    if (needSol && s(r?.solution)) c.problem.solution.code = { ...sol, [lang]: s(r.solution, 3000) };
+    setSession(tr.id, { content: c });
+  } catch { banner(`Couldn't convert the code to ${lang}. Showing the original.`); }
+  finally { delete translating[tr.id]; renderMastery(); }
+}
+function codeBlock(map, tr) {
+  const m = typeof map === "string" ? codeMap(map, 3000) : map || {};
+  const have = m[mastery.lang], other = LANGS.find((l) => m[l]);
+  if (have) return { lang: mastery.lang, node: el("pre", {}, el("code", {}, have)) };
+  if (!other) return null;
+  return { lang: other, node: el("div", {}, el("p", { class: "small muted", style: "margin:0 0 6px" }, translating[tr.id] ? `Converting to ${mastery.lang}…` : `Shown in ${other}.`), el("pre", {}, el("code", {}, m[other]))) };
+}
+async function gradePractice(tr, answer) {
+  const sess = day.mastery?.[tr.id], topic = tr.topics.find((t) => t.id === sess?.topicId);
+  if (!sess || !topic || !sample) return;
+  masteryBusy[tr.id] = "Reviewing your answer…"; setSession(tr.id, { answer }); renderMastery();
+  const p = sess.content.problem;
+  const rubric = tr.kind === "sd"
+    ? "Judge requirements clarification, API and data model, high-level components, scaling strategy, bottlenecks and trade-offs, and reliability. 7 = would pass a senior interview."
+    : `Judge correctness (trace through the examples and edge cases), optimality of time and space complexity, code quality (Java or Python, whichever they used), and edge-case handling. 7 = would pass a strong product-company interview.`;
+  try {
+    const r = await sample.json(`You are a demanding but encouraging ${tr.name} coach. Grade the learner's answer to this ${p.difficulty} problem on "${topic.name}". ${rubric}
+Score 0-10. Be specific; quote their mistakes. If the code has a bug, name the failing input.
+
+Problem: ${p.title}
+${p.statement}
+${p.examples ? "Examples: " + p.examples : ""}${p.requirements ? "\nRequirements: " + p.requirements : ""}
+Reference approach (for you, not to copy into feedback verbatim): ${p.solution.approach}
+
+Learner's answer:
+"""
+${answer.slice(0, 8000)}
+"""
+
+Reply with only a JSON object: {"score": integer 0-10, "verdict": one sentence, "strengths": [1-3], "gaps": [1-4 specific gaps or bugs], "complexity": their solution's time/space complexity and whether it's optimal (or "" for design), "next": one sentence on exactly what to practise next to level up}`, { modelTier: "complex", cache: false });
+    let score = Math.round(Math.min(10, Math.max(0, Number(r?.score))));
+    if (!Number.isFinite(score)) throw { code: "invalid_json" };
+    const capped = sess.peeked && score > 6;
+    if (capped) score = 6;
+    const grade = { score, capped, verdict: s(r.verdict, 400), strengths: strs(r.strengths, 3, 300), gaps: strs(r.gaps, 4, 300), complexity: s(r.complexity, 300), next: s(r.next, 300) };
+    if (!sess.graded) {
+      const recallQs = sess.content.recall || [], ra = sess.recallAnswers || {};
+      const recallPct = recallQs.length ? recallQs.filter((q, i) => ra[i] === q.answer).length / recallQs.length : null;
+      const combined = recallPct == null ? score : Math.round(score * 0.75 + recallPct * 10 * 0.25);
+      applyScore(topic, combined);
+      grade.combined = combined;
+    }
+    setSession(tr.id, { grade, graded: true });
+    renderTopOnly();
+  } catch (e) { banner(e?.code === "rate_limited" ? "You've hit a Claude usage limit. Try again later." : "Couldn't grade your answer. Please try again."); }
+  finally { delete masteryBusy[tr.id]; renderMastery(); }
+}
+async function suggestSyllabus(tr) {
+  if (!sample) return;
+  masteryBusy[tr.id] = "Building a syllabus…"; renderMastery();
+  try {
+    const r = await sample.json(`Create an ordered syllabus that takes a ${profile.level} engineer from beginner to expert in "${tr.name}". 12-20 topics, each a short name (max 6 words), ordered so each builds on the previous ones.
+Reply with only a JSON object: {"topics": [string]}`, { cache: { gcTime: 864e5 } });
+    const names = strs(r?.topics, 20, 60);
+    if (!names.length) throw { code: "invalid_json" };
+    const have = new Set(tr.topics.map((t) => t.name.toLowerCase()));
+    tr.topics.push(...names.filter((n) => !have.has(n.toLowerCase())).map(newTopic));
+    saveMastery();
+  } catch { banner("Couldn't build a syllabus. Add topics by hand or try again."); }
+  finally { delete masteryBusy[tr.id]; renderMastery(); }
+}
+
+function pips(level) { return el("span", { class: "pips", "aria-label": `${LEVEL_NAMES[level]}, level ${level} of 5` }, [1, 2, 3, 4, 5].map((i) => el("i", { class: i <= level ? "on" : "" }))); }
+function dueLabel(t) {
+  if (t.level === 0) return "new";
+  if (!t.due) return "";
+  const d = Math.round((new Date(t.due + "T12:00:00") - new Date(TODAY + "T12:00:00")) / 864e5);
+  return d <= 0 ? "review due" : `review in ${d}d`;
+}
+function renderMastery() {
+  const card = $("masteryCard");
+  if (!card) return;
+  if (masteryTab >= mastery.tracks.length) masteryTab = 0;
+  const tr = mastery.tracks[masteryTab];
+  const tabs = el("div", { class: "tabs", role: "tablist" }, mastery.tracks.map((t, i) => {
+    const b = el("button", { class: "tab", type: "button", role: "tab", "aria-selected": String(i === masteryTab) }, t.name, day.mastery?.[t.id]?.graded ? el("span", { class: "tick" }, "✓") : null);
+    b.onclick = () => { masteryTab = i; editingSyllabus = false; renderMastery(); };
+    return b;
+  }), (() => { const b = el("button", { class: "tab", type: "button", title: "Add a track" }, "+ Track"); b.onclick = addTrack; return b; })());
+  const nodes = [head("Mastery coach", "mastery", el("span", { class: "small muted" }, "· DSA, system design and your own tracks")), tabs];
+  if (!tr) { card.replaceChildren(...nodes); return; }
+
+  const solid = tr.topics.filter((t) => t.level >= 3).length, pct = Math.round((avgLevel(tr) / 5) * 100);
+  const lang = tr.kind === "sd" ? null : el("div", { class: "row small" }, "Code in:", ["Java", "Python"].map((l) => {
+    const c = el("button", { class: "chip", type: "button", "aria-pressed": String(mastery.lang === l) }, l);
+    c.onclick = () => { mastery.lang = l; saveMastery(); renderMastery(); ensureLang(tr); };
+    return c;
+  }));
+  const editBtn = el("button", { class: "btn ghost", type: "button" }, editingSyllabus ? "Done editing" : "Edit syllabus");
+  editBtn.onclick = () => { editingSyllabus = !editingSyllabus; renderMastery(); };
+  nodes.push(el("div", { class: "rankrow" },
+    el("div", {}, el("div", { class: "rank" }, rankOf(tr)), el("div", { class: "small muted" }, `${solid} of ${tr.topics.length} topics Solid or better · ${pct}% to expert`)),
+    el("div", { class: "row" }, lang, editBtn)),
+    el("div", { class: "meterbar" }, el("i", { style: `width:${pct}%` })));
+
+  if (editingSyllabus) nodes.push(renderSyllabusEditor(tr));
+  else if (!tr.topics.length) nodes.push(el("p", { class: "muted", style: "margin:0" }, "This track has no topics yet. Use Edit syllabus to add some, or let Claude suggest them."));
+  else nodes.push(renderSession(tr));
+
+  if (!editingSyllabus && tr.topics.length) nodes.push(el("details", { class: "map" }, el("summary", {}, `Your ${tr.name} map`),
+    el("div", { class: "maplist" }, tr.topics.map((t, i) => {
+      const f = focusFor(tr), sess = day.mastery?.[tr.id];
+      const row = el("button", { class: "maprow" + (f?.topic.id === t.id ? " current" : ""), type: "button", disabled: !!sess?.content, title: sess?.content ? "Today's session has started" : "Practise this topic today" },
+        el("span", { class: "num" }, String(i + 1)), el("span", { class: "tname" }, t.name), pips(t.level), el("span", { class: "due" }, dueLabel(t)));
+      row.onclick = () => { setSession(tr.id, { topicId: t.id, mode: t.level === 0 ? "learn" : "review" }); renderMastery(); };
+      return row;
+    })), el("p", { class: "small muted", style: "margin:6px 0 0" }, "Tap a topic to make it today's focus. Levels: " + LEVEL_NAMES.join(" → ") + ".")));
+  card.replaceChildren(...nodes);
+}
+
+function renderSession(tr) {
+  const f = focusFor(tr), sess = day.mastery?.[tr.id], box = el("div", { class: "session" });
+  if (!f) return box;
+  const t = f.topic;
+  box.append(el("div", { class: "row" }, el("span", { class: "tool" }, f.mode === "learn" ? "New topic" : "Review"), el("h3", {}, t.name), pips(t.level),
+    el("span", { class: "small muted" }, `${LEVEL_NAMES[t.level]} · ${difficultyFor(t)} practice`)));
+  if (masteryBusy[tr.id] && !sess?.content) { box.append(el("p", { class: "muted", style: "margin:0" }, masteryBusy[tr.id] + " This can take a minute.")); return box; }
+  if (!sess?.content) {
+    const b = el("button", { class: "btn accent", type: "button", disabled: !sample }, f.mode === "learn" ? "Start lesson & practice" : "Start review & practice");
+    b.onclick = () => startSession(tr);
+    box.append(el("p", { class: "small muted", style: "margin:0" }, f.mode === "learn" ? "You'll get a short lesson, then a practice problem graded by your coach." : "You'll get three recall questions, then a practice problem. Your score decides when this topic comes back."), b);
+    return box;
+  }
+  const c = sess.content, L = c.lesson;
+  if (L) {
+    const les = el("div", { class: "lesson" }, el("div", { class: "kicker" }, "Lesson"), L.title ? el("h3", {}, L.title) : null, el("p", { style: "margin:0" }, L.idea));
+    if (L.recognise.length) les.append(el("div", {}, el("b", {}, "Spot it when: "), el("ul", {}, L.recognise.map((x) => el("li", {}, x)))));
+    if (L.concepts.length) les.append(el("dl", { class: "facts" }, L.concepts.map((x) => [el("dt", {}, x.term), el("dd", {}, x.meaning)])));
+    if (L.tradeoffs.length) les.append(el("div", { class: "tablewrap" }, el("table", { class: "trade" }, el("thead", {}, el("tr", {}, el("th", {}, "Option"), el("th", {}, "Pros"), el("th", {}, "Cons"))),
+      el("tbody", {}, L.tradeoffs.map((x) => el("tr", {}, el("td", {}, x.option), el("td", {}, x.pros), el("td", {}, x.cons)))))));
+    if (L.flow.length) les.append(el("div", {}, el("b", {}, "How it fits together"), el("ol", { class: "steps" }, L.flow.map((x) => el("li", {}, x)))));
+    if (L.numbers.length) les.append(el("div", { class: "small" }, el("b", {}, "Numbers to know: "), L.numbers.join(" · ")));
+    const tpl = codeBlock(L.template, tr);
+    if (tpl) les.append(el("div", {}, el("b", {}, `Template (${tpl.lang})`), tpl.node));
+    if (L.complexity) les.append(el("div", { class: "small" }, el("b", {}, "Complexity: "), L.complexity));
+    if (L.pitfalls.length) les.append(el("div", { class: "try" }, el("b", {}, "Pitfalls: "), L.pitfalls.join(" · ")));
+    box.append(les);
+  }
+  if (c.recall.length) {
+    const ra = sess.recallAnswers || {};
+    box.append(el("div", { class: "quiz" }, el("div", { class: "kicker" }, "Recall"), c.recall.map((q, qi) => {
+      const picked = ra[qi];
+      return el("div", { class: "quiz" }, el("div", { style: "font-weight:700" }, `${qi + 1}. ${q.q}`), q.options.map((o, i) => {
+        const b = el("button", { class: picked == null ? "opt" : i === q.answer ? "opt right" : i === picked ? "opt wrong" : "opt", type: "button", disabled: picked != null }, o);
+        b.onclick = () => { setSession(tr.id, { recallAnswers: { ...ra, [qi]: i } }); renderMastery(); };
+        return b;
+      }), picked != null ? el("p", { class: "small", style: "margin:0" }, q.why) : null);
+    })));
+  }
+  const p = c.problem;
+  const prob = el("div", { class: "problem" }, el("div", { class: "row" }, el("span", { class: "kicker" }, "Practice"), el("span", { class: `chip diff-${(p.difficulty || "").toLowerCase()}` }, p.difficulty || difficultyFor(t))),
+    el("h3", {}, p.title), el("p", { style: "margin:0;white-space:pre-wrap" }, p.statement),
+    p.requirements ? el("div", { class: "small", style: "white-space:pre-wrap" }, el("b", {}, "Requirements: "), p.requirements) : null,
+    p.examples ? el("pre", {}, p.examples) : null,
+    p.constraints ? el("div", { class: "small muted" }, "Constraints: " + p.constraints) : null);
+  const shown = sess.hints || 0;
+  if (p.hints.length) {
+    prob.append(...p.hints.slice(0, shown).map((h, i) => el("div", { class: "try" }, el("b", {}, `Hint ${i + 1}: `), h)));
+    if (shown < p.hints.length && !sess.graded) { const hb = el("button", { class: "btn ghost", type: "button" }, `Show hint ${shown + 1} of ${p.hints.length}`); hb.onclick = () => { setSession(tr.id, { hints: shown + 1 }); renderMastery(); }; prob.append(hb); }
+  }
+  box.append(prob);
+  if (sess.grade) {
+    const g = sess.grade, tone = g.score >= 7 ? "good" : g.score >= 5 ? "medium" : "high";
+    const tp = tr.topics.find((x) => x.id === sess.topicId);
+    box.append(el("div", { class: "gradebox" },
+      el("div", { class: "row" }, el("span", { class: `gscore lv-${tone}` }, `${g.score}/10`), el("span", {}, g.verdict)),
+      g.capped ? el("p", { class: "small muted", style: "margin:0" }, "Capped at 6 because you opened the reference solution before answering.") : null,
+      g.strengths.length ? el("div", {}, el("b", { style: "color:var(--good)" }, "What worked"), el("ul", {}, g.strengths.map((x) => el("li", {}, x)))) : null,
+      g.gaps.length ? el("div", {}, el("b", { style: "color:var(--bad)" }, "Gaps to close"), el("ul", {}, g.gaps.map((x) => el("li", {}, x)))) : null,
+      g.complexity ? el("div", { class: "small" }, el("b", {}, "Complexity: "), g.complexity) : null,
+      g.next ? el("div", { class: "try" }, el("b", {}, "Coach: "), g.next) : null,
+      tp ? el("p", { class: "small muted", style: "margin:0" }, `${tp.name} is now ${LEVEL_NAMES[tp.level]}. Next review: ${tp.due}.`) : null,
+      el("details", {}, el("summary", {}, "Your answer"), el("pre", {}, sess.answer))));
+  } else {
+    const ta = el("textarea", { id: "masteryAnswer-" + tr.id, "aria-label": "Your answer", style: "min-height:180px;font-family:var(--mono);font-size:13.5px",
+      placeholder: tr.kind === "sd" ? "Requirements → API → data model → high-level design → scaling & bottlenecks → trade-offs" : `Explain your approach in a line or two, then write your ${mastery.lang} code (or pseudocode). Mention time and space complexity.` });
+    ta.value = sess.answer || "";
+    ta.oninput = () => { day.mastery[tr.id].answer = ta.value.slice(0, 8000); saveDay(); };
+    const go = el("button", { class: "btn accent", type: "button", disabled: !!masteryBusy[tr.id] }, masteryBusy[tr.id] || "Submit to coach");
+    go.onclick = () => { const v = ta.value.trim(); if (v.length < 20) { ta.focus(); return; } gradePractice(tr, v); };
+    box.append(ta, el("div", { class: "row" }, go, el("span", { class: "small muted" }, "Try it yourself first: that's what builds expertise.")));
+  }
+  const sol = p.solution;
+  const det = el("details", { class: "solution" }, el("summary", {}, sess.graded ? "Reference solution" : "Reference solution (caps today's score at 6)"),
+    sol.approach ? el("p", { style: "white-space:pre-wrap" }, sol.approach) : null,
+    sol.components.length ? el("ul", {}, sol.components.map((x) => el("li", {}, x))) : null,
+    sol.bottlenecks ? el("p", { class: "small" }, el("b", {}, "Bottlenecks: "), sol.bottlenecks) : null,
+    (() => { const b = codeBlock(sol.code, tr); return b ? el("div", {}, el("b", {}, `Solution (${b.lang})`), b.node) : null; })(),
+    sol.complexity ? el("p", { class: "small" }, el("b", {}, "Complexity: "), sol.complexity) : null);
+  det.ontoggle = () => { if (det.open && !sess.graded && !sess.peeked) setSession(tr.id, { peeked: true }); };
+  box.append(det);
+  return box;
+}
+
+function renderSyllabusEditor(tr) {
+  const wrap = el("div", { class: "syllabus" });
+  tr.topics.forEach((t, i) => {
+    const name = el("input", { type: "text", value: t.name, "aria-label": `Topic ${i + 1} name` });
+    name.onchange = () => { const v = name.value.trim().slice(0, 60); if (v) { t.name = v; saveMastery(); } else name.value = t.name; };
+    const up = el("button", { class: "x", type: "button", "aria-label": `Move ${t.name} up`, disabled: i === 0 }, "↑");
+    up.onclick = () => { [tr.topics[i - 1], tr.topics[i]] = [tr.topics[i], tr.topics[i - 1]]; saveMastery(); renderMastery(); };
+    const down = el("button", { class: "x", type: "button", "aria-label": `Move ${t.name} down`, disabled: i === tr.topics.length - 1 }, "↓");
+    down.onclick = () => { [tr.topics[i + 1], tr.topics[i]] = [tr.topics[i], tr.topics[i + 1]]; saveMastery(); renderMastery(); };
+    const del = el("button", { class: "x", type: "button", "aria-label": `Remove ${t.name}` }, "✕");
+    del.onclick = () => { tr.topics.splice(i, 1); saveMastery(); renderMastery(); };
+    wrap.append(el("div", { class: "sylrow" }, el("span", { class: "num" }, String(i + 1)), name, pips(t.level), up, down, del));
+  });
+  const add = el("input", { type: "text", placeholder: "Add a topic, e.g. Monotonic queue", "aria-label": "New topic" });
+  const addBtn = el("button", { class: "btn", type: "button" }, "Add topic");
+  const doAdd = () => { const v = add.value.trim().slice(0, 60); if (!v) return; tr.topics.push(newTopic(v)); saveMastery(); renderMastery(); };
+  addBtn.onclick = doAdd; add.onkeydown = (e) => { if (e.key === "Enter") { e.preventDefault(); doAdd(); } };
+  const tools = el("div", { class: "row" });
+  if (sample) { const sg = el("button", { class: "btn ghost", type: "button", disabled: !!masteryBusy[tr.id] }, masteryBusy[tr.id] || "Suggest topics with Claude"); sg.onclick = () => suggestSyllabus(tr); tools.append(sg); }
+  if (DEFAULT_TRACKS[tr.id]) {
+    const reset = el("button", { class: "btn ghost", type: "button" }, "Add missing default topics");
+    reset.onclick = () => { const have = new Set(tr.topics.map((t) => t.name)); tr.topics.push(...DEFAULT_TRACKS[tr.id].topics.filter((n) => !have.has(n)).map(newTopic)); saveMastery(); renderMastery(); };
+    tools.append(reset);
+  } else {
+    const rename = el("input", { type: "text", value: tr.name, "aria-label": "Track name", style: "max-width:220px" });
+    rename.onchange = () => { const v = rename.value.trim().slice(0, 40); if (v) { tr.name = v; saveMastery(); renderMastery(); } };
+    const delTrack = el("button", { class: "btn ghost", type: "button" }, "Delete this track");
+    let armed = false;
+    delTrack.onclick = () => { if (!armed) { armed = true; delTrack.textContent = "Tap again to delete"; return; } mastery.tracks = mastery.tracks.filter((x) => x !== tr); masteryTab = 0; editingSyllabus = false; saveMastery(); renderMastery(); };
+    tools.append(el("span", { class: "small muted" }, "Track name:"), rename, delTrack);
+  }
+  wrap.append(el("div", { class: "row" }, add, addBtn), tools,
+    el("p", { class: "small muted", style: "margin:0" }, "Order matters: new topics are taught top to bottom. Removing a topic deletes its progress."));
+  return wrap;
+}
+function addTrack() {
+  if (mastery.tracks.length >= 6) { banner("You can have up to 6 tracks."); return; }
+  const n = mastery.tracks.filter((t) => !DEFAULT_TRACKS[t.id]).length + 1;
+  mastery.tracks.push({ id: "custom-" + Math.random().toString(36).slice(2, 8), name: `My track ${n}`, kind: "custom", topics: [] });
+  masteryTab = mastery.tracks.length - 1; editingSyllabus = true; saveMastery(); renderMastery();
+}
+
+/* ----- Vibe coding tip ----- */
+let vibeLoading = false;
+async function topUpVibe() {
+  // Plans made before this section existed have no vibe tip: fetch just that part once.
+  if (!sample || vibeLoading || !day.content || day.content.vibe) return;
+  vibeLoading = true; renderVibe();
+  try {
+    const v = cleanVibe(await sample.json(`Write ${VIBE_SPEC()}\nReply with only that JSON object.`, { cache: { gcTime: 864e5 } }));
+    if (v) { day.content = { ...day.content, vibe: v }; saveDay(); }
+  } catch { /* the card says it couldn't load */ }
+  finally { vibeLoading = false; renderVibe(); }
+}
+function copyText(text, btn) {
+  const done = () => { btn.textContent = "Copied"; setTimeout(() => { btn.textContent = "Copy prompt"; }, 1500); };
+  try {
+    navigator.clipboard.writeText(text).then(done, () => selectPrompt(btn));
+  } catch { selectPrompt(btn); }
+}
+function selectPrompt(btn) {
+  const pre = btn.closest(".card")?.querySelector(".prompt");
+  if (!pre) return;
+  const r = document.createRange(); r.selectNodeContents(pre);
+  const sel = getSelection(); sel.removeAllRanges(); sel.addRange(r);
+  btn.textContent = "Selected: press Ctrl+C";
+}
+function renderVibe() {
+  const v = content().vibe;
+  const card = $("vibeCard");
+  if (!v) {
+    card.replaceChildren(head("Vibe coding tip", "vibe", el("span", { class: "small muted" }, "· " + vibeTool())),
+      el("p", { class: "muted", style: "margin:0" }, vibeLoading ? `Writing today's ${vibeTool()} tip…` : "Today's tip couldn't be loaded. It will come with tomorrow's plan."));
+    return;
+  }
+  const copy = el("button", { class: "btn ghost", type: "button" }, "Copy prompt");
+  copy.onclick = () => copyText(v.prompt, copy);
+  card.replaceChildren(head("Vibe coding tip", "vibe", el("span", { class: "tool" }, v.tool)),
+    el("h3", {}, v.title), el("p", { style: "margin:0" }, v.body),
+    v.steps.length ? el("ol", { class: "steps" }, v.steps.map((x) => el("li", {}, x))) : null,
+    v.prompt ? el("div", { class: "promptbox" }, el("div", { class: "row", style: "justify-content:space-between" }, el("span", { class: "kicker" }, "Try this prompt"), copy),
+      el("pre", { class: "prompt" }, v.prompt)) : null,
+    v.pitfall ? el("div", { class: "try" }, el("b", {}, "Avoid: "), v.pitfall) : null,
+    el("p", { class: "small muted", style: "margin:0" }, `Tomorrow: ${VIBE_TOOLS[(dayIndex + 1) % VIBE_TOOLS.length]}`));
+}
+
+/* ----- Learn ----- */
+const quizKey = (l) => l.topic;
+function renderLearn() {
+  const L = content().lessons;
+  if (learnTab >= L.length) learnTab = 0;
+  const tabs = el("div", { class: "tabs", role: "tablist" }, L.map((l, i) => {
+    const t = el("button", { class: "tab", type: "button", role: "tab", "aria-selected": String(learnTab === i) }, l.topic, day.quiz?.[quizKey(l)] != null ? el("span", { class: "tick" }, "✓") : null);
+    t.onclick = () => { learnTab = i; renderLearn(); };
+    return t;
+  }));
+  const x = L[learnTab], panel = el("div", { class: "quiz", role: "tabpanel" });
+  if (isEnglish(x.topic)) panel.append(el("div", { class: "word" }, x.title), x.hindi ? el("div", { class: "muted" }, "Hindi: " + x.hindi) : null);
+  else panel.append(el("h3", {}, x.title));
+  panel.append(el("p", { style: "margin:0" }, x.body),
+    x.example ? el("p", { style: "margin:0;font-style:italic" }, "“" + x.example + "”") : null,
+    x.code ? el("pre", {}, el("code", {}, x.code)) : null);
+  if (x.quiz) panel.append(renderQuiz(quizKey(x), x.quiz, L));
+  $("learnCard").replaceChildren(head("Learn: your topics", "learn"), tabs, panel);
+}
+function renderQuiz(key, q, lessons) {
+  const picked = day.quiz?.[key];
+  const box = el("div", { class: "quiz" }, el("div", { class: "kicker", style: "margin-top:6px" }, "Quick check"), el("div", { style: "font-weight:700" }, q.q));
+  q.options.forEach((o, i) => {
+    const cls = picked == null ? "opt" : i === q.answer ? "opt right" : i === picked ? "opt wrong" : "opt";
+    const b = el("button", { class: cls, type: "button", disabled: picked != null }, o);
+    b.onclick = () => {
+      day.quiz = { ...day.quiz, [key]: i };
+      if (lessons.filter((l) => l.quiz).every((l) => day.quiz[quizKey(l)] != null)) day.done = { ...day.done, learn: true };
+      saveDay(); renderAll();
+    };
+    box.append(b);
+  });
+  if (picked != null) {
+    box.append(el("p", { class: "small", style: "margin:0" }, el("b", { style: `color:var(${picked === q.answer ? "--good" : "--bad"})` }, picked === q.answer ? "Correct. " : "Not quite. "), q.why));
+    const next = lessons.findIndex((l) => l.quiz && day.quiz?.[quizKey(l)] == null);
+    if (next >= 0) { const n = el("button", { class: "btn ghost", type: "button" }, `Next: ${lessons[next].topic}`); n.onclick = () => { learnTab = next; renderLearn(); }; box.append(n); }
+  }
+  return box;
+}
+
+/* ----- GenAI news + paper summaries ----- */
+const HF = "Hugging Face";
+let papers = null, newsState = "idle", explained = null, newsMode = "today", searchQuery = "";
+const summaries = {};       // paper id -> {state, data, fromAbstract, error}
+const mcpUnavailable = (e) => ["server_not_connected", "needs_reauth", "not_in_manifest", "blocked_by_policy", "selection_required"].includes(e?.code);
+async function hf(op, args, cacheMs = 864e5) {
+  const r = await mcp.callTool(HF, "hf_fs", { operations: [{ cmd: op, args }] }, { cache: { staleTime: 300000, gcTime: cacheMs } });
+  let p = r.payload;
+  if (!p) { const t = r.content?.find((c) => c.type === "text")?.text; p = t ? JSON.parse(t) : null; }
+  const res = p?.results?.[0];
+  if (res?.status && res.status !== "success") throw { code: "hf_error" };
+  return res?.result;
+}
+function toPaper(e) {
+  const id = s(e.name, 30);
+  return { id, title: s(e.title, 300), description: s(e.description, 700), upvotes: Number(e.upvotes) || 0, date: s(e.daily_papers_date || e.published_at, 10),
+    url: /^https:\/\/huggingface\.co\//.test(e.url) ? e.url : `https://huggingface.co/papers/${encodeURIComponent(id)}`,
+    arxiv: /^\d{4}\.\d{4,5}$/.test(id) ? `https://arxiv.org/abs/${id}` : null, pdf: /^\d{4}\.\d{4,5}$/.test(id) ? `https://arxiv.org/pdf/${id}` : null };
+}
+async function loadNews() {
+  if (!mcp) { newsState = "unavailable"; renderNews(); return; }
+  newsState = "loading"; explained = null; renderNews();
+  try {
+    const result = newsMode === "today"
+      ? await hf("ls", ["hf://papers/daily/latest", "--limit", "6"])
+      : await hf("search", ["hf://papers", searchQuery, "--limit", "6"], 6 * 36e5);
+    const entries = result?.entries;
+    if (!Array.isArray(entries) || !entries.length) { papers = []; newsState = "ready"; renderNews(); return; }
+    papers = entries.slice(0, 6).map(toPaper);
+    newsState = "ready";
+    explainNews();
+  } catch (e) { newsState = mcpUnavailable(e) ? "notconnected" : "error"; }
+  renderNews();
+}
+async function explainNews() {
+  if (!sample || !papers?.length) return;
+  const key = papers.map((p) => p.id).join(",");
+  try {
+    const out = await sample.json(`Explain each of these AI research papers to a busy software engineer in one plain-English sentence (max 25 words): what it does and why it matters. No hype.
+Reply with only a JSON object mapping paper id to sentence, e.g. {"2610.12572": "..."}.
+
+${papers.map((p) => `${p.id}: ${p.title}. ${p.description}`).join("\n")}`, { modelTier: "quick", cache: { gcTime: 864e5 } });
+    if (papers.map((p) => p.id).join(",") === key) { explained = out && typeof out === "object" ? out : null; renderNews(); }
+  } catch { /* keep the abstracts */ }
+}
+
+/* Summarise one paper: read its full text from Hugging Face, then ask Claude for a structured digest. */
+async function summarise(p) {
+  if (!sample) return;
+  summaries[p.id] = { state: "loading" }; renderNews();
+  let text = "", fromAbstract = false;
+  try {
+    const r = await hf("cat", [`hf://papers/${p.id}/paper.md`, "--max-bytes", "60000"]);
+    text = s(r?.content, 60000);
+  } catch { /* fall back to the abstract */ }
+  if (text.length < 500) { text = `Title: ${p.title}\nAbstract: ${p.description}`; fromAbstract = true; }
+  try {
+    const d = await sample.json(`You are summarising an AI research paper for a working software engineer (level: ${profile.level}) who wants to understand it in two minutes and decide whether to read it in full.
+Use plain English; explain any jargon you must use. Be faithful to the paper: do not invent results or numbers.${fromAbstract ? " Only the abstract is available, so say less rather than guess." : ""}
+
+Reply with only a JSON object:
+{"tldr": one sentence,
+ "key_idea": 2-3 sentences on the core idea or trick,
+ "how_it_works": [2-4 short steps],
+ "results": one sentence on what they showed (with numbers only if stated),
+ "why_it_matters": one sentence for practitioners,
+ "limitations": one sentence,
+ "read_if": one sentence on who should read the full paper,
+ "terms": [up to 3 {"term": string, "meaning": short plain explanation}]}
+
+Paper:
+"""
+${text}
+"""`, { cache: { gcTime: 864e5 } });
+    const list = (v, n, m) => (Array.isArray(v) ? v.slice(0, n).map((x) => s(x, m)).filter(Boolean) : []);
+    summaries[p.id] = { state: "ready", fromAbstract, data: {
+      tldr: s(d?.tldr, 400), key_idea: s(d?.key_idea, 900), how_it_works: list(d?.how_it_works, 4, 300), results: s(d?.results, 400),
+      why_it_matters: s(d?.why_it_matters, 400), limitations: s(d?.limitations, 400), read_if: s(d?.read_if, 300),
+      terms: (Array.isArray(d?.terms) ? d.terms : []).slice(0, 3).map((t) => ({ term: s(t?.term, 60), meaning: s(t?.meaning, 240) })).filter((t) => t.term) } };
+    if (!day.done.news) { day.done = { ...day.done, news: true }; saveDay(); renderTopOnly(); const b = $("newsCard").querySelector(".done"); if (b) { b.setAttribute("aria-pressed", "true"); b.textContent = "✓ Done"; } }
+  } catch (e) {
+    summaries[p.id] = { state: "error", error: e?.code === "rate_limited" ? "You've hit a Claude usage limit. Try later." : "Couldn't summarise this paper. Try again." };
+  }
+  renderNews();
+}
+function links(p) {
+  return el("div", { class: "row small" }, el("span", { class: "muted" }, "Full paper:"),
+    el("a", { href: p.url, target: "_blank", rel: "noopener" }, "Hugging Face"),
+    p.arxiv ? el("a", { href: p.arxiv, target: "_blank", rel: "noopener" }, "arXiv") : null,
+    p.pdf ? el("a", { href: p.pdf, target: "_blank", rel: "noopener" }, "PDF") : null);
+}
+function renderSummary(p) {
+  const st = summaries[p.id];
+  if (!st) {
+    const b = el("button", { class: "btn ghost", type: "button", disabled: !sample }, "Summarise & key idea");
+    b.onclick = () => summarise(p);
+    return el("div", { class: "row" }, b, links(p));
+  }
+  if (st.state === "loading") return el("p", { class: "small muted", style: "margin:0" }, "Reading the paper and writing a summary… about 30 seconds.");
+  if (st.state === "error") { const b = el("button", { class: "btn ghost", type: "button" }, "Try again"); b.onclick = () => summarise(p); return el("div", { class: "row" }, el("span", { class: "small status err" }, st.error), b); }
+  const d = st.data;
+  return el("div", { class: "digest" },
+    d.tldr ? el("p", { class: "tldr" }, d.tldr) : null,
+    el("div", {}, el("div", { class: "kicker" }, "Key idea"), el("p", { style: "margin:4px 0 0" }, d.key_idea)),
+    d.how_it_works.length ? el("div", {}, el("div", { class: "kicker" }, "How it works"), el("ol", { class: "steps" }, d.how_it_works.map((x) => el("li", {}, x)))) : null,
+    el("dl", { class: "facts" },
+      d.results ? [el("dt", {}, "Results"), el("dd", {}, d.results)] : null,
+      d.why_it_matters ? [el("dt", {}, "Why it matters"), el("dd", {}, d.why_it_matters)] : null,
+      d.limitations ? [el("dt", {}, "Limitations"), el("dd", {}, d.limitations)] : null,
+      d.read_if ? [el("dt", {}, "Read the full paper if"), el("dd", {}, d.read_if)] : null),
+    d.terms.length ? el("div", { class: "small" }, el("b", {}, "Terms: "), d.terms.map((t, i) => [i ? " · " : "", el("b", {}, t.term), " — ", t.meaning])) : null,
+    st.fromAbstract ? el("p", { class: "small muted", style: "margin:0" }, "Summarised from the abstract only; the full text wasn't available.") : null,
+    links(p));
+}
+function renderNews() {
+  const card = $("newsCard");
+  const hd = head("GenAI research", "news");
+  const modeTabs = el("div", { class: "tabs", role: "tablist" },
+    [["today", "Today's top papers"], ["search", "Search a topic"]].map(([k, label]) => {
+      const t = el("button", { class: "tab", type: "button", role: "tab", "aria-selected": String(newsMode === k) }, label);
+      t.onclick = () => { if (newsMode === k) return; newsMode = k; if (k === "today") loadNews(); else { papers = null; newsState = "idle"; renderNews(); } };
+      return t;
+    }));
+  const nodes = [hd, modeTabs];
+  if (newsMode === "search") {
+    const inp = el("input", { type: "text", id: "paperQuery", value: searchQuery, placeholder: "e.g. RAG evaluation, AI agents, code generation", "aria-label": "Search research papers", style: "flex:1;min-width:0" });
+    const form = el("form", { class: "row" }, inp, el("button", { class: "btn", type: "submit", disabled: !mcp }, "Search"));
+    form.onsubmit = (e) => { e.preventDefault(); const q = inp.value.trim().slice(0, 120); if (q) { searchQuery = q; loadNews(); } };
+    const ideas = [...new Set([...profile.topics.filter((t) => !isEnglish(t) && !WORK_TOPICS.includes(t)), "AI agents", "LLM evaluation"])].slice(0, 5);
+    nodes.push(form, el("div", { class: "chips" }, ideas.map((t) => { const c = el("button", { class: "chip", type: "button" }, t); c.onclick = () => { searchQuery = t; loadNews(); }; return c; })));
+  }
+  if (newsState === "ready") {
+    if (!papers.length) nodes.push(el("p", { class: "muted", style: "margin:0" }, "No papers found. Try a broader search."));
+    else nodes.push(el("div", { class: "small muted" }, newsMode === "today" ? `Top AI papers on Hugging Face · ${papers[0]?.date || TODAY}` : `Papers matching “${searchQuery}”`),
+      el("div", { class: "news" }, papers.map((p) => el("div", { class: "paper" },
+        el("a", { href: p.url, target: "_blank", rel: "noopener" }, p.title),
+        el("div", { class: "small" }, typeof explained?.[p.id] === "string" ? explained[p.id].slice(0, 300) : p.description),
+        el("span", { class: "up" }, `▲ ${p.upvotes} upvotes${newsMode === "search" && p.date ? " · " + p.date.slice(0, 4) : ""}`),
+        renderSummary(p)))));
+  } else {
+    const msg = { idle: newsMode === "search" ? "Search Hugging Face papers on any AI topic, then summarise any result." : "", loading: "Fetching papers…",
+      unavailable: "Research papers need the Hugging Face connector, which isn't available in this view.",
+      notconnected: "Connect Hugging Face in claude.ai Settings → Connectors to see and summarise AI papers here.", error: "Couldn't load papers." }[newsState];
+    if (msg) nodes.push(el("p", { class: "muted", style: "margin:0" }, msg));
+    if (newsState === "error") nodes.push(el("button", { class: "btn ghost", type: "button", onclick: loadNews }, "Try again"));
+  }
+  card.replaceChildren(...nodes);
+}
+
+/* ----- Reflect ----- */
+function renderReflect() {
+  const ta = el("textarea", { id: "note", placeholder: "One thing I'll apply today…", "aria-label": "Your reflection" });
+  ta.value = day.note || "";
+  ta.oninput = () => { day.note = ta.value.slice(0, 1000); if (day.note.trim() && !day.done.reflect) { day.done = { ...day.done, reflect: true }; renderTopOnly(); const d = $("reflectCard").querySelector(".done"); if (d) { d.setAttribute("aria-pressed", "true"); d.textContent = "✓ Done"; } } saveDay(); };
+  const prev = history.find((d) => d.date < TODAY && d.note);
+  $("reflectCard").replaceChildren(head("Reflect", "reflect"), ta,
+    prev ? el("p", { class: "small muted", style: "margin:0" }, `On ${new Date(prev.date + "T12:00:00").toLocaleDateString("en-IN", { day: "numeric", month: "short" })} you wrote: “${prev.note.slice(0, 200)}”`) : null);
+}
+
+/* ---------- Setup wiring ---------- */
+$("toggleSetup").onclick = () => { const s = $("setup"); s.hidden = !s.hidden; $("toggleSetup").textContent = s.hidden ? "Edit" : "Close"; };
+$("addTopic").onclick = () => { const v = $("customTopic").value.trim().slice(0, 40); if (v && !profile.topics.includes(v) && profile.topics.length < 8) profile.topics = [...profile.topics, v]; $("customTopic").value = ""; renderSetup(); };
+$("customTopic").onkeydown = (e) => { if (e.key === "Enter") { e.preventDefault(); $("addTopic").click(); } };
+$("saveSetup").onclick = async () => {
+  if (!profile.topics.length) { $("setupStatus").textContent = "Pick at least one topic."; $("setupStatus").className = "status small err"; return; }
+  hasProfile = true;
+  if (db && userId) await store.profileRef().set({ topics: profile.topics, level: profile.level }).catch(() => banner("Couldn't save your topics."));
+  $("setup").hidden = true; $("toggleSetup").textContent = "Edit"; $("setupStatus").textContent = "";
+  day.content = null; renderAll(); generate();
+};
+
+/* ---------- Boot ---------- */
+renderAll();
+(async () => {
+  const use = (n) => window.claude?.use?.(n) ?? Promise.resolve(null);
+  const [dbNs, user, smp, m] = await Promise.all([use("db"), use("user"), use("sample"), use("mcp")]);
+  sample = smp; mcp = m;
+  userId = user ? await user.id() : null;
+  if (dbNs && userId) {
+    db = dbNs;
+    try {
+      const [p, today, past, m] = await Promise.all([store.profileRef().get(), store.dayRef(TODAY).get(), store.days().orderBy("date", "desc").limit(60).get(), masteryRef().get()]);
+      if (m.exists) { const d = m.data(); if (Array.isArray(d.tracks) && d.tracks.length) mastery = { lang: d.lang === "Python" ? "Python" : "Java", tracks: d.tracks }; }
+      if (p.exists) { const d = p.data(); profile = { topics: Array.isArray(d.topics) && d.topics.length ? d.topics : profile.topics, level: LEVELS.includes(d.level) ? d.level : profile.level }; hasProfile = true; }
+      if (today.exists) day = { ...day, ...today.data() };
+      history = past.docs.map((d) => d.data()).filter((d) => d.date !== TODAY);
+    } catch { banner("Couldn't load your saved progress."); }
+  } else {
+    banner("Sign in to Claude to keep your streak and progress. For now, today's progress lasts until you close this page.");
+  }
+  if (!hasProfile) { $("setup").hidden = false; $("toggleSetup").textContent = "Close"; }
+  renderAll();
+  loadNews();
+  if (hasProfile && !day.content && sample) generate();
+  else topUpVibe();
+  if (!sample) banner("Claude isn't available in this view, so you're seeing an example plan.");
+})();
+</script>

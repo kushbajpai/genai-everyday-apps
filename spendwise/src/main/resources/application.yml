@@ -1,0 +1,28 @@
+spring:
+  application:
+    name: spendwise
+  datasource:
+    url: jdbc:h2:file:./data/spendwise;AUTO_SERVER=TRUE
+  jpa:
+    hibernate:
+      ddl-auto: update
+    open-in-view: false
+  servlet:
+    multipart:
+      max-file-size: 5MB
+      max-request-size: 6MB
+  jackson:
+    serialization:
+      write-dates-as-timestamps: false
+
+spendwise:
+  ai:
+    model: ${SPENDWISE_MODEL:claude-opus-5-5}
+    effort: ${SPENDWISE_EFFORT:medium}
+    fallbacks: ${SPENDWISE_FALLBACKS:true}
+
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health,info

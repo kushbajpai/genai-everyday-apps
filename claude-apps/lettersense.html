@@ -1,0 +1,448 @@
+<title>LetterSense</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,500;12..96,700&family=Instrument+Sans:wght@400;500;600&family=IBM+Plex+Mono:wght@400;500&display=swap">
+<style>
+/* Layout: a two-pane desk — the document you hand over on the left, the explanation on the right; stacks on phones. */
+:root {
+  --paper: #eef2f5;      /* page ground: cool envelope grey-blue */
+  --sheet: #ffffff;      /* cards */
+  --ink: #16212e;        /* text: navy ink */
+  --muted: #5b6878;
+  --rule: #d5dde5;
+  --accent: #1f5fbf;     /* official-form blue */
+  --accent-ink: #ffffff;
+  --stamp: #c2352b;      /* scam / hard deadline: rubber-stamp red */
+  --amber: #a86a00;
+  --ok: #1d7a4f;
+  --tint: #e3ebf6;
+  --display: "Bricolage Grotesque", "Segoe UI", system-ui, sans-serif;
+  --body: "Instrument Sans", system-ui, -apple-system, "Segoe UI", sans-serif;
+  --mono: "IBM Plex Mono", ui-monospace, "SFMono-Regular", Menlo, monospace;
+}
+@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) {
+  --paper: #10161d; --sheet: #18212b; --ink: #e7edf3; --muted: #9aa7b6; --rule: #2a3643;
+  --accent: #7aa7f0; --accent-ink: #0b1420; --stamp: #f07a6e; --amber: #f0b657; --ok: #5fd39a; --tint: #1e2c3d;
+  color-scheme: dark; } }
+:root[data-theme="dark"] {
+  --paper: #10161d; --sheet: #18212b; --ink: #e7edf3; --muted: #9aa7b6; --rule: #2a3643;
+  --accent: #7aa7f0; --accent-ink: #0b1420; --stamp: #f07a6e; --amber: #f0b657; --ok: #5fd39a; --tint: #1e2c3d;
+  color-scheme: dark; }
+
+* { box-sizing: border-box; }
+body { background: var(--paper); color: var(--ink); font: 15.5px/1.55 var(--body); }
+.wrap { max-width: 1120px; margin: 0 auto; padding: 28px 16px 56px; }
+header { display: flex; flex-wrap: wrap; align-items: baseline; gap: 6px 16px; margin-bottom: 20px; }
+h1 { font: 700 30px/1.1 var(--display); margin: 0; letter-spacing: -0.01em; }
+header p { margin: 0; color: var(--muted); max-width: 60ch; }
+.desk { display: grid; grid-template-columns: minmax(0, 5fr) minmax(0, 7fr); gap: 20px; align-items: start; }
+@media (max-width: 820px) { .desk { grid-template-columns: minmax(0, 1fr); } }
+.panel { background: var(--sheet); border: 1px solid var(--rule); border-radius: 12px; padding: 18px; min-width: 0; }
+.label { font: 500 11.5px/1 var(--body); letter-spacing: .08em; text-transform: uppercase; color: var(--muted); margin: 0 0 10px; }
+h2 { font: 700 20px/1.25 var(--display); margin: 0; text-wrap: balance; }
+h3 { font: 600 14px/1.3 var(--body); margin: 0 0 8px; }
+textarea { width: 100%; min-height: 220px; resize: vertical; border: 1px solid var(--rule); border-radius: 8px;
+  padding: 12px; background: var(--paper); color: var(--ink); font: 13.5px/1.55 var(--mono); }
+textarea:focus, input:focus, button:focus-visible, a:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+.row { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+.btn { appearance: none; border: 0; border-radius: 8px; padding: 9px 16px; font: 600 14px var(--body);
+  background: var(--accent); color: var(--accent-ink); cursor: pointer; }
+.btn.secondary { background: transparent; color: var(--ink); border: 1px solid var(--rule); }
+.btn[disabled] { opacity: .5; cursor: default; }
+.drop { display: flex; gap: 10px; align-items: center; border: 1.5px dashed var(--rule); border-radius: 8px;
+  padding: 10px 12px; color: var(--muted); cursor: pointer; font-size: 14px; }
+.drop.over { border-color: var(--accent); background: var(--tint); }
+.thumb { max-height: 64px; border-radius: 4px; border: 1px solid var(--rule); }
+.hint { font-size: 13px; color: var(--muted); margin: 8px 0 0; }
+.status { font-size: 13.5px; color: var(--muted); }
+.status.err { color: var(--stamp); }
+.example { display: inline-block; font: 500 11px/1 var(--body); letter-spacing: .08em; text-transform: uppercase;
+  color: var(--amber); border: 1px solid currentColor; border-radius: 4px; padding: 4px 6px; }
+.result { display: grid; gap: 16px; }
+.summary-head { display: flex; justify-content: space-between; gap: 12px; flex-wrap: wrap; align-items: start; }
+.meta { color: var(--muted); font-size: 14px; margin-top: 4px; }
+.summary { font-size: 16.5px; margin: 12px 0 0; max-width: 65ch; }
+.chips { display: flex; gap: 6px; flex-wrap: wrap; }
+.chip { font: 600 12px/1 var(--body); padding: 6px 10px; border-radius: 999px; border: 1px solid currentColor; white-space: nowrap; }
+.lv-low { color: var(--ok); } .lv-medium { color: var(--amber); } .lv-high { color: var(--stamp); }
+.facts { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 16px; }
+.money { display: grid; gap: 6px; }
+.money div { display: flex; justify-content: space-between; gap: 12px; border-bottom: 1px dotted var(--rule); padding-bottom: 6px; }
+.amt { font: 500 15px var(--mono); font-variant-numeric: tabular-nums; white-space: nowrap; }
+.deadline { display: grid; grid-template-columns: 64px minmax(0, 1fr); gap: 10px; padding: 8px 0; border-bottom: 1px dotted var(--rule); }
+.deadline:last-child { border-bottom: 0; }
+.cal { text-align: center; border: 1px solid var(--rule); border-radius: 6px; overflow: hidden; align-self: start; }
+.cal b { display: block; font: 600 10.5px/1 var(--body); letter-spacing: .08em; text-transform: uppercase; padding: 4px 0;
+  background: var(--accent); color: var(--accent-ink); }
+.cal span { display: block; font: 700 20px/1.3 var(--display); padding: 2px 0 3px; }
+.cal.hard b { background: var(--stamp); }
+.cal.none span { font-size: 12px; color: var(--muted); padding: 7px 0; }
+.dl-text { font-size: 14.5px; }
+.dl-text a { font-size: 13px; color: var(--accent); }
+ol.steps { margin: 0; padding-left: 22px; display: grid; gap: 6px; }
+ol.steps li::marker { font: 500 13px var(--mono); color: var(--muted); }
+.scam { border-left: 4px solid var(--ok); }
+.scam.medium { border-left-color: var(--amber); }
+.scam.high { border-left-color: var(--stamp); }
+.scam ul, .asks ul { margin: 8px 0 0; padding-left: 20px; }
+.chat { display: grid; gap: 10px; }
+.msg { padding: 10px 12px; border-radius: 8px; background: var(--paper); max-width: 65ch; white-space: pre-wrap; }
+.msg.me { background: var(--tint); justify-self: end; }
+.chat form { display: flex; gap: 8px; }
+.chat input { flex: 1; min-width: 0; border: 1px solid var(--rule); border-radius: 8px; padding: 9px 12px;
+  background: var(--paper); color: var(--ink); font: 14.5px var(--body); }
+.suggest { display: flex; gap: 6px; flex-wrap: wrap; }
+.suggest button { border: 1px solid var(--rule); background: transparent; color: var(--ink); border-radius: 999px;
+  padding: 5px 10px; font: 13px var(--body); cursor: pointer; }
+.foot { margin-top: 20px; font-size: 12.5px; color: var(--muted); max-width: 70ch; }
+.unavailable { background: var(--tint); border-radius: 8px; padding: 10px 12px; font-size: 14px; }
+@media (prefers-reduced-motion: no-preference) { .result > * { animation: rise .35s ease both; } }
+@keyframes rise { from { transform: translateY(6px); } to { transform: none; } }
+</style>
+
+<div class="wrap">
+  <header>
+    <h1>LetterSense</h1>
+    <p>Paste or photograph a confusing bill, notice or message. Get it in plain words: what you owe, by when, what to do, and whether it looks like a scam.</p>
+  </header>
+
+  <div class="desk">
+    <section class="panel" aria-labelledby="in-h">
+      <p class="label" id="in-h">Your document</p>
+      <label for="text" class="hint" style="margin:0 0 6px;display:block">Paste the text</label>
+      <textarea id="text" spellcheck="false"></textarea>
+      <p class="hint">or</p>
+      <label class="drop" id="drop" for="file">
+        <input id="file" type="file" accept="image/jpeg,image/png,image/webp,image/gif" hidden>
+        <span id="dropText">Add a photo or screenshot of the letter</span>
+        <img id="thumb" class="thumb" alt="" hidden>
+      </label>
+      <div class="row" style="margin-top:14px">
+        <button class="btn" id="go">Explain it</button>
+        <button class="btn secondary" id="sample">Try a scam text</button>
+        <button class="btn secondary" id="clear">Clear</button>
+      </div>
+      <p class="status" id="status" role="status"></p>
+      <p class="hint">Have a PDF? Take a screenshot of the page and add it as a photo.</p>
+    </section>
+
+    <section class="result" id="result" aria-live="polite"></section>
+  </div>
+
+  <p class="foot">LetterSense explains documents. It is not legal, medical or financial advice. Verify anything important with the sender using contact details from their official website, never from the message itself. Your document is sent to Claude on your own account and is not stored by this page.</p>
+</div>
+
+<script>
+const $ = (id) => document.getElementById(id);
+function el(tag, attrs = {}, ...kids) {
+  const n = document.createElement(tag);
+  for (const [k, v] of Object.entries(attrs)) {
+    if (k === "class") n.className = v; else if (k === "style") n.setAttribute("style", v); else n[k] = v;
+  }
+  for (const k of kids.flat()) if (k != null && k !== false) n.append(k);
+  return n;
+}
+
+/* ---------- Example content (shown on load, clearly marked) ---------- */
+const EXAMPLE_TEXT = `METRO POWER DISTRIBUTION LTD — Electricity Bill
+Consumer No: 1204-7781-36    Bill date: 02-10-2026
+Tariff: LT-2A Domestic       Units consumed: 286 kWh
+
+Previous balance              ₹1,412.00
+Payment received (UPI)       -₹1,412.00
+Energy charges                ₹1,544.40
+Fixed charges                   ₹220.00
+Fuel adjustment charge           ₹57.20
+Electricity duty                ₹105.80
+Amount payable                ₹1,927.40
+
+Due date: 23-10-2026. Pay by due date to avoid a late payment surcharge of ₹50.
+Disconnection notice will be issued if unpaid by 07-11-2026.
+Pay at the official app, website or any authorised collection centre. Prompt payment rebate of 1% if paid within 7 days of bill date.`;
+
+const EXAMPLE_ANALYSIS = {
+  document_type: "Electricity bill", sender: "Metro Power Distribution Ltd",
+  plain_summary: "This is your normal monthly electricity bill. You used 286 units this month, and the total is ₹1,927.40. Your last payment was received, so you only owe this month's amount. Pay it by 23 October 2026 to avoid a ₹50 late fee, and if you pay by 9 October you get a small 1% discount.",
+  urgency: "medium",
+  amounts: [
+    { label: "Amount payable", amount: 1927.4, currency: "INR" },
+    { label: "Late payment surcharge after due date", amount: 50, currency: "INR" },
+    { label: "Discount if paid by 9 Oct (1%)", amount: 19.27, currency: "INR" }],
+  deadlines: [
+    { description: "Pay early to get the 1% prompt payment rebate", date: "2026-10-09", is_hard_deadline: false },
+    { description: "Pay ₹1,927.40 to avoid the ₹50 late fee", date: "2026-10-23", is_hard_deadline: true },
+    { description: "Supply may be disconnected if still unpaid", date: "2026-11-07", is_hard_deadline: true }],
+  action_items: [
+    { step: "Pay ₹1,927.40 before 23 October through the official app, website or a UPI app's bill payments section.", priority: "high" },
+    { step: "Pay by 9 October to save about ₹19.", priority: "medium" },
+    { step: "If the bill feels high, compare the 286 units with last month's bill.", priority: "low" }],
+  scam_risk: { level: "low", signals: [] },
+  questions_to_ask: ["Can I set up auto-pay for this bill?", "What is the fuel adjustment charge?", "Why are fixed charges ₹220?"],
+};
+
+const SCAM_TEXT = `Dear Customer, your electricity connection will be DISCONNECTED tonight at 9:30 PM because your previous month bill was not updated. Please immediately contact our electricity officer on 98XXXXXX21.
+Also complete your KYC update to avoid suspension: https://bit.ly/kyc-update-now
+Download AnyDesk so our officer can help you pay. Do not share this message.`;
+
+/* ---------- Deterministic scam rules (same as the Python app) ---------- */
+const RULES = [
+  [/\bgift\s*cards?\b/i, "Asks for payment in gift cards", 3],
+  [/\b(bitcoin|crypto|usdt|btc wallet)\b/i, "Asks for cryptocurrency", 3],
+  [/\bwire\s+transfer\b|\bwestern\s+union\b|\bmoneygram\b/i, "Asks for an untraceable money transfer", 2],
+  [/\b(otp|one[- ]time\s+password|pin|cvv)\b/i, "Asks you to share a code, PIN or card security number", 3],
+  [/\b(within|in)\s+(24|48)\s+hours\b|\bimmediately\b|\bact now\b/i, "Creates extreme urgency", 1],
+  [/\b(arrest|warrant|police|suspend(ed)?\s+your\s+account)\b/i, "Threatens arrest or account suspension", 2],
+  [/https?:\/\/(bit\.ly|tinyurl\.com|t\.co|goo\.gl|rb\.gy|cutt\.ly)\//i, "Uses a shortened link that hides the real website", 2],
+  [/\b(you('ve| have)\s+won|lottery|prize\s+claim|kbc)\b/i, "Claims you won a prize or lottery", 2],
+  [/\b(kyc)\b.{0,40}\b(update|expire|expired|pending|suspend|block)/i, "Asks you to update KYC through a message link", 3],
+  [/\b(disconnect(ed|ion)?)\b.{0,60}\b(tonight|today|immediately)\b/i, "Threatens to cut your electricity tonight", 3],
+  [/\b(anydesk|teamviewer|quick\s*support|rustdesk)\b/i, "Asks you to install a screen-sharing app", 3],
+  [/\bupi\s*pin\b.{0,60}\b(receive|refund|cashback|get)\b|\b(receive|refund|cashback)\b.{0,60}\bupi\s*pin\b/i,
+    "Asks for your UPI PIN to 'receive' money (you never need a PIN to receive)", 3],
+  [/\bdigital\s+arrest\b|\b(cbi|customs|narcotics|ed)\s+(officer|department)\b/i, "Claims to be police, CBI or customs", 3],
+  [/\b(aadhaar|aadhar|pan)\b.{0,40}\b(block|suspend|deactivat|link\s+now)/i, "Threatens to block your Aadhaar or PAN", 2],
+];
+const ORDER = ["low", "medium", "high"];
+function ruleCheck(text) {
+  let score = 0; const signals = [];
+  for (const [re, sig, w] of RULES) if (re.test(text)) { score += w; signals.push(sig); }
+  return { level: score >= 4 ? "high" : score >= 2 ? "medium" : "low", signals };
+}
+function mergeScam(model, rules) {
+  const level = ORDER[Math.max(ORDER.indexOf(model.level), ORDER.indexOf(rules.level))];
+  const seen = new Set(model.signals.map((s) => s.toLowerCase()));
+  return { level, signals: [...model.signals, ...rules.signals.filter((s) => !seen.has(s.toLowerCase()))] };
+}
+
+/* ---------- Validation: model output is untrusted ---------- */
+const lvl = (v) => (ORDER.includes(String(v).toLowerCase()) ? String(v).toLowerCase() : "medium");
+const str = (v, max = 600) => (typeof v === "string" ? v.trim().slice(0, max) : "");
+const arr = (v) => (Array.isArray(v) ? v.slice(0, 12) : []);
+const isoDate = (v) => (typeof v === "string" && /^\d{4}-\d{2}-\d{2}$/.test(v) && !isNaN(Date.parse(v + "T00:00:00Z")) ? v : null);
+function clean(a) {
+  if (!a || typeof a !== "object") throw { code: "invalid_json" };
+  return {
+    document_type: str(a.document_type, 80) || "Document",
+    sender: str(a.sender, 120) || null,
+    plain_summary: str(a.plain_summary, 1200) || "No summary was produced.",
+    urgency: lvl(a.urgency),
+    amounts: arr(a.amounts).map((m) => ({ label: str(m?.label, 120), amount: Number(m?.amount), currency: "INR" }))
+      .filter((m) => m.label && Number.isFinite(m.amount)),
+    deadlines: arr(a.deadlines).map((d) => ({ description: str(d?.description, 200), date: isoDate(d?.date), is_hard_deadline: !!d?.is_hard_deadline }))
+      .filter((d) => d.description),
+    action_items: arr(a.action_items).map((s) => ({ step: str(s?.step, 300), priority: lvl(s?.priority) })).filter((s) => s.step),
+    scam_risk: { level: lvl(a.scam_risk?.level ?? "low"), signals: arr(a.scam_risk?.signals).map((s) => str(s, 200)).filter(Boolean) },
+    questions_to_ask: arr(a.questions_to_ask).map((q) => str(q, 200)).filter(Boolean),
+  };
+}
+
+/* ---------- Prompt ---------- */
+const today = () => new Date().toISOString().slice(0, 10);
+function analysisPrompt(text, hasImage) {
+  return `You help ordinary people understand official letters, bills, notices and messages (utility bills, tax or government notices, insurance, bank, medical, school, lease documents, and suspicious emails or texts).
+
+The reader lives in India. Explain the way a patient, knowledgeable friend would: plain words, short sentences, no jargon (explain Indian terms such as TDS, GST, EMI, KYC, units or surcharge when they appear). Be accurate: never invent amounts, dates or reference numbers.
+
+Money: report every amount in Indian rupees (INR) as a plain number, e.g. "Rs. 1,927.40" or "₹1,927.40" becomes 1927.4. If the document uses another currency, convert nothing; still report the number but say in the summary which currency the document uses. In the summary, write amounts with the ₹ sign and Indian digit grouping (₹1,25,000).
+Dates: Indian documents write dates day first, so 02-10-2026 and 02/10/26 mean 2 October 2026. Resolve relative dates ("within 30 days of this notice") to calendar dates only when the document gives the starting date. Flag anything that looks like phishing or a scam.
+
+Today's date is ${today()}.
+
+Reply with only one JSON object of exactly this shape:
+{"document_type": string (short label, e.g. "Electricity bill"),
+ "sender": string or null,
+ "plain_summary": string (3-5 sentences a 12-year-old could follow),
+ "urgency": "low" | "medium" | "high",
+ "amounts": [{"label": string, "amount": number in rupees, "currency": "INR"}],
+ "deadlines": [{"description": string, "date": "YYYY-MM-DD" or null, "is_hard_deadline": boolean}],
+ "action_items": [{"step": string, "priority": "low" | "medium" | "high"}],
+ "scam_risk": {"level": "low" | "medium" | "high", "signals": [string]},
+ "questions_to_ask": [string]}
+
+${hasImage ? "The document is in the attached image." : ""}${text ? `\nDocument text:\n"""\n${text.slice(0, 40000)}\n"""` : ""}`;
+}
+
+/* ---------- Rendering ---------- */
+const INR = new Intl.NumberFormat("en-IN", { style: "currency", currency: "INR", maximumFractionDigits: 2 });
+const fmt = (m) => INR.format(m.amount);
+const MONTHS = ["Jan","Feb","Mar","Apr","May","Jun","Jul","Aug","Sep","Oct","Nov","Dec"];
+function gcalLink(a, d) {
+  const start = d.date.replaceAll("-", "");
+  const end = new Date(Date.parse(d.date + "T00:00:00Z") + 864e5).toISOString().slice(0, 10).replaceAll("-", "");
+  const q = new URLSearchParams({ action: "TEMPLATE", text: `${a.document_type}: ${d.description}`, dates: `${start}/${end}`, details: a.plain_summary });
+  return "https://calendar.google.com/calendar/render?" + q;
+}
+const chip = (level, label) => el("span", { class: `chip lv-${level}` }, label);
+
+let current = null;       // { analysis, text, image, isExample }
+let turns = [];           // follow-up chat turns
+
+function render() {
+  const out = $("result"); out.replaceChildren();
+  if (!current) return;
+  const a = current.analysis;
+
+  const head = el("div", { class: "panel" },
+    el("div", { class: "summary-head" },
+      el("div", {},
+        current.isExample ? el("span", { class: "example" }, "Example") : null,
+        el("h2", { style: current.isExample ? "margin-top:8px" : "" }, a.document_type),
+        a.sender ? el("div", { class: "meta" }, "From " + a.sender) : null),
+      el("div", { class: "chips" }, chip(a.urgency, `Urgency: ${a.urgency}`), chip(a.scam_risk.level, `Scam risk: ${a.scam_risk.level}`))),
+    el("p", { class: "summary" }, a.plain_summary));
+  out.append(head);
+
+  if (a.scam_risk.level !== "low" || a.scam_risk.signals.length) {
+    out.append(el("div", { class: `panel scam ${a.scam_risk.level}` },
+      el("h3", {}, a.scam_risk.level === "high" ? "This looks like a scam" : a.scam_risk.level === "medium" ? "Be careful with this one" : "Some things to double-check"),
+      el("ul", {}, a.scam_risk.signals.map((s) => el("li", {}, s))),
+      el("p", { class: "hint" }, "Don't click links, call numbers, install apps or share OTPs or your UPI PIN. Contact the organisation through its official website or app. If you've lost money, call the cyber crime helpline 1930 or report it at cybercrime.gov.in.")));
+  }
+
+  const facts = el("div", { class: "facts" });
+  if (a.amounts.length) facts.append(el("div", { class: "panel" }, el("p", { class: "label" }, "Money"),
+    el("div", { class: "money" }, a.amounts.map((m) => el("div", {}, el("span", {}, m.label), el("span", { class: "amt" }, fmt(m)))))));
+  if (a.deadlines.length) facts.append(el("div", { class: "panel" }, el("p", { class: "label" }, "Deadlines"),
+    a.deadlines.map((d) => {
+      const dt = d.date ? new Date(d.date + "T00:00:00Z") : null;
+      return el("div", { class: "deadline" },
+        el("div", { class: `cal ${d.is_hard_deadline ? "hard" : ""} ${dt ? "" : "none"}` },
+          el("b", {}, dt ? MONTHS[dt.getUTCMonth()] : "Date"), el("span", {}, dt ? String(dt.getUTCDate()) : "Not given")),
+        el("div", { class: "dl-text" }, d.description,
+          d.is_hard_deadline ? el("div", { class: "meta" }, "Missing it has consequences") : null,
+          dt ? el("div", {}, el("a", { href: gcalLink(a, d), target: "_blank", rel: "noopener" }, "Add to Google Calendar")) : null));
+    })));
+  if (facts.childElementCount) out.append(facts);
+
+  if (a.action_items.length) {
+    const sorted = [...a.action_items].sort((x, y) => ORDER.indexOf(y.priority) - ORDER.indexOf(x.priority));
+    out.append(el("div", { class: "panel" }, el("p", { class: "label" }, "What to do"),
+      el("ol", { class: "steps" }, sorted.map((s) => el("li", {}, s.step, " ", s.priority === "high" ? chip("high", "Do first") : null)))));
+  }
+
+  out.append(renderChat(a));
+}
+
+/* ---------- Follow-up chat ---------- */
+function renderChat(a) {
+  const box = el("div", { class: "panel chat" }, el("p", { class: "label" }, "Ask a follow-up"));
+  const log = el("div", { class: "chat", id: "log" });
+  for (const t of turns) log.append(el("div", { class: `msg ${t.role === "user" ? "me" : ""}` }, t.content));
+  box.append(log);
+  if (!sample) {
+    box.append(el("p", { class: "unavailable" }, "Follow-up questions need Claude, which isn't available in this view."));
+    return box;
+  }
+  if (!turns.length && a.questions_to_ask.length) {
+    box.append(el("div", { class: "suggest" }, a.questions_to_ask.slice(0, 3).map((q) => {
+      const b = el("button", { type: "button" }, q); b.onclick = () => ask(q); return b;
+    })));
+  }
+  const input = el("input", { id: "q", placeholder: "e.g. Can I pay this in instalments?", autocomplete: "off", ariaLabel: "Your question" });
+  const form = el("form", {}, input, el("button", { class: "btn", type: "submit" }, "Ask"));
+  form.onsubmit = (e) => { e.preventDefault(); const q = input.value.trim(); if (q) ask(q); };
+  box.append(form);
+  return box;
+}
+
+async function ask(question) {
+  turns.push({ role: "user", content: question });
+  render();
+  const log = $("log");
+  const bubble = el("div", { class: "msg" }, "Thinking…"); log.append(bubble);
+  const rules = `You are helping someone understand a document they received. Answer their questions briefly (under 150 words) in plain language, grounded in the document. If the document doesn't say, say so. Never encourage contacting anyone through details in a suspicious message.
+
+Today's date is ${today()}.
+${current.text ? `Document text:\n"""\n${current.text.slice(0, 40000)}\n"""\n` : ""}Your earlier analysis of the document:
+${JSON.stringify(current.analysis)}`;
+  try {
+    const { text } = await sample([{ role: "user", content: rules }, ...turns], {
+      cache: false, onText: ({ text }) => { bubble.textContent = text; },
+    });
+    turns.push({ role: "assistant", content: text });
+  } catch (e) {
+    turns.pop();
+    bubble.textContent = errorCopy(e);
+    bubble.classList.add("lv-high");
+    return;
+  }
+  render();
+  $("q")?.focus();
+}
+
+/* ---------- Analyse ---------- */
+function errorCopy(e) {
+  switch (e?.code) {
+    case "not_granted": return "Claude wasn't allowed for this page. Allow it from the page's permissions to analyse documents.";
+    case "rate_limited": return "You've reached a usage limit for now. Please try again in a little while.";
+    case "refused": return "Claude declined to process this document. Try removing unrelated content.";
+    case "image_rejected": return "That image couldn't be read. Try a clearer JPEG or PNG under 20 MB.";
+    case "prompt_too_large": return "That's too much text at once. Paste just the letter itself.";
+    case "invalid_json": return "The answer came back in an unexpected format. Press Explain it to try again.";
+    case "session_expired": return "Your session expired. Sign in to Claude again.";
+    case "sampling_disabled": return "Claude isn't available for this account.";
+    default: return "Something went wrong reaching Claude. Please try again.";
+  }
+}
+
+let image = null;
+function setImage(f) {
+  image = f || null;
+  $("thumb").hidden = !image;
+  if (image) { $("thumb").src = URL.createObjectURL(image); $("dropText").textContent = image.name || "Photo added"; }
+  else { $("thumb").removeAttribute("src"); $("dropText").textContent = "Add a photo or screenshot of the letter"; }
+}
+
+async function analyse() {
+  const text = $("text").value.trim();
+  if (!text && !image) { setStatus("Paste some text or add a photo first.", true); return; }
+  if (!sample) { setStatus("Claude isn't available in this view, so documents can't be analysed here.", true); return; }
+  $("go").disabled = true;
+  setStatus("Reading your document… this can take up to a minute.");
+  try {
+    const raw = await sample.json(analysisPrompt(text, !!image), image ? { images: image } : {});
+    let analysis = clean(raw);
+    if (text) analysis.scam_risk = mergeScam(analysis.scam_risk, ruleCheck(text));
+    current = { analysis, text, isExample: false };
+    turns = [];
+    setStatus("");
+    render();
+    $("result").scrollIntoView({ behavior: matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth", block: "start" });
+  } catch (e) {
+    setStatus(errorCopy(e), true);
+  } finally {
+    $("go").disabled = false;
+  }
+}
+function setStatus(msg, err = false) { const s = $("status"); s.textContent = msg; s.className = "status" + (err ? " err" : ""); }
+
+/* ---------- Wiring ---------- */
+let sample = null;
+$("go").onclick = analyse;
+$("sample").onclick = () => { $("text").value = SCAM_TEXT; setImage(null); setStatus("Scam example loaded. Press Explain it."); };
+$("clear").onclick = () => { $("text").value = ""; setImage(null); setStatus(""); };
+$("file").onchange = (e) => { setImage(e.target.files[0]); e.target.value = ""; };
+const drop = $("drop");
+drop.ondragover = (e) => { e.preventDefault(); drop.classList.add("over"); };
+drop.ondragleave = () => drop.classList.remove("over");
+drop.ondrop = (e) => { e.preventDefault(); drop.classList.remove("over"); const f = e.dataTransfer.files[0]; if (f && f.type.startsWith("image/")) setImage(f); };
+document.addEventListener("paste", (e) => {
+  const f = [...(e.clipboardData?.files || [])].find((x) => x.type.startsWith("image/"));
+  if (f) { e.preventDefault(); setImage(f); }
+});
+
+$("text").value = EXAMPLE_TEXT;
+current = { analysis: EXAMPLE_ANALYSIS, text: EXAMPLE_TEXT, isExample: true };
+render();
+
+(async () => {
+  sample = (await window.claude?.use?.("sample")) ?? null;
+  if (!sample) {
+    $("go").disabled = true;
+    setStatus("Claude isn't available in this view. Open this page in Claude to analyse your own documents.");
+  } else {
+    const lim = await sample.limits().catch(() => null);
+    if (!lim?.images) $("drop").hidden = true;
+  }
+  render();
+})();
+</script>
